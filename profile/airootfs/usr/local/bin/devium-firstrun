@@ -144,6 +144,22 @@ if command -v plasmashell >/dev/null && command -v kwriteconfig6 >/dev/null && [
     touch "$STATE/krunner-replaced"
 fi
 
+# --- 1.0: the shortcut keys again, done properly. KDE's shortcut service keeps its own copy of the shortcuts and writes it
+# back when you log out, so keys written to the file while it runs can be lost. This stops it, writes them, starts it.
+# Meta+Space, Alt+Space and Alt+F2 open Devium Spotlight (KRunner's own keys off), Meta+Ctrl+S the Screenshot Editor,
+# Meta+Shift+G turns see-through off. (Once; new users get all of it from /etc/skel.)
+if command -v plasmashell >/dev/null && command -v kwriteconfig6 >/dev/null && [[ ! -f $STATE/shortcuts-v2 ]]; then
+    systemctl --user stop plasma-kglobalaccel.service 2>/dev/null || pkill -x kglobalacceld 2>/dev/null
+    sleep 1
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group devium-spotlight.desktop \
+        --key _launch "Meta+Space"$'\t'"Alt+Space"$'\t'"Alt+F2"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "none"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group devium-shot.desktop --key _launch "Meta+Ctrl+S"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group devium-glass.desktop --key _launch "Meta+Shift+G"
+    systemctl --user start plasma-kglobalaccel.service 2>/dev/null || (setsid kglobalacceld >/dev/null 2>&1 &)
+    touch "$STATE/shortcuts-v2"
+fi
+
 # --- 1.0: Meta+Ctrl+S opens the Screenshot Editor (KDE; new users get it from /etc/skel)
 if command -v plasmashell >/dev/null && command -v kwriteconfig6 >/dev/null && [[ ! -f $STATE/shot-key ]]; then
     if ! grep -q "devium-shot.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc" 2>/dev/null; then

@@ -27,6 +27,11 @@
   **Devium Tools > Look > Websites installed as apps:** choose **the site's icon on a Devium tile**, **just the site's
   icon** (the favicon on its own), or **leave them as the browser made them**, and press Refresh now. It also says how
   many website apps it found.
+- **The shortcut keys stick now (KRunner really is replaced).** KDE's shortcut service keeps its own copy of your
+  shortcuts and wrote it back when you logged out, which could undo the keys Devium set on an existing install. Devium now
+  stops that service, sets the keys and starts it again, once, at login: **Meta+Space, Alt+Space and Alt+F2 open Devium
+  Spotlight** (KRunner's own keys are off), **Meta+Ctrl+S** opens the Screenshot Editor and **Meta+Shift+G** turns
+  see-through off. If a key didn't work for you after an update, this is the fix.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so
