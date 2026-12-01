@@ -20,6 +20,21 @@ try:
 except OSError:
     pass
 
+def _luminance(hexcol):
+    """How light a colour looks, 0 (black) to 1 (white)."""
+    try:
+        r, g, b = (int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    except (ValueError, IndexError):
+        return 1.0
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+# Text on an accent-coloured surface (buttons, the selected row) is dark on a light accent and white on a dark one, so
+# a Black accent still reads. Outlines and focus rings use a lighter grey when the accent is too dark to see.
+ACCENT_TEXT = "#1b2026" if _luminance(ACCENT) > 0.5 else "#ffffff"
+ACCENT_LINE = ACCENT if _luminance(ACCENT) > 0.2 else "#8c8c99"
+BAR1, BAR2 = (ACCENT, ACCENT2) if _luminance(ACCENT) > 0.2 else ("#8c8c99", "#b0b0bc")   # progress bars stay visible
+
 STYLE = f"""
 QWidget {{ font-size: 10.5pt; }}
 QLabel#title {{ font-size: 20pt; font-weight: 700; }}
@@ -28,25 +43,25 @@ QLabel#h2 {{ font-size: 13pt; font-weight: 600; margin-top: 6px; }}
 QPushButton {{ padding: 7px 14px; border-radius: 8px; }}
 QPushButton#primary {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT2});
-    color: #1b2026; font-weight: 600; border: none;
+    color: {ACCENT_TEXT}; font-weight: 600; border: none;
 }}
 QPushButton#primary:disabled {{ background: palette(mid); color: SUBTLE; }}
 QPushButton#tile {{
     text-align: left; padding: 12px 14px; border-radius: 12px;
     border: 1px solid palette(mid); background: palette(base);
 }}
-QPushButton#tile:hover {{ border: 1px solid {ACCENT}; }}
+QPushButton#tile:hover {{ border: 1px solid {ACCENT_LINE}; }}
 QListWidget#nav {{ border: none; background: transparent; font-size: 11pt; }}
 QListWidget#nav::item {{ padding: 9px 12px; border-radius: 8px; margin: 1px 4px; }}
 QListWidget#nav::item:selected {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT2});
-    color: #1b2026;
+    color: {ACCENT_TEXT};
 }}
-QPushButton:hover:!disabled {{ border: 1px solid {ACCENT}; }}
+QPushButton:hover:!disabled {{ border: 1px solid {ACCENT_LINE}; }}
 QPushButton#tile2 {{
     text-align: left; border-radius: 16px; border: 1px solid palette(mid); background: palette(base);
 }}
-QPushButton#tile2:hover {{ border: 1px solid {ACCENT}; background: palette(alternate-base); }}
+QPushButton#tile2:hover {{ border: 1px solid {ACCENT_LINE}; background: palette(alternate-base); }}
 QPushButton#tile2:pressed {{ background: palette(button); }}
 QLabel#tiletitle {{ font-size: 11.5pt; font-weight: 600; }}
 QFrame#statcard {{ border: 1px solid palette(mid); border-radius: 16px; background: palette(base); }}
@@ -54,7 +69,7 @@ QLabel#statvalue {{ font-size: 14pt; font-weight: 700; }}
 QLineEdit, QSpinBox, QComboBox {{
     padding: 6px 10px; border-radius: 9px; border: 1px solid palette(mid); background: palette(base);
 }}
-QLineEdit:focus, QSpinBox:focus, QComboBox:focus {{ border: 1px solid {ACCENT}; }}
+QLineEdit:focus, QSpinBox:focus, QComboBox:focus {{ border: 1px solid {ACCENT_LINE}; }}
 QTreeWidget, QListWidget#plain, QPlainTextEdit, QTextEdit {{
     border: 1px solid palette(mid); border-radius: 12px; background: palette(base);
 }}
@@ -62,15 +77,15 @@ QHeaderView::section {{ border: none; border-bottom: 1px solid palette(mid); pad
     font-weight: 600; }}
 QScrollBar:vertical {{ width: 12px; background: transparent; margin: 2px; }}
 QScrollBar::handle:vertical {{ background: palette(mid); border-radius: 4px; min-height: 36px; margin: 0 2px; }}
-QScrollBar::handle:vertical:hover {{ background: {ACCENT}; }}
+QScrollBar::handle:vertical:hover {{ background: {ACCENT_LINE}; }}
 QScrollBar:horizontal {{ height: 12px; background: transparent; margin: 2px; }}
 QScrollBar::handle:horizontal {{ background: palette(mid); border-radius: 4px; min-width: 36px; margin: 2px 0; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ width: 0; height: 0; background: none; }}
-QToolTip {{ border: 1px solid {ACCENT}; border-radius: 6px; padding: 4px 8px; }}
+QToolTip {{ border: 1px solid {ACCENT_LINE}; border-radius: 6px; padding: 4px 8px; }}
 QProgressBar {{ border-radius: 6px; height: 12px; text-align: center; }}
 QProgressBar::chunk {{
     border-radius: 6px;
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT2});
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {BAR1}, stop:1 {BAR2});
 }}
 """
 

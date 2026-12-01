@@ -32,6 +32,10 @@
   stops that service, sets the keys and starts it again, once, at login: **Meta+Space, Alt+Space and Alt+F2 open Devium
   Spotlight** (KRunner's own keys are off), **Meta+Ctrl+S** opens the Screenshot Editor and **Meta+Shift+G** turns
   see-through off. If a key didn't work for you after an update, this is the fix.
+- **A Black accent colour.** Devium Tools > Look > Accent colour has a new **Black** swatch (and you can still pick any
+  colour). Text and arrows on the accent turn white when the accent is dark (buttons, the selected row, Spotlight, the
+  login screen), outlines and progress bars use a light grey so they stay visible, and the app icon tiles turn black
+  with white logos.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

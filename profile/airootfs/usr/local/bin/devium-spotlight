@@ -501,7 +501,7 @@ class RowDelegate(QStyledItemDelegate):
             g = QLinearGradient(r.left(), 0, r.right(), 0)
             g.setColorAt(0, QColor(ui.ACCENT)); g.setColorAt(1, QColor(ui.ACCENT2))
             path = QPainterPath(); path.addRoundedRect(r, 11, 11); painter.fillPath(path, g)
-            text = QColor("#1b2026"); soft = QColor(27, 32, 38, 170)
+            text = QColor(ui.ACCENT_TEXT); soft = QColor(text); soft.setAlphaF(0.7)
         elif option.state & QStyle.StateFlag.State_MouseOver:
             hov = QColor(text); hov.setAlphaF(0.07)
             path = QPainterPath(); path.addRoundedRect(r, 11, 11); painter.fillPath(path, hov)

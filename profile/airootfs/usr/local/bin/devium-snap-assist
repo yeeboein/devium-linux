@@ -116,7 +116,7 @@ def picker(items, title, geometry=None):
     box.setStyleSheet(f"""QWidget#snapbox {{ background: palette(window); border: 1px solid {ui.ACCENT}; border-radius: 18px; }}
         QListWidget {{ border: none; background: transparent; font-size: 11pt; }}
         QListWidget::item {{ padding: 9px; border-radius: 10px; }}
-        QListWidget::item:selected {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {ui.ACCENT}, stop:1 {ui.ACCENT2}); color: #1b2026; }}""")
+        QListWidget::item:selected {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {ui.ACCENT}, stop:1 {ui.ACCENT2}); color: {ui.ACCENT_TEXT}; }}""")
     outer = QVBoxLayout(w)
     outer.setContentsMargins(0, 0, 0, 0)
     outer.addWidget(box)

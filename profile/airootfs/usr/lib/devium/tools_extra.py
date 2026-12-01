@@ -43,6 +43,7 @@ ACCENTS = [   # name, main colour, second colour (for the soft gradient)
     ("Rose", "#e0a0b4", "#d8b0e0"),
     ("Lemon", "#e0cc80", "#e0d8a8"),
     ("Graphite", "#a8b0bc", "#c4ccd6"),
+    ("Black", "#17171a", "#34343b"),
 ]
 
 

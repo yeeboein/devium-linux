@@ -15,6 +15,8 @@ Rectangle {
 
     readonly property color accent: config.accent || "#8fb4d8"
     readonly property color accent2: config.accent2 || "#b4b8e0"
+    // arrows and icons on the accent colour: dark on a light accent, white on a dark one (Black accent)
+    readonly property color onAccent: (0.2126 * accent.r + 0.7152 * accent.g + 0.0722 * accent.b) > 0.5 ? "#1b2026" : "#ffffff"
     readonly property color ink: "#eef2f7"
     readonly property color soft: "#c4ccd6"
     readonly property color dim: "#8a96a4"
@@ -411,7 +413,7 @@ Rectangle {
                             visible: !root.busy
                             onPaint: {
                                 var c = getContext("2d"); c.reset()
-                                c.strokeStyle = "#1b2026"; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"
+                                c.strokeStyle = root.onAccent; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"
                                 c.beginPath(); c.moveTo(4, 12); c.lineTo(20, 12); c.moveTo(13, 5); c.lineTo(20, 12); c.lineTo(13, 19)
                                 c.stroke()
                             }
@@ -422,7 +424,7 @@ Rectangle {
                             visible: root.busy
                             onPaint: {
                                 var c = getContext("2d"); c.reset()
-                                c.strokeStyle = "#1b2026"; c.lineWidth = 3; c.lineCap = "round"
+                                c.strokeStyle = root.onAccent; c.lineWidth = 3; c.lineCap = "round"
                                 c.beginPath(); c.arc(13, 13, 10, 0, Math.PI * 1.4); c.stroke()
                             }
                             RotationAnimation on rotation { running: root.busy; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
@@ -439,7 +441,7 @@ Rectangle {
                     Rectangle {
                         width: 18; height: 18; radius: 5; color: "#e8c98f"
                         anchors.verticalCenter: parent.verticalCenter
-                        Text { anchors.centerIn: parent; text: "⇪"; color: "#1b2026"; font.pixelSize: 12; font.bold: true }
+                        Text { anchors.centerIn: parent; text: "⇪"; color: root.onAccent; font.pixelSize: 12; font.bold: true }
                     }
                     Text { text: "Caps Lock is on"; color: "#e8c98f"; font.family: "Noto Sans"; font.pixelSize: 14 }
                 }
