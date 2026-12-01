@@ -39,6 +39,7 @@ lvm2
 usbutils
 pciutils
 zram-generator
+earlyoom
 pacman-contrib #install
 reflector
 pv

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Focus mode: notifications paused, and everything except the window you're using is dimmed.
+#
+#   devium-focus on      start Focus mode
+#   devium-focus off     back to normal
+#   devium-focus         switch (on if it's off, off if it's on)
+#   devium-focus status  say which
+#
+# KDE Plasma: pauses notifications and turns on the "Dim Inactive" effect. Hyprland: pauses mako and dims the windows you
+# aren't using. Xfce: pauses notifications. Spotlight (Meta+Space) has it too: type "focus".
+state="${XDG_STATE_HOME:-$HOME/.local/state}/devium/focus"
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/devium-focus-inhibit.pid"
+mkdir -p "$(dirname "$state")"
+say() { command -v notify-send >/dev/null && notify-send -a Devium -i weather-clear-night "$1" "${2:-}"; echo "$1"; }
+kde() { command -v plasmashell >/dev/null; }
+
+start_on() {
+    if kde; then
+        kw=$(command -v kwriteconfig6 || command -v kwriteconfig5)
+        prev=$(kreadconfig6 --file kwinrc --group Plugins --key diminactiveEnabled 2>/dev/null)
+        echo "diminactive=${prev:-}" > "$state"
+        $kw --file kwinrc --group Plugins --key diminactiveEnabled true
+        $kw --file kwinrc --group Effect-diminactive --key Strength 35
+        $kw --file kwinrc --group Effect-diminactive --key DimPanels false
+        $kw --file kwinrc --group Effect-diminactive --key DimDesktop false
+        qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+        # a small helper holds a "do not disturb" request with the notification service until Focus mode ends
+        if [[ -x /usr/lib/devium/notify-inhibit ]]; then
+            python3 /usr/lib/devium/notify-inhibit "Focus mode" >/dev/null 2>&1 &
+            echo $! > "$pidfile"
+        fi
+    elif command -v hyprctl >/dev/null; then
+        echo "hypr" > "$state"
+        command -v makoctl >/dev/null && makoctl mode -a do-not-disturb >/dev/null 2>&1
+        hyprctl keyword decoration:dim_inactive true >/dev/null 2>&1
+        hyprctl keyword decoration:dim_strength 0.35 >/dev/null 2>&1
+    elif command -v xfconf-query >/dev/null; then
+        echo "xfce" > "$state"
+        xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true
+    else
+        echo "Focus mode isn't available on this desktop."; exit 1
+    fi
+    say "Focus mode on" "Notifications are paused. Press Meta+Space and type focus to end it."
+}
+
+stop_off() {
+    if kde; then
+        kw=$(command -v kwriteconfig6 || command -v kwriteconfig5)
+        prev=$(sed -n 's/^diminactive=//p' "$state" 2>/dev/null)
+        if [[ -z $prev ]]; then $kw --file kwinrc --group Plugins --key diminactiveEnabled --delete
+        else $kw --file kwinrc --group Plugins --key diminactiveEnabled "$prev"; fi
+        qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+        [[ -f $pidfile ]] && kill "$(cat "$pidfile")" 2>/dev/null; rm -f "$pidfile"
+    elif command -v hyprctl >/dev/null; then
+        command -v makoctl >/dev/null && makoctl mode -r do-not-disturb >/dev/null 2>&1
+        hyprctl keyword decoration:dim_inactive false >/dev/null 2>&1
+    elif command -v xfconf-query >/dev/null; then
+        xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false
+    fi
+    rm -f "$state"
+    say "Focus mode off"
+}
+
+case "${1:-switch}" in
+    on) [[ -f $state ]] && { echo "Focus mode is already on."; exit 0; }; start_on ;;
+    off) [[ -f $state ]] || { echo "Focus mode is already off."; exit 0; }; stop_off ;;
+    status) [[ -f $state ]] && echo on || echo off ;;
+    switch|toggle) if [[ -f $state ]]; then stop_off; else start_on; fi ;;
+    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

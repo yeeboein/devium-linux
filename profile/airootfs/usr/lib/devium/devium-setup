@@ -232,6 +232,14 @@ compression-algorithm = zstd
 EOF
     printf 'vm.swappiness=100\nvm.vfs_cache_pressure=50\n' > /etc/sysctl.d/90-devium-faster.conf
     systemctl enable fstrim.timer >/dev/null 2>&1
+    # earlyoom closes the biggest app (a browser tab, an editor) when memory is almost gone, instead of the whole
+    # computer freezing. It never picks the desktop itself.
+    if [[ -e /usr/lib/systemd/system/earlyoom.service ]]; then
+        cat > /etc/default/earlyoom <<EARLYOOM
+EARLYOOM_ARGS="-r 3600 -m 4 -s 5 --avoid '(^|/)(plasmashell|kwin_wayland|kwin_x11|Xorg|Hyprland|sddm|systemd|Xwayland)\$' --prefer '(^|/)(chrome|brave|firefox|code|codium|electron)\$'"
+EARLYOOM
+        systemctl enable earlyoom.service >/dev/null 2>&1
+    fi
     if (( gb <= 4 )); then
         say "only ${gb} GB of memory: turning on Low-RAM mode"
         mkdir -p /etc/devium && touch /etc/devium/low-ram
@@ -290,7 +298,7 @@ case "${1:-}" in
             -cf - . | tar -C / --no-same-owner -xf -
         chmod 755 /usr/local/bin/devium-* /usr/local/bin/support /usr/local/bin/snip /usr/local/bin/fastfetch \
             /usr/lib/devium/devium-* /usr/lib/devium/support-* /usr/lib/devium/crash-catcher \
-            /usr/lib/devium/guest-reset /usr/lib/devium/widget-data /usr/lib/devium/patch-lockscreen /usr/lib/devium/git-hooks/* 2>/dev/null
+            /usr/lib/devium/guest-reset /usr/lib/devium/widget-data /usr/lib/devium/patch-lockscreen /usr/lib/devium/notify-inhibit /usr/lib/devium/git-hooks/* 2>/dev/null
         package_setup
         [[ -n ${DEVIUM_REFRESH:-} ]] && { say "done"; exit 0; }
         finish_setup

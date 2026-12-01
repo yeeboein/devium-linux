@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Open a project the way you left it: a terminal in its folder with its tools ready, and (optionally) your code editor.
+#
+#   devium-project list             your projects, the ones you opened most recently first
+#   devium-project open NAME        a terminal in ~/Projects/NAME (and the editor, add --no-editor to skip it)
+#   devium-project init [NAME]      write a .devium-project file (what to run when the project opens)
+#
+# What it sets up in the terminal: the Python virtual environment (.venv) if the project has one, direnv/mise if you
+# use them, and anything listed in the project's .devium-project file, one line each:
+#     run: npm run dev
+#     editor: no
+# Spotlight (Meta+Space) opens projects too: type  proj  and the start of the name.
+set -uo pipefail
+root="${PROJECTS_DIR:-$HOME/Projects}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/devium/projects"
+mkdir -p "$(dirname "$state")"
+
+list() {
+    [[ -d $root ]] || return 0
+    # recently opened first, then the rest by name
+    { [[ -f $state ]] && tac "$state" | awk '!seen[$0]++'; (cd "$root" && ls -1d */ 2>/dev/null | tr -d /); } | awk '!seen[$0]++' |
+        while read -r n; do [[ -d $root/$n ]] && echo "$n"; done
+}
+
+terminal() {   # terminal DIR COMMAND
+    local dir="$1" cmd="$2"
+    if   command -v konsole >/dev/null;        then konsole --workdir "$dir" -e bash -lc "$cmd" &
+    elif command -v kitty >/dev/null;          then kitty --directory "$dir" bash -lc "$cmd" &
+    elif command -v xfce4-terminal >/dev/null; then xfce4-terminal --working-directory="$dir" -x bash -lc "$cmd" &
+    elif command -v alacritty >/dev/null;      then alacritty --working-directory "$dir" -e bash -lc "$cmd" &
+    else echo "No terminal found."; return 1; fi
+    disown 2>/dev/null || true
+}
+
+open_project() {
+    local name="${1:-}" editor=1
+    [[ ${2:-} == --no-editor ]] && editor=0
+    [[ $name =~ ^[A-Za-z0-9._-]+$ && -d $root/$name ]] || { echo "I can't find a project called '$name' in $root."; return 1; }
+    local dir="$root/$name" setup="" line
+    if [[ -f $dir/.devium-project ]]; then
+        while IFS= read -r line; do
+            case "$line" in
+                run:*)    setup+="${line#run:} ; " ;;
+                editor:*) [[ ${line#editor:} =~ ^[[:space:]]*(no|false|off)[[:space:]]*$ ]] && editor=0 ;;
+            esac
+        done < "$dir/.devium-project"
+    fi
+    local pre='[ -f .venv/bin/activate ] && . .venv/bin/activate; command -v direnv >/dev/null && [ -f .envrc ] && eval "$(direnv export bash 2>/dev/null)"; command -v mise >/dev/null && eval "$(mise activate bash 2>/dev/null)"'
+    terminal "$dir" "$pre; $setup exec \"\${SHELL:-bash}\""
+    if (( editor )); then
+        for ed in codium code kate gnome-text-editor mousepad; do
+            command -v "$ed" >/dev/null && { setsid "$ed" "$dir" >/dev/null 2>&1 & break; }
+        done
+    fi
+    echo "$name" >> "$state"
+    tail -n 200 "$state" > "$state.tmp" && mv "$state.tmp" "$state"
+}
+
+init() {
+    local name="${1:-$(basename "$PWD")}" dir
+    dir="$root/$name"; [[ -d $dir ]] || dir="$PWD"
+    [[ -e $dir/.devium-project ]] && { echo "$dir/.devium-project already exists."; return 0; }
+    printf '# What Devium does when you open this project (devium-project open %s)\n# run: npm run dev\n# editor: no\n' "$name" > "$dir/.devium-project"
+    echo "Wrote $dir/.devium-project. Add a line like  run: npm run dev  to start something when the project opens."
+}
+
+case "${1:-}" in
+    list) list ;;
+    open) open_project "${2:-}" "${3:-}" ;;
+    init) init "${2:-}" ;;
+    -h|--help|"") sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; [[ -z ${1:-} ]] && exit 1 || exit 0 ;;
+    *) open_project "$1" "${2:-}" ;;
+esac

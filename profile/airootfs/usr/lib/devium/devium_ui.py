@@ -167,17 +167,30 @@ DARK = {"Window": "#2b323b", "WindowText": "#dde3ea", "Base": "#242a32", "Altern
         "Text": "#dde3ea", "Button": "#343d48", "ButtonText": "#dde3ea", "Mid": "#3b4450",
         "Highlight": "#8fb4d8", "HighlightedText": "#1b2026", "Link": "#8fb4d8", "ToolTipBase": "#242a32",
         "ToolTipText": "#dde3ea", "PlaceholderText": "#8a93a6", "subtle": "#8a93a6"}
+BLACK = dict(DARK, Window="#000000", Base="#000000", AlternateBase="#0c0c0e", Button="#151517", ButtonText="#dde3ea",
+             Mid="#26262a", ToolTipBase="#0c0c0e")   # Devium Black: true black, for OLED screens
 LIGHT = {"Window": "#eceff4", "WindowText": "#14181d", "Base": "#f8fafc", "AlternateBase": "#eef2f6",
          "Text": "#14181d", "Button": "#e2e8ef", "ButtonText": "#14181d", "Mid": "#c5cdd8",
          "Highlight": "#5f8fc0", "HighlightedText": "#ffffff", "Link": "#3f6f9f", "ToolTipBase": "#f8fafc",
          "ToolTipText": "#14181d", "PlaceholderText": "#5a6472", "subtle": "#4f5966"}
 
 
+def is_black():
+    """Is the desktop using the Devium Black colour scheme?"""
+    import configparser
+    cfg = configparser.ConfigParser(strict=False, interpolation=None)
+    try:
+        cfg.read([os.path.expanduser("~/.config/kdeglobals")])
+        return cfg.get("General", "ColorScheme", fallback="") == "DeviumBlack"
+    except configparser.Error:
+        return False
+
+
 def style_app(app):
     """Devium look for the Devium apps, in dark or light, with readable text in both.
     Called at start-up and again whenever the theme changes."""
     from PyQt6.QtGui import QColor, QPalette
-    colours = LIGHT if is_light() else DARK
+    colours = LIGHT if is_light() else BLACK if is_black() else DARK
     app.setStyle("Fusion")
     pal = QPalette()
     for name, c in colours.items():
@@ -271,6 +284,13 @@ def developers_widget():
     links.setMinimumHeight(links.sizeHint().height() + 8)
     col.addWidget(links)
     return w
+
+
+def pretty_version(v):
+    """beta19.5 -> "Beta 19.5", gamma1 -> "Gamma 1", 1.0 -> "1.0"."""
+    import re
+    m = re.match(r"^([A-Za-z]+)(\d.*)$", v or "")
+    return f"{m.group(1).capitalize()} {m.group(2)}" if m else (v or "")
 
 
 def devium_version():

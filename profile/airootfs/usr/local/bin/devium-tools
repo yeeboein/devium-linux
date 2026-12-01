@@ -32,6 +32,7 @@ import tools_extra as extra
 import tools_dev as dev
 import tools_background as background
 import tools_storage as storage
+import tools_startup as startup
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -316,6 +317,22 @@ class HomePage(Page):
             c.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             self.stats.addWidget(c, 1)
         self.col.addLayout(self.stats)
+        self.switches = QHBoxLayout()
+        self.switches.setSpacing(12)
+        self.switch_buttons = {}
+        for key, name, tip in (("focus", "Focus mode", "Pause notifications and dim everything except the window you use"),
+                               ("lite", "Lite mode", "Animations, blur and see-through off: faster on an old laptop"),
+                               ("glass", "See-through", "Glass mode and blur (Meta+Shift+G turns it off)")):
+            b = QPushButton(T(name))
+            b.setCheckable(True)
+            b.setToolTip(tip)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, k=key: self.flip(k))
+            self.switch_buttons[key] = b
+            self.switches.addWidget(b)
+        self.switches.addStretch(1)
+        self.col.addWidget(label(T("Quick switches"), "h2"))
+        self.col.addLayout(self.switches)
         groups = [
             (T("Look after your computer"), [
                 (T("Update Arch"), "Update the system, with undo (Meta+U)", "system-software-update",
@@ -326,6 +343,7 @@ class HomePage(Page):
                 (T("Clean up"), "Find what takes space and free it", "edit-clear", lambda: win.go("clean")),
                 (T("Health check"), "Disks, temperatures and battery wear", "heart", lambda: win.go("health")),
                 (T("Make it faster"), "Safe tweaks for speed and memory", "speedometer", lambda: win.go("speed")),
+                (T("Start-up"), "Boot time and what starts at login", "system-run", lambda: win.go("startup")),
                 (T("Drivers"), "NVIDIA, Wi-Fi and other drivers", "preferences-system-hardware",
                  lambda: win.go("drivers")),
             ]),
@@ -374,6 +392,25 @@ class HomePage(Page):
         self.add(links)
         self.finish()
 
+    def switch_state(self, key):
+        """Is this quick switch on right now?"""
+        cmd = {"focus": ["devium-focus", "status"], "lite": ["devium-lite", "status"], "glass": ["devium-glass", "status"]}[key]
+        out = run(cmd)
+        text = (out.stdout if out else "").strip()
+        return text == "on" if key != "glass" else bool(text) and "nothing" not in text
+
+    def flip(self, key):
+        if key == "glass":
+            subprocess.run(["devium-glass"], timeout=30)
+        else:
+            subprocess.run([f"devium-{key}"], timeout=30)
+        self.refresh_switches()
+
+    def refresh_switches(self):
+        for key, b in self.switch_buttons.items():
+            b.setEnabled(shutil.which({"focus": "devium-focus", "lite": "devium-lite", "glass": "devium-glass"}[key]) is not None)
+            b.setChecked(self.switch_state(key) if b.isEnabled() else False)
+
     def relayout(self):
         cols = 3 if self.width() >= 900 else 2 if self.width() >= 560 else 1
         if getattr(self, "cols", 0) == cols:
@@ -397,6 +434,7 @@ class HomePage(Page):
         self.relayout()
 
     def on_show(self):
+        self.refresh_switches()
         m = meminfo()
         du = shutil.disk_usage("/")
         used_ram = m["MemTotal"] - m["MemAvailable"]
@@ -409,7 +447,7 @@ class HomePage(Page):
         else:
             self.power.set(T("Plugged in"), -1, T("No battery"))
         up = float((read("/proc/uptime") or "0").split()[0])
-        self.ver.set(ui.devium_version().replace("beta", "Beta "), -1, f"{T('Up for')} {int(up // 3600)} h {int(up % 3600 // 60)} min")
+        self.ver.set(ui.pretty_version(ui.devium_version()), -1, f"{T('Up for')} {int(up // 3600)} h {int(up % 3600 // 60)} min")
 
 
 # ---------------------------------------------------------------------------- App Manager
@@ -1328,6 +1366,51 @@ class ReportDialog(QDialog):
         self.accept()
 
 
+class HardwareDialog(ReportDialog):
+    """"Send my hardware info": the computer's parts and whether Devium worked on it, so the team knows what runs well."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle(T("Send my hardware info"))
+        self.kind.setCurrentText("Hardware / drivers")
+        cpu = next((l.split(":", 1)[1].strip() for l in read("/proc/cpuinfo").splitlines() if l.startswith("model name")), "")
+        self.title.setText(f"Hardware report: {cpu}"[:120])
+        self.body.setPlainText("How did Devium go on this computer? (everything works / mostly works / some things don't)\n\n"
+                               "What works well:\n\nWhat doesn't work (Wi-Fi, sound, brightness, touchpad, graphics...):\n")
+        self.sysinfo.setChecked(True)
+        self.sysinfo.setText("Add the hardware report below (computer model, processor, graphics, Wi-Fi, storage, screen)")
+        self.update_preview()
+
+    def extras(self):
+        import devium_diag
+        text = devium_diag.hardware_report() if self.sysinfo.isChecked() else ""
+        if self.errors.isChecked():
+            text += "\n\nRecent errors:\n" + devium_diag.sanitize(
+                run(["journalctl", "-b", "-p", "err", "-n", "15", "--no-pager", "-o", "cat"]).strip() or "(none)")
+        return text
+
+
+class BrokenDialog(ReportDialog):
+    """"What's broken?": the checks a helper would ask for, gathered for you, with a report ready to send."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle(T("What's broken?"))
+        self.kind.setCurrentText("Bug")
+        self.title.setPlaceholderText("e.g. No sound after waking from sleep")
+        self.body.setPlaceholderText("What isn't working? When did it start? Did you change or update something just before?")
+        self.sysinfo.setText("Add the checks below (failed services, disk and memory, Devium Doctor, recent errors)")
+        self.errors.setChecked(False)
+        self.errors.setVisible(False)
+        self.update_preview()
+
+    def extras(self):
+        import devium_diag
+        if not self.sysinfo.isChecked():
+            return ""
+        return system_summary() + "\n\n" + devium_diag.diagnostics()
+
+
 class HelpPage(Page):
     def __init__(self, win):
         super().__init__(T("Get help"), "Fix common problems yourself, look up commands, or tell the Devium team.")
@@ -1341,6 +1424,12 @@ class HelpPage(Page):
                       row(button(T("Open Support"), lambda: in_terminal("support | less -R"), icon="utilities-terminal"),
                           button("Guide", lambda: ui.open_link(f"{REPO}/blob/main/docs/GUIDE.md", self),
                                  icon="help-contents"))))
+        self.add(card(label(T("What's broken?"), "h2"),
+                      label("Something isn't working and you're not sure why? This gathers what a helper would ask "
+                            "for (failed services, disk and memory, Devium Doctor, recent errors) and gets a report "
+                            "ready to send. You see everything first.", "subtitle"),
+                      row(button(T("What's broken?"), lambda: BrokenDialog(self).exec(), True, "tools-wizard"),
+                          button(T("Send my hardware info"), lambda: HardwareDialog(self).exec(), icon="computer"))))
         self.add(card(label(T("Report a problem"), "h2"),
                       label("Something broken, or an idea? Send it to the Devium team.", "subtitle"),
                       row(button(T("Report a problem"), lambda: ReportDialog(self).exec(), True, "tools-report-bug"),
@@ -1363,6 +1452,7 @@ PAGES = [
     ("health", T("Health check"), "heart", extra.make_health_page),
     ("phone", T("Phone link"), "smartphone", extra.make_phone_page),
     ("storage", T("System storage"), "drive-harddisk", storage.make_storage_page),
+    ("startup", T("Start-up"), "system-run", startup.make_startup_page),
     ("clean", T("Clean up"), "edit-clear", dev.make_clean_page),
     ("background", T("Background and extras"), "preferences-system-startup", background.make_page),
     ("speed", T("Speed and memory"), "speedometer", SpeedPage),
@@ -1379,7 +1469,7 @@ PAGES = [
 
 
 PAGE_WORDS = {
-    "apps": "uninstall remove programs size ram", "updates": "update upgrade undo restore point pacman arch system",
+    "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "updates": "update upgrade undo restore point pacman arch system",
     "devium-updates": "devium version beta stable release new features iso updater",
     "look": "accent colour color reset desktop widgets", "backup": "backup restore usb move export import",
     "drivers": "nvidia wifi broadcom fingerprint graphics", "health": "smart disk temperature battery wear",

@@ -495,6 +495,13 @@ zram-size = min(ram / 2, 8192)
 compression-algorithm = zstd
 EOF
         systemctl daemon-reload; systemctl start systemd-zram-setup@zram0.service 2>/dev/null
+        step "Closing the biggest app instead of freezing when memory runs out (earlyoom)"
+        if pacman -S --needed --noconfirm earlyoom >/dev/null 2>&1; then
+            cat > /etc/default/earlyoom <<EARLYOOM
+EARLYOOM_ARGS="-r 3600 -m 4 -s 5 --avoid '(^|/)(plasmashell|kwin_wayland|kwin_x11|Xorg|Hyprland|sddm|systemd|Xwayland)\$' --prefer '(^|/)(chrome|brave|firefox|code|codium|electron)\$'"
+EARLYOOM
+            systemctl enable --now earlyoom.service
+        fi
         step "Swap only when memory is nearly full"
         printf 'vm.swappiness=100\nvm.vfs_cache_pressure=50\n' > /etc/sysctl.d/90-devium-faster.conf
         sysctl -q --system

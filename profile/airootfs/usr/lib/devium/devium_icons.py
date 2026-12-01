@@ -41,6 +41,17 @@ def accent():
     return DEFAULT
 
 
+def icon_colours():
+    """The colours of the icon tiles: their own choice (Devium Tools > Look > App icon colour), else the accent."""
+    try:
+        text = open(os.path.join(CONFIG, "devium", "icon-colour")).read().split()
+        if len(text) == 2 and all(re.fullmatch(r"#[0-9a-fA-F]{6}", x) for x in text):
+            return text[0].lower(), text[1].lower()
+    except OSError:
+        pass
+    return accent()
+
+
 def user_theme(name):
     return os.path.join(DATA, "icons", name)
 
@@ -72,7 +83,7 @@ def reset_managed(name):
 # ----------------------------------------------------------------------------- accent colour
 def recolour_themes():
     """Copy each Devium icon theme into your folder with the accent colours in the gradient (undo: the Devium blue)."""
-    a, b = accent()
+    a, b = icon_colours()
     for name in THEMES:
         if not reset_managed(name):
             continue
@@ -258,7 +269,7 @@ def web_icons(verbose=False):
         state = json.load(open(STATE_FILE))
     except (OSError, ValueError):
         state = {}
-    a, b = accent()
+    a, b = icon_colours()
     apps = web_apps()
     say(f"Mode: {mode}. Websites installed as apps found: {len(apps)}")
     names = set()

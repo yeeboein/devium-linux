@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Clone a GitHub project into ~/Projects and open it in your code editor.
+#
+#   devium-clone https://github.com/owner/repo      (also git@github.com:owner/repo.git, or just owner/repo)
+#   devium-clone owner/repo --no-open               clone only
+#
+# Spotlight (Meta+Space) does this when you paste a GitHub address, or type: clone owner/repo
+set -euo pipefail
+url="${1:-}"; open=1
+[[ ${2:-} == --no-open ]] && open=0
+[[ -n $url && $url != -h && $url != --help ]] || { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+if [[ $url =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then url="https://github.com/$url"; fi
+if [[ ! $url =~ ^(https://github\.com/|git@github\.com:)[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(\.git)?/?$ ]]; then
+    echo "That doesn't look like a GitHub address. Use https://github.com/owner/repo or owner/repo."; exit 1
+fi
+command -v git >/dev/null || { echo "Git isn't installed. Add it in Devium Configure > Developer tools."; exit 1; }
+name="${url%/}"; name="${name%.git}"; name="${name##*/}"
+dir="${PROJECTS_DIR:-$HOME/Projects}/$name"
+mkdir -p "$(dirname "$dir")"
+if [[ -d $dir/.git ]]; then
+    echo "$dir is already there. Opening it."
+else
+    [[ -e $dir ]] && { echo "$dir exists but isn't a Git project. Move it first."; exit 1; }
+    echo "### Cloning $url"
+    git clone "$url" "$dir"
+fi
+echo "Cloned to $dir"
+(( open )) || exit 0
+for ed in codium code kate gnome-text-editor mousepad; do
+    command -v "$ed" >/dev/null && { setsid "$ed" "$dir" >/dev/null 2>&1 & echo "Opened in $ed"; exit 0; }
+done
+xdg-open "$dir" >/dev/null 2>&1 || true

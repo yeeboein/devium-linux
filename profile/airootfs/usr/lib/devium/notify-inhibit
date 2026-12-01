@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Holds a "do not disturb" request with the desktop's notification service until it is stopped (kill it, or Ctrl+C).
+Used by devium-focus. Part of the freedesktop notification standard (Inhibit), which KDE Plasma supports."""
+import signal
+import sys
+
+from PyQt6.QtCore import QCoreApplication, QTimer
+from PyQt6.QtDBus import QDBusConnection, QDBusInterface
+
+app = QCoreApplication(sys.argv)
+bus = QDBusConnection.sessionBus()
+iface = QDBusInterface("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                       "org.freedesktop.Notifications", bus)
+if iface.isValid():
+    iface.call("Inhibit", "Devium Focus", sys.argv[1] if len(sys.argv) > 1 else "Focus mode", {})
+signal.signal(signal.SIGTERM, lambda *_: app.quit())
+signal.signal(signal.SIGINT, lambda *_: app.quit())
+timer = QTimer()
+timer.start(500)                 # lets Python see the signals
+timer.timeout.connect(lambda: None)
+sys.exit(app.exec())

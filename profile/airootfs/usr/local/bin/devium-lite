@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Lite mode: one switch that makes Devium lighter on an old laptop. It turns off animations, blur and see-through, the
+# file indexer and the desktop widgets, and (on KDE) asks the compositor for the lowest delay. Everything is put back
+# when you turn it off.
+#
+#   devium-lite on       lighter and faster
+#   devium-lite off      put everything back
+#   devium-lite          switch
+#   devium-lite status   say which
+state="${XDG_STATE_HOME:-$HOME/.local/state}/devium/lite"
+mkdir -p "$(dirname "$state")"
+say() { command -v notify-send >/dev/null && notify-send -a Devium -i speedometer "$1" "${2:-}"; echo "$1"; }
+
+lite_on() {
+    : > "$state"
+    command -v devium-glass >/dev/null && [[ $(devium-glass status 2>/dev/null) != *nothing* ]] && { devium-glass off >/dev/null 2>&1; echo "glass" >> "$state"; }
+    [[ -x /usr/lib/devium/lowram-user ]] && /usr/lib/devium/lowram-user on
+    pkill -x devium-desk-widgets 2>/dev/null && echo "widgets" >> "$state"
+    say "Lite mode on" "Animations, blur and see-through are off. Press Meta+Space and type lite to switch it off."
+}
+
+lite_off() {
+    [[ -x /usr/lib/devium/lowram-user ]] && /usr/lib/devium/lowram-user off
+    grep -qx glass "$state" 2>/dev/null && command -v devium-glass >/dev/null && devium-glass on >/dev/null 2>&1
+    grep -qx widgets "$state" 2>/dev/null && command -v devium-desk-widgets >/dev/null && (setsid devium-desk-widgets >/dev/null 2>&1 &)
+    rm -f "$state"
+    say "Lite mode off"
+}
+
+case "${1:-switch}" in
+    on) [[ -f $state ]] && { echo "Lite mode is already on."; exit 0; }; lite_on ;;
+    off) [[ -f $state ]] || { echo "Lite mode is already off."; exit 0; }; lite_off ;;
+    status) [[ -f $state ]] && echo on || echo off ;;
+    switch|toggle) if [[ -f $state ]]; then lite_off; else lite_on; fi ;;
+    *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

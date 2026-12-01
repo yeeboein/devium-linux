@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Start-up
+Comment=How long your computer takes to start, what is slow, and what starts when you log in
+Icon=system-run
+Exec=devium-tools startup
+Keywords=startup;boot;slow;autostart;login;services;
+X-KDE-System-Settings-Parent-Category=devium
+X-KDE-Weight=3

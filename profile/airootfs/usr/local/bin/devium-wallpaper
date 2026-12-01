@@ -5,6 +5,8 @@
   devium-wallpaper home PICTURE|default   the desktop picture
   devium-wallpaper lock PICTURE|default   the lock screen picture
   devium-wallpaper login PICTURE|default  the login screen picture (asks for your password)
+  devium-wallpaper slideshow FOLDER [MINUTES]   change the desktop picture by itself from a folder (KDE Plasma)
+  devium-wallpaper slideshow off          back to a single picture
   devium-wallpaper gui                    a small window to pick both (System Settings > Appearance >
                                           Lock Screen Wallpaper opens this)
 
@@ -102,6 +104,40 @@ def set_home(path):
         run(["hyprctl", "hyprpaper", "wallpaper", f", {target}"])
         return True
     return False
+
+
+def plasma_script(js):
+    for q in ("qdbus6", "qdbus"):
+        if shutil.which(q):
+            return run([q, "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js])
+    return False
+
+
+def slideshow(folder, minutes=30):
+    """KDE Plasma's own slideshow: the pictures in a folder, a new one every few minutes. 'off' = a single picture again."""
+    if not KDE:
+        raise SystemExit("The wallpaper slideshow works on KDE Plasma for now.")
+    state = load()
+    if folder == "off":
+        plasma_script("desktops().forEach(function (d) { d.wallpaperPlugin = 'org.kde.image'; });")
+        state.pop("slideshow", None)
+        save(state)
+        print("Slideshow off: your single picture is back.")
+        return
+    folder = os.path.abspath(os.path.expanduser(folder))
+    if not os.path.isdir(folder):
+        raise SystemExit(f"{folder} isn't a folder.")
+    pics = [f for f in os.listdir(folder) if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
+    if len(pics) < 2:
+        raise SystemExit("Put at least two pictures in that folder first.")
+    minutes = max(1, int(minutes))
+    plasma_script(
+        "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.kde.slideshow'; "
+        "d.currentConfigGroup = ['Wallpaper', 'org.kde.slideshow', 'General']; "
+        f"d.writeConfig('SlidePaths', [{json.dumps(folder)}]); d.writeConfig('SlideInterval', {minutes * 60}); }});")
+    state["slideshow"] = {"folder": folder, "minutes": minutes}
+    save(state)
+    print(f"Slideshow on: {len(pics)} pictures from {folder}, a new one every {minutes} minutes.")
 
 
 def set_lock(path):
@@ -259,6 +295,12 @@ def main():
     cmd = a[0]
     if cmd == "gui":
         return gui()
+    if cmd == "slideshow":
+        if len(a) < 2:
+            print(__doc__.strip())
+            return 1
+        slideshow(a[1], a[2] if len(a) > 2 else 30)
+        return 0
     if cmd == "status":
         s = load()
         print(json.dumps({"home": s.get("home"), "lock": s.get("lock"), "login": s.get("login"),

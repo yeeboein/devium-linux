@@ -33,7 +33,7 @@ def notes(ver):
     except OSError:
         pass
     # older installs: ask GitHub. Release tags are "beta16" or "v1.0" (the version file says "1.0"), so try both
-    for tag in ((ver, "v" + ver) if not ver.startswith(("v", "beta")) else (ver,)):
+    for tag in ((ver, "v" + ver) if not ver.startswith(("v", "beta", "gamma")) else (ver,)):
         try:
             req = urllib.request.Request(f"https://api.github.com/repos/yeeboein/devium-linux/releases/tags/{tag}",
                                          headers={"User-Agent": "devium-whats-new"})

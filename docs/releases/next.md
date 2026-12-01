@@ -6,7 +6,11 @@
 
 **Devium 1.0**, the first full release.
 
-## New since beta19.5 (in the next beta)
+## New since beta19.5 (in **Devium Gamma1**)
+
+Gamma comes after beta in the Greek alphabet, so **Devium Gamma1** is the step after the betas on the way to 1.0.
+The Updater knows the order: beta19.5 → gamma1 → gamma2 → 1.0.
+
 - **Devium restarts by itself after an update.** When Devium Updater finishes, it says "Devium is updated" and
   restarts the computer after a 30-second countdown, with **Restart now** and **Not now** buttons, so new apps, keys and
   icons start fresh without you having to remember to log out. Do nothing and it restarts; press **Not now** to stay.
@@ -36,6 +40,23 @@
   colour). Text and arrows on the accent turn white when the accent is dark (buttons, the selected row, Spotlight, the
   login screen), outlines and progress bars use a light grey so they stay visible, and the app icon tiles turn black
   with white logos.
+- **Black works for the accent and for the app icons.** Pick **Black** as the accent colour, and separately as the
+  **icon colour** (Look > Icon colour), so you can have black icons with a blue accent or the other way round.
+- **More accent colours, and "Match my wallpaper".** Lavender, Mint, Sky, Peach, Rose, Lemon, Graphite, Silver, Midnight,
+  Crimson, Forest and Gold, plus a button that picks the accent from your wallpaper.
+- **Pure black theme** (Customise > Comfort) for OLED screens: true black windows. Turning it off brings your old scheme back.
+- **Wallpaper slideshow** (Look): pick a folder and how often it changes.
+- **Share your look:** export your accent, icons, tweaks and wallpaper to a `.devium-theme` file, and import someone
+  else's. Your current look is backed up first.
+- **Spotlight does more:** type `:` or `emoji` for emoji, `clip` for clipboard history, `note` to jot a note, `new` to start a
+  project from a template, `clone` + a GitHub address to clone and open it, `proj` to open a project from ~/Projects
+  with its own terminal setup (and a `.devium-project` file for what to run), a window switcher, and quick toggles.
+- **Focus mode** (`devium-focus`) pauses notifications; **Lite mode** (`devium-lite`) strips the extras for slow computers.
+  Both are in the Home page's new **Quick switches** row, next to see-through.
+- **Start-up page** in Devium Tools: see and switch off what starts when you log in.
+- **earlyoom and zram by default:** low memory closes the heaviest app instead of freezing the whole computer.
+- **Send my hardware info** and **What's broken?** (Help): preview exactly what gets sent (no names, IPs or MAC
+  addresses) before it goes to the Discord.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so
@@ -50,5 +71,4 @@
 
 ## Ideas being considered
 - Automatic snapshots before every update (Btrfs)
-- Clone a GitHub repo from Spotlight and open it ready to code
 - Community themes in Devium Tools > Look

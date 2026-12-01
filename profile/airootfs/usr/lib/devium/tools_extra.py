@@ -43,6 +43,11 @@ ACCENTS = [   # name, main colour, second colour (for the soft gradient)
     ("Rose", "#e0a0b4", "#d8b0e0"),
     ("Lemon", "#e0cc80", "#e0d8a8"),
     ("Graphite", "#a8b0bc", "#c4ccd6"),
+    ("Silver", "#d4d8de", "#eceff3"),
+    ("Midnight", "#5f7fd8", "#8f9be8"),
+    ("Crimson", "#e0626f", "#e88a95"),
+    ("Forest", "#5fa777", "#8fc9a0"),
+    ("Gold", "#e6c35c", "#efd78a"),
     ("Black", "#17171a", "#34343b"),
 ]
 
@@ -356,6 +361,146 @@ def wallpapers_card(page):
                   login_box, note))
 
 
+def accent_from_image(path):
+    """A good accent colour from a picture (the wallpaper): the most colourful common colour, made light enough to read."""
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((96, 96))
+    best, best_score = None, -1.0
+    for count, rgb in im.quantize(colors=16).convert("RGB").getcolors(10000) or []:
+        c = QColor(*rgb)
+        h, s, v, _a = c.getHsv()
+        if v < 60:
+            continue
+        score = count * (0.25 + s / 255) * (0.4 + v / 255)
+        if score > best_score:
+            best, best_score = (h, s, v), score
+    if best is None:
+        return None
+    h, s, v = best
+    return QColor.fromHsv(max(h, 0), min(255, max(s, 90)), max(v, 190)).name()
+
+
+def wallpaper_path():
+    """The desktop wallpaper picture in use, or Devium's own."""
+    try:
+        text = open(os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")).read()
+        found = re.findall(r"^Image=(?:file://)?(/[^\n]+)$", text, re.M)
+        for p in reversed(found):
+            if os.path.isfile(p):
+                return p
+            for sub in ("contents/images/1920x1080.jpg", "contents/images/1920x1080.png"):
+                if os.path.isfile(os.path.join(p, sub)):
+                    return os.path.join(p, sub)
+    except OSError:
+        pass
+    return "/usr/share/wallpapers/Devium/contents/images/1920x1080.jpg"
+
+
+ICON_COLOUR_FILE = os.path.join(CONFIG, "icon-colour")
+
+
+def icon_colour_card(page):
+    """App icon colour: follow the accent colour, or its own (for example Black icons with a blue accent)."""
+    box = QComboBox()
+    box.addItem(T("Same as the accent colour"), "follow")
+    for name, ca, cb in ACCENTS:
+        box.addItem(T(name), f"{ca} {cb}")
+    try:
+        cur = open(ICON_COLOUR_FILE).read().strip() or "follow"
+    except OSError:
+        cur = "follow"
+    idx = box.findData(cur)
+    box.setCurrentIndex(max(0, idx))
+
+    def changed(_i):
+        os.makedirs(CONFIG, exist_ok=True)
+        with open(ICON_COLOUR_FILE, "w") as f:
+            f.write(box.currentData() + "\n")
+        subprocess.run(["python3", "/usr/lib/devium/devium_icons.py", "all"], timeout=120,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    box.currentIndexChanged.connect(changed)
+    page.add(card(label(T("App icon colour"), "h2"),
+                  label("The colour of the Devium app icons (the tile behind every app, folder and file icon). "
+                        "Normally it follows your accent colour, but you can give the icons their own, for example "
+                        "black icons with a blue accent.", "subtitle"),
+                  row(QLabel(T("Icons:")), box)))
+
+
+def share_look_card(page):
+    """Save your whole look as one file, or use a friend's."""
+    note = label("", "subtitle")
+
+    def save():
+        path, _f = QFileDialog.getSaveFileName(page, T("Save my look"), os.path.join(HOME, "my-look.devium-theme"),
+                                               "Devium look (*.devium-theme)")
+        if not path:
+            return
+        if not path.endswith(".devium-theme"):
+            path += ".devium-theme"
+        r = subprocess.run(["python3", "/usr/lib/devium/devium_theme.py", "export", path], capture_output=True, text=True)
+        note.setText((r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else "")
+
+    def use():
+        path, _f = QFileDialog.getOpenFileName(page, T("Use a look file"), HOME, "Devium look (*.devium-theme)")
+        if not path:
+            return
+        shown = subprocess.run(["python3", "/usr/lib/devium/devium_theme.py", "show", path], capture_output=True, text=True)
+        if shown.returncode != 0:
+            note.setText((shown.stderr or "That isn't a Devium look file.").strip().splitlines()[-1])
+            return
+        if QMessageBox.question(page, T("Use this look?"), shown.stdout.strip() + "\n\n" +
+                                T("Your current look is saved first, so you can go back.")) != QMessageBox.StandardButton.Yes:
+            return
+        r = subprocess.run(["python3", "/usr/lib/devium/devium_theme.py", "import", path], capture_output=True, text=True,
+                           timeout=300)
+        note.setText((r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else "")
+
+    page.add(card(label(T("Share your look"), "h2"),
+                  label("Save your accent colour, icon colour, look tweaks and wallpaper as one small file to send to a "
+                        "friend, or use a look somebody sent you. It has no passwords or personal files.", "subtitle"),
+                  row(button(T("Save my look…"), save, icon="document-save"),
+                      button(T("Use a look file…"), use, icon="document-open")), note))
+
+
+def slideshow_card(page):
+    """A new wallpaper every few minutes from a folder (KDE Plasma)."""
+    if not KDE:
+        return
+    folder = {"path": ""}
+    shown = label(T("No folder chosen yet."), "subtitle")
+    note = label("", "subtitle")
+    every = QComboBox()
+    for minutes, name in ((10, "10 minutes"), (30, "30 minutes"), (60, "1 hour"), (1440, "1 day")):
+        every.addItem(T(name), minutes)
+    every.setCurrentIndex(1)
+
+    def choose():
+        d = QFileDialog.getExistingDirectory(page, T("Choose a folder of pictures"), os.path.join(HOME, "Pictures"))
+        if d:
+            folder["path"] = d
+            shown.setText(d)
+
+    def start():
+        if not folder["path"]:
+            note.setText(T("Choose a folder of pictures first."))
+            return
+        r = subprocess.run(["devium-wallpaper", "slideshow", folder["path"], str(every.currentData())],
+                           capture_output=True, text=True)
+        note.setText((r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else "")
+
+    def stop():
+        r = subprocess.run(["devium-wallpaper", "slideshow", "off"], capture_output=True, text=True)
+        note.setText((r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else "")
+
+    page.add(card(label(T("Wallpaper slideshow"), "h2"),
+                  label("Pick a folder with at least two pictures and the desktop picture changes by itself.", "subtitle"),
+                  row(button(T("Choose folder…"), choose, icon="folder-pictures"), shown),
+                  row(QLabel(T("Change every:")), every, button(T("Start slideshow"), start, True, "media-playback-start"),
+                      button(T("Stop"), stop, icon="media-playback-stop")), note))
+
+
 def web_icons_card(page):
     """Websites installed as apps ("Install as app" in Brave, Chrome...): how their icon looks."""
     modes = [("tile", "The site's icon on a Devium tile"), ("favicon", "Just the site's icon"),
@@ -432,10 +577,24 @@ def make_look_page(win):
     page.done_note = label("", "subtitle")
     what = ("the theme highlight, the dock, window borders" if KDE else
             "window borders, the bar" if HYPR else "highlights")
+    def from_wallpaper():
+        try:
+            c = accent_from_image(wallpaper_path())
+        except Exception:
+            c = None
+        if not c:
+            page.done_note.setText(T("Couldn't find a colour in the wallpaper."))
+            return
+        pick(c, second_colour(c))
+
     page.add(card(label(T("Accent colour"), "h2"),
                   label(f"Changes {what}, the Devium apps and the login screen to match.", "subtitle"),
-                  w, row(button(T("Pick any colour…"), custom, icon="color-picker"), login), page.current,
-                  page.done_note))
+                  w, row(button(T("Pick any colour…"), custom, icon="color-picker"),
+                         button(T("Match my wallpaper"), from_wallpaper, icon="preferences-desktop-wallpaper"), login),
+                  page.current, page.done_note))
+    icon_colour_card(page)
+    slideshow_card(page)
+    share_look_card(page)
     if shutil.which("devium-wallpaper"):
         wallpapers_card(page)
     web_icons_card(page)

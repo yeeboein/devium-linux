@@ -270,6 +270,8 @@ T("tap-click", "mouse", "Tap the touchpad to click", "No need to press it down",
   hypr=["input:touchpad:tap-to-click = true"], func="kde_tap_click")
 
 # ---------------------------------------------------------------------------- terminal
+T("pure-black", "comfort", "Pure black theme", "True black windows and backgrounds: sharp on OLED screens and easier on the battery there. "
+  "Turn it off to go back to your normal theme", func="pure_black")
 T("term-glass", "terminal", "See-through terminal", "The terminal lets your wallpaper show through",
   lines={"~/.config/kitty/kitty.conf": ["background_opacity 0.86"]},
   xfce=[("xfce4-terminal", "/background-mode", "string", "TERMINAL_BACKGROUND_TRANSPARENT"),
@@ -656,6 +658,27 @@ def pictures_solid():
     return not CURRENT.get("glass-images")
 
 
+def pure_black(on):
+    """KDE: the Devium Black colour scheme (true black). Remembers the scheme you had, and puts it back when turned off."""
+    if not shutil.which("plasma-apply-colorscheme"):
+        return
+    memo = os.path.join(CFG, "devium", "pre-black-scheme")
+    if on:
+        r = run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"])
+        cur = (r.stdout if r else "").strip()
+        if cur and cur != "DeviumBlack":
+            os.makedirs(os.path.dirname(memo), exist_ok=True)
+            with open(memo, "w") as f:
+                f.write(cur)
+        run(["plasma-apply-colorscheme", "DeviumBlack"])
+    else:
+        try:
+            back = open(memo).read().strip() or "DeviumDark"
+        except OSError:
+            back = "DeviumDark"
+        run(["plasma-apply-colorscheme", back])
+
+
 def glass_all(on):
     """KDE: window rules. Videos, games and picture apps stay solid; every other window is 93% (85% in the background)."""
     glass_rules(on, SOLID_APPS if pictures_solid() else VIDEO_GAME_APPS, active="93", inactive="85")
@@ -767,7 +790,7 @@ def dim_wallpaper(on):
 # ---------------------------------------------------------------------------- applying
 FUNC_DESKTOPS = {"glass_all": "any", "glass_always": "any", "glass_images": "any", "kde_fast_pointer": "kde", "kde_left_handed": "kde",
                  "no_titlebars": "kde", "dolphin_hidden": "kde", "konsole_glass": "kde", "konsole_font": "kde", "kde_natural_scroll": "kde", "kde_tap_click": "kde",
-                 "dim_wallpaper": "kde", "waybar_reload": "hypr", "waybar_clock": "hypr"}
+                 "dim_wallpaper": "kde", "pure_black": "kde", "waybar_reload": "hypr", "waybar_clock": "hypr"}
 
 
 def available(t):

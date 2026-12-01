@@ -40,6 +40,7 @@ jobs:
         run: |
           if [[ -n $RELEASE ]]; then v="${RELEASE#v}"; else v="$(date +%Y.%m.%d)"; fi
           echo "DEVIUM_VERSION=$v" >> "$GITHUB_ENV"
+          echo "DEVIUM_NAME=Devium ${v^}" >> "$GITHUB_ENV"     # Devium Gamma1, Devium Beta19.5, Devium 1.0
 
       - name: Build ISO in an Arch Linux container
         env:
@@ -134,7 +135,7 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE }}
           target_commitish: ${{ github.sha }}
-          name: Devium ${{ env.DEVIUM_VERSION }}
+          name: ${{ env.DEVIUM_NAME }}
           files: out/release/*
           body_path: release-notes.md
-          prerelease: ${{ contains(env.RELEASE, 'beta') || contains(env.RELEASE, 'rc') || contains(env.RELEASE, 'alpha') }}
+          prerelease: ${{ contains(env.RELEASE, 'beta') || contains(env.RELEASE, 'gamma') || contains(env.RELEASE, 'rc') || contains(env.RELEASE, 'alpha') }}
