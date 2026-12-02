@@ -124,6 +124,9 @@ live_user() {
         done
         say "created live user 'devium' (password: devium)"
     fi
+    # Autologin (SDDM and LightDM) can need the "autologin" group, so the live user is always in it.
+    getent group autologin >/dev/null || groupadd -r autologin
+    usermod -aG autologin devium
     # Xfce edition: LightDM autologin needs the "autologin" group; live dock = Install + About
     if [[ -d /usr/share/devium/xfce/live ]]; then
         getent group autologin >/dev/null || groupadd -r autologin
