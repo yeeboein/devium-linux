@@ -136,6 +136,20 @@ live_user() {
     # The live preview never locks itself (people don't know the live password).
     mkdir -p /home/devium/.config
     printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' > /home/devium/.config/kscreenlockerrc
+    # Same on Hyprland: no idle lock and no lock on sleep in the live session (the screen still turns off).
+    if [[ -f /etc/skel/.config/hypr/hypridle.conf ]]; then
+        mkdir -p /home/devium/.config/hypr
+        cat > /home/devium/.config/hypr/hypridle.conf <<'HYPRIDLE'
+general {
+    after_sleep_cmd = hyprctl dispatch dpms on
+}
+listener {
+    timeout = 900          # 15 min: screen off
+    on-timeout = hyprctl dispatch dpms off
+    on-resume = hyprctl dispatch dpms on
+}
+HYPRIDLE
+    fi
     mkdir -p /home/devium/Desktop
     install -m 755 /usr/share/applications/devium-install.desktop /home/devium/Desktop/ 2>/dev/null || true
     chown -R devium:devium /home/devium
