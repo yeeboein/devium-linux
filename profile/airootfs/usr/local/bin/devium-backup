@@ -6,6 +6,9 @@
   devium-backup restore DRIVE_FOLDER    copy them back (never deletes anything on this computer)
   devium-backup export  FILE            save your apps, Devium Configure choices and settings to one file
   devium-backup import  FILE            put the settings back and reinstall the apps (asks for your password)
+  devium-backup schedule daily|weekly|off [DRIVE_FOLDER]   back up by itself (when the drive is plugged in)
+  devium-backup scheduled               what the timer runs: a backup if the chosen drive is plugged in
+  devium-backup get DRIVE_FOLDER PATH   get one file or folder back (PATH is relative to your home folder)
 
 Devium Tools > Backup and move does all of this with buttons.
 """
@@ -248,6 +251,88 @@ def import_(path):
     step("All done. Log out and back in to see everything.")
     return 0
 
+UNITS = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "systemd", "user")
+TARGET_FILE = os.path.join(CFG, "devium", "backup-target")
+
+
+def schedule(when, target=None):
+    """A user timer that backs up daily or weekly to the chosen drive (skipped quietly if it isn't plugged in)."""
+    if when not in ("daily", "weekly", "off"):
+        say("Use daily, weekly or off.")
+        return 1
+    if when == "off":
+        subprocess.run(["systemctl", "--user", "disable", "--now", "devium-backup.timer"], stderr=subprocess.DEVNULL)
+        for f in ("devium-backup.timer", "devium-backup.service"):
+            try:
+                os.remove(os.path.join(UNITS, f))
+            except OSError:
+                pass
+        say("Automatic backups are off.")
+        return 0
+    if not target or not os.path.isdir(target):
+        say("Choose the drive first (it has to be plugged in).")
+        return 1
+    os.makedirs(UNITS, exist_ok=True)
+    os.makedirs(os.path.dirname(TARGET_FILE), exist_ok=True)
+    with open(TARGET_FILE, "w") as f:
+        f.write(target + "\n")
+    with open(os.path.join(UNITS, "devium-backup.service"), "w") as f:
+        f.write("[Unit]\nDescription=Devium automatic backup\n\n[Service]\nType=oneshot\nNice=19\nIOSchedulingClass=idle\n"
+                "ExecStart=/usr/local/bin/devium-backup scheduled\n")
+    with open(os.path.join(UNITS, "devium-backup.timer"), "w") as f:
+        f.write(f"[Unit]\nDescription=Devium automatic backup ({when})\n\n[Timer]\nOnCalendar={when}\nPersistent=true\n"
+                "RandomizedDelaySec=30min\n\n[Install]\nWantedBy=timers.target\n")
+    subprocess.run(["systemctl", "--user", "daemon-reload"])
+    subprocess.run(["systemctl", "--user", "enable", "--now", "devium-backup.timer"])
+    say(f"Automatic backups are on ({when}) to {target}.")
+    return 0
+
+
+def scheduled():
+    try:
+        target = open(TARGET_FILE).read().strip()
+    except OSError:
+        return 0
+    if not os.path.isdir(target):
+        say("The backup drive isn't plugged in; skipping this time.")
+        return 0
+    code = backup(target)
+    try:
+        subprocess.run(["notify-send", "-a", "Devium", "-i", "drive-removable-media", "Backup finished" if code == 0
+                        else "Backup problem", "Your files were backed up." if code == 0 else "Open Devium Tools > Backup and move."],
+                       timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return code
+
+
+def get_back(target, rel):
+    """One file or folder from the backup, put back in the same place (what is there now is kept as NAME.before-restore)."""
+    src_root = os.path.join(target, "DeviumBackup", "home")
+    rel = os.path.normpath(rel).lstrip("/")
+    if rel.startswith("..") or not rel or rel == ".":
+        say("That isn't a place inside your home folder.")
+        return 1
+    src, dst = os.path.join(src_root, rel), os.path.join(HOME, rel)
+    if not os.path.exists(src):
+        say("That isn't in the backup.")
+        return 1
+    if os.path.exists(dst):
+        keep = dst + ".before-restore"
+        n = 1
+        while os.path.exists(keep):
+            n += 1
+            keep = f"{dst}.before-restore{n}"
+        os.rename(dst, keep)
+        say(f"Kept what was there as {os.path.basename(keep)}.")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.isdir(src):
+        shutil.copytree(src, dst, symlinks=True)
+    else:
+        shutil.copy2(src, dst)
+    say(f"Put back {rel}")
+    return 0
+
 
 def main():
     a = sys.argv[1:]
@@ -258,6 +343,12 @@ def main():
         for d in drives():
             print(f"{d['path']}\t{d['label']}\t{d['free']}\t{d['size']}")
         return 0
+    if a[0] == "scheduled":
+        return scheduled()
+    if a[0] == "schedule" and len(a) >= 2:
+        return schedule(a[1], os.path.expanduser(a[2]) if len(a) > 2 else None)
+    if a[0] == "get" and len(a) >= 3:
+        return get_back(os.path.expanduser(a[1]), a[2])
     if len(a) < 2:
         print(__doc__)
         return 1

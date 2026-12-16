@@ -18,6 +18,9 @@
 #   devium-helper undo-update       put back package versions from before the last update
 #   devium-helper faster | lowram on|off | charge-limit N | autoupdate on|off
 #   devium-helper printers | containers USER docker|podman | privacy KEY on|off
+#   devium-helper restore-points on|off|status   automatic restore points before every system update
+#   devium-helper browser autoscroll on|off   middle-click scrolling in Firefox
+#   devium-helper myface install|add USER|clear USER|on|off|status   face unlock (Howdy), called myFace
 #   devium-helper drivers ID...      install drivers found by Devium Tools > Drivers (nvidia, broadcom, fingerprint)
 #   devium-helper phone              install KDE Connect (Phone link) and open its firewall ports
 #   devium-helper health             check disk health now (installs smartmontools the first time)
@@ -261,6 +264,127 @@ case "${1:-}" in
             on)  ufw --force enable && systemctl enable --now ufw ;;
             off) ufw disable && systemctl disable --now ufw ;;
             *) echo "usage: devium-helper firewall on|off"; exit 1 ;;
+        esac
+        ;;
+    myface)
+        pam_files=(sudo polkit-1 kde)     # never the login screen: a camera problem must not lock you out at login
+        howdy_pam() { for d in /usr/lib/security/howdy/pam.py /lib/security/howdy/pam.py; do [[ -f $d ]] && { echo "$d"; return; }; done; }
+        case "${2:-status}" in
+            install)
+                pacman_unlock || exit 1
+                step "Getting the tools to build myFace"
+                pacman -S --needed --noconfirm git base-devel python-pip v4l-utils || exit 1
+                if ! command -v howdy >/dev/null; then
+                    who=$(id -nu "${PKEXEC_UID:-1000}" 2>/dev/null) || { echo "Can't tell which user to build as."; exit 1; }
+                    work=$(mktemp -d); chown "$who" "$work"
+                    step "Building the face recognition part (howdy) from the Arch user repository"
+                    runuser -u "$who" -- git clone --depth 1 https://aur.archlinux.org/howdy-bin.git "$work/howdy" || exit 1
+                    (cd "$work/howdy" && runuser -u "$who" -- makepkg -f --noconfirm --needed) || { echo "Building failed."; exit 1; }
+                    pacman -U --noconfirm "$work"/howdy/*.pkg.tar.zst || exit 1
+                fi
+                echo "myFace is installed. Next: add your face."
+                ;;
+            add)
+                u="${3:?usage: myface add USER}"; [[ $u =~ ^[a-z_][a-z0-9_-]*$ ]] || exit 1
+                command -v howdy >/dev/null || { echo "Install myFace first."; exit 1; }
+                step "Look at the camera. Keep your face in front of it and still for a few seconds."
+                howdy -U "$u" add -y || exit 1
+                ;;
+            clear)
+                u="${3:?usage: myface clear USER}"; [[ $u =~ ^[a-z_][a-z0-9_-]*$ ]] || exit 1
+                command -v howdy >/dev/null && howdy -U "$u" clear -y
+                echo "Your face data is deleted."
+                ;;
+            on)
+                pamso=$(howdy_pam) || { echo "Install myFace first."; exit 1; }
+                for f in "${pam_files[@]}"; do
+                    [[ -f /etc/pam.d/$f ]] || continue
+                    grep -q devium-myface "/etc/pam.d/$f" && continue
+                    sed -i "0,/^auth/s||auth       sufficient   pam_python.so $pamso  # devium-myface\nauth|" "/etc/pam.d/$f"
+                done
+                echo "myFace is on for sudo, permission prompts and the lock screen. Your password always still works."
+                ;;
+            off)
+                for f in "${pam_files[@]}"; do [[ -f /etc/pam.d/$f ]] && sed -i '/devium-myface/d' "/etc/pam.d/$f"; done
+                echo "myFace is off. Your password is used everywhere again."
+                ;;
+            status)
+                inst=no; command -v howdy >/dev/null && inst=yes
+                on=no; grep -qs devium-myface /etc/pam.d/sudo && on=yes
+                echo "installed=$inst on=$on"
+                ;;
+            *) echo "usage: devium-helper myface install|add USER|clear USER|on|off|status"; exit 1 ;;
+        esac
+        ;;
+    browser)
+        case "${2:-}:${3:-}" in
+            autoscroll:on|autoscroll:off)
+                python3 - "$3" <<'PYBROWSER'
+import json, os, sys
+p = "/etc/firefox/policies/policies.json"
+try:
+    d = json.load(open(p))
+except (OSError, ValueError):
+    d = {"policies": {}}
+prefs = d.setdefault("policies", {}).setdefault("Preferences", {})
+prefs["general.autoScroll"] = {"Value": sys.argv[1] == "on", "Status": "default"}
+os.makedirs(os.path.dirname(p), exist_ok=True)
+json.dump(d, open(p, "w"), indent=2)
+PYBROWSER
+                ;;
+            *) echo "usage: devium-helper browser autoscroll on|off"; exit 1 ;;
+        esac
+        ;;
+    snapshot-quiet)
+        # Called by the pacman hook before every update: one restore point, but not more than one every 30 minutes.
+        stamp=/var/lib/devium/last-restore-point
+        now=$(date +%s); last=$(cat "$stamp" 2>/dev/null || echo 0)
+        (( now - last > 1800 )) || exit 0
+        mkdir -p /var/lib/devium; echo "$now" > "$stamp"
+        snapshot "Before system update $(date '+%Y-%m-%d %H:%M')" >/dev/null 2>&1 || true
+        # keep only the newest 10 restore points
+        timeshift --list --scripted 2>/dev/null | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}' | sort -u \
+            | head -n -10 | while read -r snap; do timeshift --delete --snapshot "$snap" --scripted >/dev/null 2>&1; done
+        ;;
+    restore-points)
+        case "${2:-status}" in
+            on)
+                pacman_unlock || exit 1
+                command -v timeshift >/dev/null || pacman -S --needed --noconfirm timeshift || exit 1
+                dev=$(findmnt -no SOURCE / | sed 's/\[.*//'); uuid=$(blkid -s UUID -o value "$dev" 2>/dev/null)
+                [[ -n $uuid ]] || { echo "Can't tell which disk holds your system, so restore points can't be set up automatically."; exit 1; }
+                fs=$(findmnt -no FSTYPE /); mode=false; [[ $fs == btrfs ]] && mode=true
+                mkdir -p /etc/timeshift
+                cat > /etc/timeshift/timeshift.json <<JSON
+{
+  "backup_device_uuid" : "$uuid",
+  "parent_device_uuid" : "",
+  "do_first_run" : "false",
+  "btrfs_mode" : "$mode",
+  "include_btrfs_home_for_backup" : "false",
+  "include_btrfs_home_for_restore" : "false",
+  "stop_cron_emails" : "true",
+  "schedule_monthly" : "false",
+  "schedule_weekly" : "false",
+  "schedule_daily" : "false",
+  "schedule_hourly" : "false",
+  "schedule_boot" : "false",
+  "count_monthly" : "0",
+  "count_weekly" : "0",
+  "count_daily" : "0",
+  "count_hourly" : "0",
+  "count_boot" : "0",
+  "date_format" : "%Y-%m-%d %H:%M:%S",
+  "exclude" : [ "/home/**", "/root/**", "/var/cache/**", "/var/tmp/**" ],
+  "exclude-apps" : [ ]
+}
+JSON
+                install -Dm644 /usr/share/devium/privacy/00-devium-restore-point.hook /etc/pacman.d/hooks/00-devium-restore-point.hook
+                echo "Restore points are on: one is taken before every system update (the last 10 are kept)."
+                ;;
+            off) rm -f /etc/pacman.d/hooks/00-devium-restore-point.hook; echo "Automatic restore points are off." ;;
+            status) [[ -f /etc/pacman.d/hooks/00-devium-restore-point.hook ]] && echo on || echo off ;;
+            *) echo "usage: devium-helper restore-points on|off|status"; exit 1 ;;
         esac
         ;;
     snapshot)
@@ -584,12 +708,27 @@ EOF
         case "${2:-}:${3:-}" in
             firewall:on|firewall:off) "$0" firewall "$3" ;;
             mac:on)  mkdir -p /etc/NetworkManager/conf.d
-                     printf '[device]\nwifi.scan-rand-mac-address=yes\n[connection]\nwifi.cloned-mac-address=random\n' \
+                     printf '[device]\nwifi.scan-rand-mac-address=yes\n[connection]\nwifi.cloned-mac-address=stable\nethernet.cloned-mac-address=stable\n' \
                         > /etc/NetworkManager/conf.d/90-devium-mac.conf; systemctl reload NetworkManager ;;
             mac:off) rm -f /etc/NetworkManager/conf.d/90-devium-mac.conf; systemctl reload NetworkManager ;;
             location:on)  systemctl unmask geoclue.service 2>/dev/null ;;
             location:off) systemctl mask --now geoclue.service 2>/dev/null ;;
-            *) echo "usage: privacy firewall|mac|location on|off"; exit 1 ;;
+            hostname:on)  rm -f /etc/NetworkManager/conf.d/91-devium-privacy.conf
+                          printf '[connection]\nipv4.dhcp-send-hostname=false\nipv6.dhcp-send-hostname=false\nipv6.ip6-privacy=2\n' \
+                              > /etc/NetworkManager/conf.d/91-devium-privacy.conf; systemctl reload NetworkManager ;;
+            hostname:off) rm -f /etc/NetworkManager/conf.d/91-devium-privacy.conf; systemctl reload NetworkManager ;;
+            hardening:on)  install -Dm644 /usr/share/devium/privacy/90-devium-privacy.sysctl /etc/sysctl.d/90-devium-privacy.conf
+                           sysctl --system >/dev/null 2>&1 ;;
+            hardening:off) rm -f /etc/sysctl.d/90-devium-privacy.conf; echo "Takes full effect after a restart." ;;
+            dnstls:on)  # encrypted DNS: systemd-resolved does the asking; NetworkManager hands it the network's settings
+                        mkdir -p /etc/systemd/resolved.conf.d /etc/NetworkManager/conf.d
+                        cp /usr/share/devium/privacy/90-devium-dot.conf /etc/systemd/resolved.conf.d/90-devium-dot.conf
+                        printf '[main]\ndns=systemd-resolved\n' > /etc/NetworkManager/conf.d/92-devium-dns.conf
+                        ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+                        systemctl enable --now systemd-resolved && systemctl restart NetworkManager ;;
+            dnstls:off) rm -f /etc/systemd/resolved.conf.d/90-devium-dot.conf /etc/NetworkManager/conf.d/92-devium-dns.conf
+                        systemctl restart systemd-resolved NetworkManager 2>/dev/null ;;
+            *) echo "usage: privacy firewall|mac|location|hostname|hardening|dnstls on|off"; exit 1 ;;
         esac
         ;;
     drivers)

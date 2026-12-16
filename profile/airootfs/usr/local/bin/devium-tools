@@ -33,6 +33,8 @@ import tools_dev as dev
 import tools_background as background
 import tools_storage as storage
 import tools_startup as startup
+import tools_settings as settings_page
+import tools_myface as myface
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -790,6 +792,7 @@ class BatteryPage(Page):
                                         row(self.slider, self.value, self.apply, stretch=False),
                                         label("Not every laptop supports this. ThinkPad, ASUS, Dell, Lenovo "
                                               "and Framework usually do.", "subtitle")))
+        self.use = self.add(card(label(T("What's using the battery"), "h2"), label("", rich=True)))
         self.finish()
 
     def on_show(self):
@@ -815,9 +818,46 @@ class BatteryPage(Page):
                 writable = True
                 self.slider.setValue(int(limit))
         self.info.setText(html)
+        self.use.layout().itemAt(1).widget().setText(self.usage(bats[0]))
         self.limit_card.setEnabled(writable)
         if not writable:
             self.value.setText("Not supported on this laptop")
+
+    def usage(self, b):
+        """Power draw, time left and the busiest apps, from the kernel's own numbers (nothing is installed or sent)."""
+        status = read(f"{b}/status", "").lower()
+        try:
+            power = int(read(f"{b}/power_now") or 0)
+            if not power:
+                power = int(read(f"{b}/current_now") or 0) * int(read(f"{b}/voltage_now") or 0) // 1_000_000
+            now = int(read(f"{b}/energy_now") or 0) or int(read(f"{b}/charge_now") or 0) * int(read(f"{b}/voltage_now") or 0) // 1_000_000
+        except ValueError:
+            power = now = 0
+        out = []
+        if power:
+            out.append(f"Drawing about <b>{power / 1_000_000:.1f} W</b> right now")
+            if status == "discharging" and now:
+                mins = int(now * 60 / power)
+                out.append(f"about <b>{mins // 60} h {mins % 60:02d} min</b> left at this speed")
+        elif status in ("charging", "full"):
+            out.append("Plugged in: nothing is being drawn from the battery")
+        text = " &nbsp;·&nbsp; ".join(out) + ("<br>" if out else "")
+        apps = []
+        for line in run(["ps", "-eo", "comm,%cpu", "--sort=-%cpu", "--no-headers"]).splitlines():
+            parts = line.rsplit(None, 1)
+            if len(parts) == 2 and parts[0] not in ("ps", "devium-tools") and float(parts[1].replace(",", ".") or 0) >= 3:
+                apps.append(f"{parts[0]} ({parts[1]}%)")
+            if len(apps) == 4:
+                break
+        text += ("Busiest now: " + ", ".join(apps)) if apps else "Nothing is working hard right now: good for battery life."
+        full = read(f"{b}/energy_full") or read(f"{b}/charge_full")
+        design = read(f"{b}/energy_full_design") or read(f"{b}/charge_full_design")
+        if full and design and int(design):
+            h = int(full) * 100 // int(design)
+            text += "<br>" + ("The battery is in good shape." if h >= 80 else
+                              "The battery has lost some capacity (normal after a few years)." if h >= 60 else
+                              "The battery is worn: it holds much less than when new. A new battery would help.")
+        return text
 
     def set_limit(self):
         root(self, T("Charge limit"), "charge-limit", str(self.slider.value()))
@@ -835,6 +875,12 @@ class PrivacyPage(Page):
              lambda: run(["systemctl", "is-active", "ufw"]).strip() == "active"),
             ("mac", "Random Wi-Fi address", "Networks and shops can't track your laptop by its hardware address.",
              lambda: os.path.exists("/etc/NetworkManager/conf.d/90-devium-mac.conf")),
+            ("hostname", "Hide my computer's name", "Doesn't tell the Wi-Fi or router your computer's name, and uses temporary IPv6 addresses.",
+             lambda: os.path.exists("/etc/NetworkManager/conf.d/91-devium-privacy.conf")),
+            ("hardening", "Extra protection in the system core", "Hides system addresses and logs from apps and refuses forged network traffic. Nothing you use changes.",
+             lambda: os.path.exists("/etc/sysctl.d/90-devium-privacy.conf")),
+            ("dnstls", "Encrypted DNS (DNS over TLS)", "Your provider can't see which websites you look up. Uses Quad9, which blocks known bad sites and keeps no logs. Turn off if a school or work network blocks it.",
+             lambda: os.path.exists("/etc/systemd/resolved.conf.d/90-devium-dot.conf")),
             ("location", "Location services", "Lets apps ask where you are (used for night colour and weather).",
              lambda: run(["systemctl", "is-enabled", "geoclue"]).strip() != "masked"),
         ]
@@ -843,6 +889,16 @@ class PrivacyPage(Page):
             box.setChecked(state())
             box.toggled.connect(lambda on, k=key, b=box: self.toggle(k, on, b))
             self.add(card(box, label(desc, "subtitle")))
+        crypt = "crypt" in run(["lsblk", "-no", "TYPE"])
+        self.add(card(label(("✓ " + T("Your disk is encrypted. If this computer is lost or stolen, nobody can read your files."))
+                            if crypt else T("Your disk is not encrypted."), "h2"),
+                      label("" if crypt else "Anyone holding this computer can read your files. Disk encryption is chosen "
+                            "when installing (Erase disk > Encrypt system); it can't be added later without reinstalling. "
+                            "Back up first with Backup and move.", "subtitle")))
+        self.add(label("What Devium can't do: no operating system makes you untrackable. Websites can still recognise "
+                       "you by logging in, and your internet provider still sees which computers you talk to. Devium "
+                       "sends nothing about you anywhere, has no accounts, no ads and no tracking of its own, and the "
+                       "settings above close the usual ways of being followed.", "subtitle"))
         if KDE:
             self.recent = QCheckBox("Remember recently opened files")
             self.recent.setChecked(kread("kdeglobals", "RecentDocuments", "UseRecent", "true") != "false")
@@ -1452,6 +1508,8 @@ PAGES = [
     ("health", T("Health check"), "heart", extra.make_health_page),
     ("phone", T("Phone link"), "smartphone", extra.make_phone_page),
     ("storage", T("System storage"), "drive-harddisk", storage.make_storage_page),
+    ("myface", "myFace", "camera-photo", myface.make_page),
+    ("settings", T("Everyday settings"), "preferences-system", settings_page.make_page),
     ("startup", T("Start-up"), "system-run", startup.make_startup_page),
     ("clean", T("Clean up"), "edit-clear", dev.make_clean_page),
     ("background", T("Background and extras"), "preferences-system-startup", background.make_page),
@@ -1469,6 +1527,8 @@ PAGES = [
 
 
 PAGE_WORDS = {
+    "myface": "face unlock windows hello camera login sudo biometric",
+    "settings": "screen sound wifi bluetooth mouse keyboard default apps date time power users task manager middle click scroll",
     "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "updates": "update upgrade undo restore point pacman arch system",
     "devium-updates": "devium version beta stable release new features iso updater",
     "look": "accent colour color reset desktop widgets", "backup": "backup restore usb move export import",

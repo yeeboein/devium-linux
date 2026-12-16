@@ -809,12 +809,73 @@ def make_backup_page(win):
                         "in it; use a backup for those.", "subtitle"),
                   row(button(T("Save my setup to a file"), do_export, True, "document-export"),
                       button(T("Import a setup file"), do_import, icon="document-import"))))
+    # --- back up by itself
+    page.when = QComboBox()
+    for key, name in (("off", T("Off")), ("daily", T("Every day")), ("weekly", T("Every week"))):
+        page.when.addItem(name, key)
+    page.sched = label("", "subtitle")
+
+    def sched_state():
+        on = subprocess.run(["systemctl", "--user", "is-enabled", "devium-backup.timer"], capture_output=True,
+                            text=True).stdout.strip() == "enabled"
+        try:
+            target = open(os.path.join(HOME, ".config", "devium", "backup-target")).read().strip()
+        except OSError:
+            target = ""
+        page.sched.setText((T("Backing up automatically to") + f" {target}") if on and target else
+                           T("Automatic backup is off."))
+
+    def sched_apply():
+        key = page.when.currentData()
+        p = page.drives.currentData()
+        if key != "off" and not p:
+            QMessageBox.information(page, T("Backup"), T("Plug in the drive and press Look again first."))
+            return
+        run(["devium-backup", "schedule", key] + ([p] if key != "off" else []), timeout=30)
+        sched_state()
+
+    page.add(card(label(T("Back up by itself"), "h2"),
+                  label("Backs up to the drive chosen above, while you work, using almost no power or speed. If the "
+                        "drive isn't plugged in that day it waits for the next one.", "subtitle"),
+                  row(page.when, button(T("Apply"), sched_apply, True), stretch=False), page.sched))
+
+    # --- one file back
+    def get_one():
+        p = page.drives.currentData()
+        base = os.path.join(p or "", "DeviumBackup", "home")
+        if not p or not os.path.isdir(base):
+            QMessageBox.information(page, T("Backup"), T("No backup on this drive yet."))
+            return
+        path, _f = QFileDialog.getOpenFileName(page, T("Pick the file to get back"), base)
+        if not path:
+            path = QFileDialog.getExistingDirectory(page, T("Or pick a folder to get back"), base)
+        if path and path.startswith(base + os.sep):
+            RunDialog(page, T("Get it back"), "devium-backup", ["get", p, os.path.relpath(path, base)]).exec()
+
+    page.add(card(label(T("Get one file back"), "h2"),
+                  label("Deleted something by mistake? Pick it from the backup and it goes back where it was. "
+                        "A copy of what was there now is kept next to it.", "subtitle"),
+                  row(button(T("Pick a file from the backup"), get_one, icon="document-revert"))))
+
+    # --- restore points
+    page.rp = label("", "subtitle")
+
+    def rp_state():
+        page.rp.setText("✓ " + T("On: a restore point is taken before every system update (the newest 10 are kept).")
+                        if os.path.exists("/etc/pacman.d/hooks/00-devium-restore-point.hook")
+                        else T("Off: updates don't take a restore point first."))
+
     page.add(card(label(T("Restore points"), "h2"),
-                  label("For the system itself (not your files), Timeshift takes restore points before every "
-                        "update, and Updates has an undo button.", "subtitle"),
-                  row(button("Timeshift", lambda: ui.launch("timeshift-launcher") or ui.launch("timeshift-gtk"),
+                  label("For the system itself (not your files). With this on, Devium takes a restore point before "
+                        "every system update, so a bad update can be undone from Timeshift or Update Arch.", "subtitle"),
+                  page.rp,
+                  row(button(T("Turn on automatic restore points"), lambda: root(page, T("Restore points"),
+                                                                                   "restore-points", "on", done=lambda c: rp_state()), True),
+                      button(T("Turn off"), lambda: root(page, T("Restore points"), "restore-points", "off",
+                                                          done=lambda c: rp_state())),
+                      button("Timeshift", lambda: ui.launch("timeshift-launcher") or ui.launch("timeshift-gtk"),
                              icon="timeshift"))))
-    page.on_show = lambda: (page.drives.count() == 0) and find()
+    page.on_show = lambda: ((page.drives.count() == 0) and find(), sched_state(), rp_state())
     page.finish()
     return page
 
@@ -863,6 +924,41 @@ def detect_drivers():
     return out, virt
 
 
+def driver_doctor():
+    """Plain-words check: which devices have no driver loaded, which graphics driver is in use, is Wi-Fi there."""
+    blocks, cur = [], []
+    for line in run(["lspci", "-k"]).splitlines():
+        if line and not line[0].isspace():
+            if cur:
+                blocks.append(cur)
+            cur = [line]
+        elif cur:
+            cur.append(line)
+    if cur:
+        blocks.append(cur)
+    bad, gpu = [], []
+    for b in blocks:
+        head = b[0]
+        used = next((l.split(":", 1)[1].strip() for l in b if "Kernel driver in use" in l), "")
+        if re.search(r"VGA|3D controller|Display controller", head):
+            gpu.append(f"{head.split(': ', 1)[-1].split(' [')[0]} → {used or 'no driver'}")
+        if not used and re.search(r"Network|Ethernet|Audio|VGA|3D|Display|USB|SATA|NVMe|Non-Volatile", head):
+            bad.append(head.split(": ", 1)[-1])
+    lines = []
+    if gpu:
+        lines.append("Graphics: " + "; ".join(gpu) + ("  (nouveau is the basic open driver: NVIDIA owners can install the NVIDIA one above)"
+                                                      if any("nouveau" in g for g in gpu) else ""))
+    nets = run(["nmcli", "-t", "-f", "TYPE", "device"]).split()
+    lines.append("Wi-Fi: " + ("found" if "wifi" in nets else "no Wi-Fi adapter is working" +
+                              (" (a card is there but has no driver: see the list below)" if any("Network" in x for x in bad) else "")))
+    if bad:
+        lines.append("Without a driver: " + "; ".join(bad[:4]) + ". Press Look again after installing a driver above; "
+                     "if it's still listed, search the name on the Arch wiki.")
+    else:
+        lines.append("✓ Every device that needs a driver has one.")
+    return "\n".join(lines)
+
+
 def make_drivers_page(win):
     page = Page(T("Drivers"), T("Devium looks at your hardware and finds the drivers it needs. Most hardware works "
                                 "straight away; this page is for the few things that don't."))
@@ -872,6 +968,8 @@ def make_drivers_page(win):
     page.add(holder)
     page.install_btn = button(T("Install selected drivers"), lambda: install(), True, "run-install")
     page.add(row(page.install_btn, button(T("Look again"), lambda: refresh(), icon="view-refresh")))
+    page.doctor = label("", "subtitle")
+    page.add(card(label(T("Driver doctor"), "h2"), page.doctor))
     page.hw = QTreeWidget()
     page.hw.setHeaderLabels([T("Your hardware")])
     page.hw.setRootIsDecorated(False)
@@ -902,6 +1000,7 @@ def make_drivers_page(win):
         if not found or not todo:
             page.box.addWidget(card(label("✓ " + T("Everything has its driver. Nothing to install."), "h2")))
         page.install_btn.setEnabled(bool(todo))
+        page.doctor.setText(driver_doctor())
         page.hw.clear()
         for line in run(["lspci"]).splitlines():
             if re.search(r"VGA|3D|Network|Ethernet|Audio|Wireless", line, re.I):

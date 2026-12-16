@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Devium: taking a restore point before the update...
+When = PreTransaction
+Exec = /usr/lib/devium/devium-helper snapshot-quiet
+AbortOnFail = false
