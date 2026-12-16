@@ -159,6 +159,46 @@ HYPRIDLE
             /etc/skel/.config/hypr/hyprland.conf > /home/devium/.config/hypr/hyprland.conf
         printf '\n# live session: the lock screen is off\n' >> /home/devium/.config/hypr/hyprland.conf
     fi
+    # KDE live: the lock key (Meta+L) does nothing either.
+    if [[ -f /etc/skel/.config/kglobalshortcutsrc ]] && ! grep -q '^Lock Session=' /home/devium/.config/kglobalshortcutsrc 2>/dev/null; then
+        printf '\n[ksmserver]\nLock Session=none,Meta+L\\tCtrl+Alt+L,Lock Session\n' >> /home/devium/.config/kglobalshortcutsrc
+    fi
+    # Xfce live: no screensaver lock, no lock when the lid closes or the computer sleeps.
+    if [[ -d /usr/share/devium/xfce/live ]]; then
+        x=/home/devium/.config/xfce4/xfconf/xfce-perchannel-xml
+        mkdir -p "$x"
+        cat > "$x/xfce4-screensaver.xml" <<'XSAVER'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-screensaver" version="1.0">
+  <property name="saver" type="empty">
+    <property name="enabled" type="bool" value="false"/>
+  </property>
+  <property name="lock" type="empty">
+    <property name="enabled" type="bool" value="false"/>
+    <property name="saver-activation" type="empty">
+      <property name="enabled" type="bool" value="false"/>
+    </property>
+    <property name="sleep-activation" type="empty">
+      <property name="enabled" type="bool" value="false"/>
+    </property>
+  </property>
+</channel>
+XSAVER
+        cat > "$x/xfce4-power-manager.xml" <<'XPOWER'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-power-manager" version="1.0">
+  <property name="xfce4-power-manager" type="empty">
+    <property name="lock-screen-suspend-hibernate" type="bool" value="false"/>
+  </property>
+</channel>
+XPOWER
+    fi
+    # GNOME (if a GNOME edition is added): no lock in live either.
+    if command -v gsettings >/dev/null && [[ -d /usr/share/glib-2.0/schemas ]] && ls /usr/share/glib-2.0/schemas/org.gnome.desktop.screensaver.gschema.xml >/dev/null 2>&1; then
+        mkdir -p /etc/dconf/db/local.d
+        printf '[org/gnome/desktop/screensaver]\nlock-enabled=false\nidle-activation-enabled=false\n\n[org/gnome/desktop/lockdown]\ndisable-lock-screen=true\n' > /etc/dconf/db/local.d/00-devium-live
+        dconf update 2>/dev/null || true
+    fi
     # Autologin must point at a session that really exists on this ISO.
     for d in /etc/sddm.conf.d/20-devium-live-autologin.conf; do
         [[ -f $d ]] || continue
