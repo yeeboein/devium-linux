@@ -89,11 +89,11 @@ More in [docs/screenshots/real](docs/screenshots/real).
 
 ## Download
 
-**Latest: beta20** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/beta20))
+**Latest: gamma1** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma1))
 
-- **[Devium KDE Plasma (beta20)](https://github.com/yeeboein/devium-linux/releases/download/beta20/devium-kdeplasma-beta20-x86_64.iso)**: the main one, for most computers (1.9 GB)
-- **[Devium Xfce (beta20)](https://github.com/yeeboein/devium-linux/releases/download/beta20/devium-xfce-beta20-x86_64.iso)**: lighter, for old laptops (1.6 GB)
-- **[Devium Hyprland (beta20)](https://github.com/yeeboein/devium-linux/releases/download/beta20/devium-hyprland-beta20-x86_64.iso)**: new, a tiling desktop for keyboard lovers (1.7 GB)
+- **[Devium KDE Plasma (gamma1)](https://github.com/yeeboein/devium-linux/releases/download/gamma1/devium-kdeplasma-gamma1-x86_64.iso)**: the main one, for most computers (1.9 GB)
+- **[Devium Xfce (gamma1)](https://github.com/yeeboein/devium-linux/releases/download/gamma1/devium-xfce-gamma1-x86_64.iso)**: lighter, for old laptops (1.6 GB)
+- **[Devium Hyprland (gamma1)](https://github.com/yeeboein/devium-linux/releases/download/gamma1/devium-hyprland-gamma1-x86_64.iso)**: new, a tiling desktop for keyboard lovers (1.7 GB)
 
 First time? The [guide](docs/GUIDE.md) walks you through putting it on a USB stick or in a VM.
 
