@@ -153,6 +153,21 @@ listener {
 }
 HYPRIDLE
     fi
+    # Hyprland live: nothing may lock the screen at all (no idle lock, no Meta+L lock, no hypridle).
+    if [[ -f /etc/skel/.config/hypr/hyprland.conf ]]; then
+        sed -e '/^exec-once = hypridle/d' -e '/exec, hyprlock/d' \
+            /etc/skel/.config/hypr/hyprland.conf > /home/devium/.config/hypr/hyprland.conf
+        printf '\n# live session: the lock screen is off\n' >> /home/devium/.config/hypr/hyprland.conf
+    fi
+    # Autologin must point at a session that really exists on this ISO.
+    for d in /etc/sddm.conf.d/20-devium-live-autologin.conf; do
+        [[ -f $d ]] || continue
+        want="$(sed -n 's/^Session=//p' "$d")"
+        if [[ ! -f /usr/share/wayland-sessions/$want && ! -f /usr/share/xsessions/$want && ! -f /usr/share/wayland-sessions/$want.desktop && ! -f /usr/share/xsessions/$want.desktop ]]; then
+            found="$(ls /usr/share/wayland-sessions /usr/share/xsessions 2>/dev/null | grep -i -m1 -E 'hyprland|plasma' | grep -v -i 'uwsm')"
+            [[ -n $found ]] && sed -i "s|^Session=.*|Session=$found|" "$d" && say "autologin session set to $found"
+        fi
+    done
     mkdir -p /home/devium/Desktop
     install -m 755 /usr/share/applications/devium-install.desktop /home/devium/Desktop/ 2>/dev/null || true
     chown -R devium:devium /home/devium
