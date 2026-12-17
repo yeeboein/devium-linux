@@ -9,8 +9,9 @@
 ## New since gamma1 (in the next release)
 - **Devium for Mac:** a fourth download for Intel MacBooks (Air and Pro): KDE Plasma with the Mac keyboard keys,
   Broadcom Wi-Fi (it picks the right driver by itself), Intel graphics, sound and fan control already set up.
-- **Devium on Apple chip MacBooks (experimental):** a script turns an Asahi Arch Linux ARM install on an M1, M2 or M3 MacBook Air or
-  Pro into Devium (`tools/devium-for-apple-silicon.sh`, not yet tested on a real Mac). The MacBook Neo can't run Linux yet.
+- **Devium on Apple chip MacBooks (experimental):** a two-step installer for M1, M2 and M3 MacBook Air and Pro:
+  step 1 in macOS starts the Asahi Arch Linux ARM installer, step 2 turns it into Devium (see docs/MACBOOK.md; not yet
+  tested on a real Mac). The MacBook Neo can't run Linux yet.
 - **MacBook support (Intel):** Devium Tools > Drivers notices an Apple computer and sets up the keyboard (F-keys,
   Command and Option like a Mac), plus Broadcom Wi-Fi, Intel graphics and sound as usual, and explains the T2 chip. M1 and newer
   Apple chip MacBooks, and the MacBook Neo, can't run Devium yet: see docs/MACBOOK.md.

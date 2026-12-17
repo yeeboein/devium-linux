@@ -36,14 +36,22 @@ See the last section for the experimental script for M1, M2 and M3.
 Hold **Option** when the Mac starts, pick the Devium USB drive (it shows as "EFI Boot"), and install as usual. If the
 Wi-Fi isn't there yet, use USB tethering from a phone or a USB network adapter, then open Devium Tools > Drivers.
 
-## Apple chip MacBooks (experimental, not an ISO)
-Apple chip Macs can't start the normal Devium ISO, so there's no download that boots on them. What exists instead is
-**`tools/devium-for-apple-silicon.sh`**, a script that turns an Asahi Arch Linux ARM install into Devium:
-1. In macOS, run the Asahi Linux installer (asahilinux.org) and pick an Arch Linux ARM based system.
-2. Start it, connect to the internet, and run `sudo ./devium-for-apple-silicon.sh --check` to see what it would
-   install, then `sudo ./devium-for-apple-silicon.sh` to do it.
-It installs KDE and Devium's apps, look, shortcuts and tools using only the packages that exist for ARM. **It has not
-been tested on a real Apple chip Mac**, so treat it as a first try and tell us what breaks.
+## Apple chip MacBooks: the Devium installer for Mac (experimental, two steps)
+Apple chip Macs can't start the normal Devium ISO, so there's no download that boots on them. Devium has an installer
+instead. It doesn't rewrite the risky part (shrinking macOS and registering Linux with Apple's boot system): it runs the
+Asahi Arch Linux ARM installer for that, then turns the result into Devium.
+
+**Step 1, in macOS (Terminal):** make a Time Machine backup, plug the Mac in, then run
+`curl -fsSL https://raw.githubusercontent.com/yeeboein/devium-linux/main/apple-silicon/install-macos.sh | sh`
+It explains what's about to happen, asks you to type yes, and starts the Asahi installer.
+
+**Step 2, in the new Arch system (after you start it and connect to the internet):**
+`curl -fsSL https://raw.githubusercontent.com/yeeboein/devium-linux/main/tools/devium-for-apple-silicon.sh | sudo bash`
+It installs KDE and Devium's apps, look, shortcuts and tools using only packages that exist for ARM. Add `--check` to
+see what it would install without changing anything. Restart when it says Done.
+
+**It has not been tested on a real Apple chip Mac**, so it's a first try. A ready-made Devium image that installs in
+one step is a bigger job and is on the roadmap.
 
 What the Asahi project supports today (as of late 2026):
 - **MacBook Air with M1 and M2 (and Pro M1/M2):** well supported. This is the "MacAir" that can work.
