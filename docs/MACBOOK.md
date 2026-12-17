@@ -12,8 +12,8 @@ models). If it says **Apple M1/M2/M3/M4** or **A-series** (for example the MacBo
 |---|---|---|
 | Intel Air and Pro, before 2018 | Yes | Wi-Fi (Broadcom) and keyboard keys are set up in Devium Tools > Drivers. The built-in camera needs the facetimehd driver from the AUR. |
 | Intel Air and Pro, 2018-2020 (T2 chip) | Needs one extra step | The T2 chip blocks the normal kernel from using the keyboard, trackpad, sound and Wi-Fi. Follow the t2linux project's Arch guide (wiki.t2linux.org) for its kernel. Until then, install with a USB keyboard, mouse and network adapter. |
-| Air, Pro with M1, M2, M3, M4 | Not yet | Needs an ARM (aarch64) edition of Devium and the Asahi Linux project's work. |
-| MacBook Neo | Not yet | Apple chip, same reason. Devium doesn't know of working Linux support for it. |
+| Air, Pro with M1, M2, M3 | Experimental script | Not an ISO: install Asahi's Arch Linux ARM, then run `tools/devium-for-apple-silicon.sh`. M3 has no 3D acceleration yet. |
+| Air, Pro with M4, and the MacBook Neo | Not possible yet | Asahi has only begun first start-up work; there's no installer. |
 
 ## What Devium does on an Intel MacBook
 Devium Tools > Drivers notices an Apple computer and offers:
@@ -29,13 +29,28 @@ the Broadcom Wi-Fi driver for older MacBooks (it picks the right one for your ch
 sound firmware, and fan and heat control. One ISO covers every Intel MacBook Air and Pro; there's no separate Air and
 Pro file because they're the same on the inside.
 
-**MacBook Neo and the other Apple chip MacBooks (M1 and newer):** no download yet, because they can't start an Intel
-ISO. They need a different edition built for Apple's ARM chips; see the last section.
+**MacBook Air and Pro with Apple chips, and the MacBook Neo:** no download, because they can't start an Intel ISO.
+See the last section for the experimental script for M1, M2 and M3.
 
 ## Installing
 Hold **Option** when the Mac starts, pick the Devium USB drive (it shows as "EFI Boot"), and install as usual. If the
 Wi-Fi isn't there yet, use USB tethering from a phone or a USB network adapter, then open Devium Tools > Drivers.
 
-## What would an Apple chip edition take?
-A separate aarch64 build of Devium on Arch Linux ARM with the Asahi kernel and installer. It's a bigger project than
-adding drivers: a new ISO type, a different boot method and a different package set. It's on the roadmap list.
+## Apple chip MacBooks (experimental, not an ISO)
+Apple chip Macs can't start the normal Devium ISO, so there's no download that boots on them. What exists instead is
+**`tools/devium-for-apple-silicon.sh`**, a script that turns an Asahi Arch Linux ARM install into Devium:
+1. In macOS, run the Asahi Linux installer (asahilinux.org) and pick an Arch Linux ARM based system.
+2. Start it, connect to the internet, and run `sudo ./devium-for-apple-silicon.sh --check` to see what it would
+   install, then `sudo ./devium-for-apple-silicon.sh` to do it.
+It installs KDE and Devium's apps, look, shortcuts and tools using only the packages that exist for ARM. **It has not
+been tested on a real Apple chip Mac**, so treat it as a first try and tell us what breaks.
+
+What the Asahi project supports today (as of late 2026):
+- **MacBook Air with M1 and M2 (and Pro M1/M2):** well supported. This is the "MacAir" that can work.
+- **M3:** officially supported with limits (no 3D graphics acceleration yet).
+- **M4, and the MacBook Neo (A18 Pro):** only the very first start-up work (device trees) has begun, with no installer.
+  The script refuses on the Neo and changes nothing. Until Asahi supports it, no Linux (Devium included) can run
+  properly on it.
+
+Sources: asahilinux.org feature-support pages; [Phoronix on M3 support](https://phoronix.com/news/Asahi-Linux-Official-M3);
+[Phoronix on MacBook Neo patches](https://phoronix.com/news/Apple-A18-Pro-MacBook-Neo-Patch).
