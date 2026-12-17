@@ -7,7 +7,9 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma1 (in the next release)
-- Nothing yet.
+- **MacBook support (Intel):** Devium Tools > Drivers notices an Apple computer and sets up the keyboard (F-keys,
+  Command and Option like a Mac), plus Broadcom Wi-Fi, Intel graphics and sound as usual, and explains the T2 chip. M1 and newer
+  Apple chip MacBooks, and the MacBook Neo, can't run Devium yet: see docs/MACBOOK.md.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

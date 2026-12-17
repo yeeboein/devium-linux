@@ -56,6 +56,8 @@ shell, ArchPill, dock), Summary (sizes + free space), Installing, Done.
 - [x] Storage info: sizes in wizard, disk breakdown + "Free up space" in Update Manager, low-space warning
 
 ## Other
+- [x] Intel MacBook support: Mac keyboard setup in Drivers, T2 chip note (docs/MACBOOK.md)
+- [ ] Apple chip MacBooks (M1 and newer, MacBook Neo): needs an aarch64 edition on Arch Linux ARM with the Asahi kernel
 - [x] zsh by default (autosuggestions + syntax highlighting); fish/bash in the wizard
 - [x] Devium Updater app: checks GitHub Releases for new Devium versions, updates Devium's own files, downloads new ISOs
 - [x] ISOs published as GitHub Releases per edition ("KDE Plasma")

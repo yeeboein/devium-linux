@@ -920,8 +920,42 @@ def detect_drivers():
         out.append(("fingerprint", "Fingerprint reader",
                     "Log in and use sudo with your finger. Set it up afterwards in System Settings > Users.",
                     have("fprintd"), True))
+    if is_mac():
+        out.append(("mac-keys", "MacBook keyboard: F-keys, Command and Option",
+                    "Makes the top row work as F1-F12 (hold Fn for volume and brightness), and puts Command where "
+                    "Windows has Alt and Option where it has Win, so the shortcuts feel like a Mac's.",
+                    os.path.exists("/etc/modprobe.d/90-devium-hid-apple.conf"), True))
     virt = run(["systemd-detect-virt"]).strip()
     return out, virt
+
+
+def mac_info():
+    """(model, kind) for an Apple computer: kind is "intel", "t2" (2018-2020 Intel with the T2 chip) or "" if not a Mac."""
+    if read("/sys/class/dmi/id/sys_vendor", "").strip() != "Apple Inc.":
+        return "", ""
+    model = read("/sys/class/dmi/id/product_name", "").strip()
+    t2 = "05ac:8600" in run(["lsusb"]).lower() or "apple t2" in run(["lspci"]).lower()
+    return model, "t2" if t2 else "intel"
+
+
+def is_mac():
+    return bool(mac_info()[0])
+
+
+def mac_note():
+    """A plain-words card for MacBooks: what works, and what needs more than a driver."""
+    model, kind = mac_info()
+    if not model:
+        return ""
+    text = f"MacBook found ({model}). "
+    if kind == "t2":
+        text += ("This one has Apple's T2 chip (2018-2020). Wi-Fi, the keyboard, trackpad and sound need a special "
+                 "kernel from the t2linux project: see wiki.t2linux.org (Arch Linux guide). Without it, use a USB "
+                 "keyboard, mouse and network adapter to install it.")
+    else:
+        text += ("This is an older Intel MacBook: it runs Devium. Wi-Fi (Broadcom) and the keyboard are set up above. "
+                 "The built-in camera needs the facetimehd driver from the AUR (search facetimehd on the Arch wiki).")
+    return text
 
 
 def driver_doctor():
@@ -969,6 +1003,8 @@ def make_drivers_page(win):
     page.install_btn = button(T("Install selected drivers"), lambda: install(), True, "run-install")
     page.add(row(page.install_btn, button(T("Look again"), lambda: refresh(), icon="view-refresh")))
     page.doctor = label("", "subtitle")
+    page.mac = label("", "subtitle")
+    page.add(page.mac)
     page.add(card(label(T("Driver doctor"), "h2"), page.doctor))
     page.hw = QTreeWidget()
     page.hw.setHeaderLabels([T("Your hardware")])
@@ -1001,6 +1037,8 @@ def make_drivers_page(win):
             page.box.addWidget(card(label("✓ " + T("Everything has its driver. Nothing to install."), "h2")))
         page.install_btn.setEnabled(bool(todo))
         page.doctor.setText(driver_doctor())
+        page.mac.setText(mac_note())
+        page.mac.setVisible(bool(mac_note()))
         page.hw.clear()
         for line in run(["lspci"]).splitlines():
             if re.search(r"VGA|3D|Network|Ethernet|Audio|Wireless", line, re.I):

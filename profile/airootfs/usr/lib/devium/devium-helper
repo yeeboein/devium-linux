@@ -746,10 +746,17 @@ EOF
                 intel-video) pkgs+=(intel-media-driver vulkan-intel libva-utils) ;;
                 amd-video)   pkgs+=(vulkan-radeon libva-utils) ;;
                 sound)       pkgs+=(sof-firmware alsa-ucm-conf alsa-firmware) ;;
+                mac-keys)    # MacBook keyboard: F-keys first (fnmode=2), Command = Alt, Option = Win
+                             printf 'options hid_apple fnmode=2 swap_opt_cmd=1\n' > /etc/modprobe.d/90-devium-hid-apple.conf
+                             for kv in fnmode:2 swap_opt_cmd:1; do
+                                 [[ -w /sys/module/hid_apple/parameters/${kv%%:*} ]] && echo "${kv##*:}" > "/sys/module/hid_apple/parameters/${kv%%:*}"
+                             done
+                             command -v mkinitcpio >/dev/null && mkinitcpio -P >/dev/null 2>&1
+                             echo "MacBook keyboard set up. It's fully applied after a restart." ;;
                 *) echo "unknown driver: $id"; exit 1 ;;
             esac
         done
-        (( ${#pkgs[@]} )) || { echo "nothing to install"; exit 0; }
+        (( ${#pkgs[@]} )) || { echo "done"; exit 0; }
         step "Installing ${pkgs[*]}"
         pacman -S --needed --noconfirm "${pkgs[@]}" || exit 1
         if printf '%s\n' "$@" | grep -qx nvidia; then
