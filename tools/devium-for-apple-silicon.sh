@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Devium for MacAir (Apple chip): turn an Asahi Arch Linux ARM install on an M1/M2/M3 MacBook into Devium.
+# Devium for Mac (Apple chip) BETA: turn an Asahi Arch Linux ARM install on an M1/M2/M3 MacBook into Devium.
 # EXPERIMENTAL and not tested on real hardware yet. Apple chip Macs can't start the normal Devium ISO (it is for Intel
 # and AMD), so the way in is:
 #   1. In macOS, run the Asahi Linux installer (asahilinux.org) and choose an Arch Linux ARM based system.

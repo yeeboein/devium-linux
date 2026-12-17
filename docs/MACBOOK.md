@@ -1,6 +1,10 @@
-# Devium on a MacBook
+# Devium on a MacBook (Mac versions are BETA)
 
-Short version: **Devium for Mac** is a special download for **Intel MacBooks** (Air and Pro). **Intel MacBooks work. The newer Apple chip ones (M1, M2, M3 and later, and the MacBook Neo) can't run
+Devium's main release line is **Gamma** (gamma1, gamma2, ...). The Mac versions are still **Beta**: Beta comes before Gamma
+in the Greek alphabet, so they are a step behind the main version until they are tested on real MacBooks.
+
+
+Short version: **Devium for Mac (Beta)** is a special download for **Intel MacBooks** (Air and Pro). **Intel MacBooks work. The newer Apple chip ones (M1, M2, M3 and later, and the MacBook Neo) can't run
 Devium yet**, because Devium is built for Intel and AMD (x86_64) computers and those MacBooks use Apple's own
 ARM chips.
 
@@ -23,7 +27,7 @@ Devium Tools > Drivers notices an Apple computer and offers:
   same as on any other laptop.
 - A plain note about the T2 chip when it finds one.
 
-## Devium for Mac (the download)
+## Devium for Mac (Beta): the download
 It's the KDE Plasma edition with the MacBook extras already in: the Mac keyboard setup (F-keys, Command and Option),
 the Broadcom Wi-Fi driver for older MacBooks (it picks the right one for your chip by itself), Intel graphics and
 sound firmware, and fan and heat control. One ISO covers every Intel MacBook Air and Pro; there's no separate Air and
@@ -36,7 +40,7 @@ See the last section for the experimental script for M1, M2 and M3.
 Hold **Option** when the Mac starts, pick the Devium USB drive (it shows as "EFI Boot"), and install as usual. If the
 Wi-Fi isn't there yet, use USB tethering from a phone or a USB network adapter, then open Devium Tools > Drivers.
 
-## Apple chip MacBooks: the Devium installer for Mac (experimental, two steps)
+## Apple chip MacBooks: the Devium installer for Mac (Beta, two steps)
 Apple chip Macs can't start the normal Devium ISO, so there's no download that boots on them. Devium has an installer
 instead. It doesn't rewrite the risky part (shrinking macOS and registering Linux with Apple's boot system): it runs the
 Asahi Arch Linux ARM installer for that, then turns the result into Devium.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Devium for Mac (Apple chip): step 1 of 2, run in macOS (Terminal).
+# Devium for Mac (Apple chip) BETA: step 1 of 2, run in macOS (Terminal).
 #
 #   curl -fsSL https://raw.githubusercontent.com/yeeboein/devium-linux/main/apple-silicon/install-macos.sh | sh
 #
@@ -25,8 +25,8 @@ fi
 
 cat <<'TXT'
 
-  Devium for Mac (Apple chip), step 1 of 2
-  ----------------------------------------
+  Devium for Mac (Apple chip) BETA, step 1 of 2
+  ---------------------------------------------
   This starts the Asahi Arch Linux ARM installer. It will:
     - ask how much disk space to give Linux (macOS is shrunk to make room; your files stay),
     - install Arch Linux ARM next to macOS,

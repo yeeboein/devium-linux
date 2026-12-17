@@ -56,7 +56,7 @@ shell, ArchPill, dock), Summary (sizes + free space), Installing, Done.
 - [x] Storage info: sizes in wizard, disk breakdown + "Free up space" in Update Manager, low-space warning
 
 ## Other
-- [x] Intel MacBook support: Mac keyboard setup in Drivers, T2 chip note (docs/MACBOOK.md)
+- [x] Devium for Mac (Beta): Intel MacBook support: Mac keyboard setup in Drivers, T2 chip note (docs/MACBOOK.md)
 - [x] Apple chip MacBook Air/Pro (M1, M2, M3): two-step installer (`apple-silicon/install-macos.sh` then `tools/devium-for-apple-silicon.sh`) on Asahi Arch Linux ARM (untested on hardware)
 - [ ] A real aarch64 Devium image for Apple chip Macs, and M4 / MacBook Neo once Asahi supports them
 - [x] zsh by default (autosuggestions + syntax highlighting); fish/bash in the wizard
