@@ -1,0 +1,11 @@
+[Unit]
+Description=Devium for Mac: choose the Broadcom Wi-Fi driver
+Before=NetworkManager.service
+After=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/devium-mac-wifi
+
+[Install]
+WantedBy=multi-user.target

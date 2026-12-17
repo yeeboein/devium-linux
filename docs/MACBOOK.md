@@ -1,6 +1,6 @@
 # Devium on a MacBook
 
-Short version: **Intel MacBooks work. The newer Apple chip ones (M1, M2, M3 and later, and the MacBook Neo) can't run
+Short version: **Devium for Mac** is a special download for **Intel MacBooks** (Air and Pro). **Intel MacBooks work. The newer Apple chip ones (M1, M2, M3 and later, and the MacBook Neo) can't run
 Devium yet**, because Devium is built for Intel and AMD (x86_64) computers and those MacBooks use Apple's own
 ARM chips.
 
@@ -22,6 +22,15 @@ Devium Tools > Drivers notices an Apple computer and offers:
 - **Broadcom Wi-Fi** (most older MacBooks), **Intel graphics** (video and Vulkan) and **laptop sound** firmware, the
   same as on any other laptop.
 - A plain note about the T2 chip when it finds one.
+
+## Devium for Mac (the download)
+It's the KDE Plasma edition with the MacBook extras already in: the Mac keyboard setup (F-keys, Command and Option),
+the Broadcom Wi-Fi driver for older MacBooks (it picks the right one for your chip by itself), Intel graphics and
+sound firmware, and fan and heat control. One ISO covers every Intel MacBook Air and Pro; there's no separate Air and
+Pro file because they're the same on the inside.
+
+**MacBook Neo and the other Apple chip MacBooks (M1 and newer):** no download yet, because they can't start an Intel
+ISO. They need a different edition built for Apple's ARM chips; see the last section.
 
 ## Installing
 Hold **Option** when the Mac starts, pick the Devium USB drive (it shows as "EFI Boot"), and install as usual. If the

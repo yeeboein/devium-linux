@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Devium for Mac: pick the right Broadcom Wi-Fi driver by itself, before the network starts.
+#   Older MacBooks (2011-2014: BCM4331, BCM43224, BCM4360, BCM4352) need the "wl" driver.
+#   Newer ones (BCM4350, BCM4364, BCM4377...) use the kernel's own brcmfmac driver, which broadcom-wl's blacklist would hide.
+# So: if the Wi-Fi chip is one wl is for, keep the blacklist; otherwise take it away and load brcmfmac.
+set -u
+ids=$(lspci -n 2>/dev/null | grep -o '14e4:[0-9a-f]\{4\}' | tr 'A-F' 'a-f')
+[[ -n $ids ]] || exit 0
+wl_chip=0
+for id in $ids; do
+    case "$id" in
+        14e4:4331|14e4:4353|14e4:43a0|14e4:43b1) wl_chip=1 ;;   # wl-only chips
+    esac
+done
+if (( wl_chip )); then
+    modprobe -r b43 bcma brcmfmac brcmsmac ssb 2>/dev/null
+    modprobe wl 2>/dev/null
+else
+    rm -f /etc/modprobe.d/broadcom-wl.conf
+    modprobe brcmfmac 2>/dev/null
+fi
+exit 0

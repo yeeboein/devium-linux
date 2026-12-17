@@ -7,6 +7,8 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma1 (in the next release)
+- **Devium for Mac:** a fourth download for Intel MacBooks (Air and Pro): KDE Plasma with the Mac keyboard keys,
+  Broadcom Wi-Fi (it picks the right driver by itself), Intel graphics, sound and fan control already set up.
 - **MacBook support (Intel):** Devium Tools > Drivers notices an Apple computer and sets up the keyboard (F-keys,
   Command and Option like a Mac), plus Broadcom Wi-Fi, Intel graphics and sound as usual, and explains the T2 chip. M1 and newer
   Apple chip MacBooks, and the MacBook Neo, can't run Devium yet: see docs/MACBOOK.md.

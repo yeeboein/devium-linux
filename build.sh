@@ -4,6 +4,7 @@
 #   sudo ./build.sh                    build the KDE Plasma edition into ./out
 #   sudo EDITION=xfce ./build.sh       build the lighter Xfce edition
 #   sudo EDITION=hyprland ./build.sh   build the Hyprland (tiling) edition
+#   sudo EDITION=mac ./build.sh        build Devium for Mac (KDE Plasma plus what Intel MacBooks need)
 #   sudo ./build.sh --clean            remove the old work directory first
 #
 # Needs: archiso, git (installed automatically if missing).
@@ -15,8 +16,8 @@ OUT="${OUT_DIR:-$HERE/out}"
 STAGE="$WORK/profile"
 EDITION="${EDITION:-kdeplasma}"
 case "$EDITION" in
-    kdeplasma|xfce|hyprland) ;;
-    *) echo "Unknown EDITION '$EDITION' (use kdeplasma, xfce or hyprland)"; exit 1 ;;
+    kdeplasma|xfce|hyprland|mac) ;;
+    *) echo "Unknown EDITION '$EDITION' (use kdeplasma, xfce, hyprland or mac)"; exit 1 ;;
 esac
 
 say()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
@@ -57,6 +58,13 @@ elif [[ $EDITION == hyprland ]]; then
     rm -rf "$STAGE/airootfs/usr/share/plasma" "$STAGE/airootfs/usr/share/sddm/themes/breeze"
     sed -i 's/^iso_application=.*/iso_application="Devium Hyprland Live"/' "$STAGE/profiledef.sh"
     sed -i 's|^file_permissions=(|file_permissions=(\n  ["/usr/local/bin/devium-keys"]="0:0:755"|' "$STAGE/profiledef.sh"
+elif [[ $EDITION == mac ]]; then
+    # Devium for Mac = the KDE Plasma edition + MacBook extras (Wi-Fi driver chooser, Mac keyboard keys, Intel video)
+    cp "$HERE/profile/packages.x86_64" "$SRC_LIST"
+    cat "$HERE/editions/mac/packages.x86_64" >> "$SRC_LIST"
+    cp -a "$HERE/editions/mac/airootfs/." "$STAGE/airootfs/"
+    sed -i 's/^iso_application=.*/iso_application="Devium for Mac Live"/' "$STAGE/profiledef.sh"
+    sed -i 's|^file_permissions=(|file_permissions=(\n  ["/usr/local/bin/devium-mac-wifi"]="0:0:755"|' "$STAGE/profiledef.sh"
 else
     cp "$HERE/profile/packages.x86_64" "$SRC_LIST"
 fi
