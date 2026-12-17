@@ -10,10 +10,12 @@
 #
 #   sudo ./devium-for-apple-silicon.sh --check     say what it would install, change nothing
 #   sudo ./devium-for-apple-silicon.sh             do it
+#   add --neo on a MacBook Neo that already runs Arch (very early Linux support: expect things not to work)
 set -uo pipefail
 REPO="${DEVIUM_REPO:-https://github.com/yeeboein/devium-linux}"
 REF="${DEVIUM_REF:-main}"
-check=0; [[ ${1:-} == --check ]] && check=1
+check=0; neo=0
+for a in "$@"; do [[ $a == --check ]] && check=1; [[ $a == --neo ]] && neo=1; done
 say() { printf '\n### %s\n' "$*"; }
 die() { echo "Stopped: $*" >&2; exit 1; }
 
@@ -23,7 +25,9 @@ command -v pacman >/dev/null || die "this needs an Arch Linux ARM based system (
 model="$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)"
 [[ $model == *Apple* || $model == *MacBook* || $model == *Mac* ]] || die "this doesn't look like an Apple chip Mac (device model: '${model:-unknown}')."
 case "$model" in
-    *Neo*|*A18*) die "the MacBook Neo can't run Linux properly yet (Asahi has only started on it). Nothing was changed." ;;
+    *Neo*|*A18*)
+        (( neo )) || die "this is a MacBook Neo. Linux support for it is very early (little works besides starting up), so this stops by default. If you already have Arch running on it, run again with --neo to go on at your own risk."
+        echo "MacBook Neo: going on because of --neo. Expect missing Wi-Fi, graphics acceleration, sound and sleep." ;;
 esac
 echo "Mac: $model"
 echo "Asahi supports M1 and M2 (including Air) well; M3 works with limits (no 3D graphics acceleration yet)."
