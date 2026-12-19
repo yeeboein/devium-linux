@@ -262,8 +262,12 @@ PAGES = [
              "pacman": ["mangohud"]},
             {"id": "gamescope", "name": "Gamescope", "desc": "Valve's gaming compositor (smoother, scaled games)",
              "mb": 10, "pacman": ["gamescope"]},
-            {"id": "controllers", "name": "Controller support", "desc": "Xbox, PlayStation and Steam controllers",
-             "mb": 5, "pacman": ["game-devices-udev"]},
+            {"id": "controllers", "name": "Make sure controller support works as well as possible",
+             "desc": "Gets Xbox, PlayStation, Switch, 8BitDo and Steam controllers ready: installs their rules and drivers, "
+                     "turns Bluetooth on and lets pads reconnect by themselves, stops them going to sleep, and adds a "
+                     "test screen (Devium Tools > Controllers) and a button-to-keyboard mapper (AntiMicroX).",
+             "mb": 25, "pacman": ["game-devices-udev", "antimicrox", "linuxconsole", "evtest", "bluez", "bluez-utils"],
+             "helper": "controllers", "detect": "/etc/devium/controllers-ready", "remove_helper": "controllers-off"},
         ],
     },
     {

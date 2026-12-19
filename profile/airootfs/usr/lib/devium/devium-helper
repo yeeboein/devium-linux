@@ -21,6 +21,7 @@
 #   devium-helper restore-points on|off|status   automatic restore points before every system update
 #   devium-helper browser autoscroll on|off   middle-click scrolling in Firefox
 #   devium-helper myface install|add USER|clear USER|on|off|status   face unlock (Howdy), called myFace
+#   devium-helper controllers | controllers-off   make game controllers work as well as possible (and undo it)
 #   devium-helper drivers ID...      install drivers found by Devium Tools > Drivers (nvidia, broadcom, fingerprint)
 #   devium-helper phone              install KDE Connect (Phone link) and open its firewall ports
 #   devium-helper health             check disk health now (installs smartmontools the first time)
@@ -265,6 +266,50 @@ case "${1:-}" in
             off) ufw disable && systemctl disable --now ufw ;;
             *) echo "usage: devium-helper firewall on|off"; exit 1 ;;
         esac
+        ;;
+    controllers)
+        # Everything that makes game controllers work: rules, modules, Bluetooth settings, no sleeping pads.
+        step "Making sure controller support works as well as possible"
+        pacman_unlock || exit 1
+        pacman -S --needed --noconfirm game-devices-udev antimicrox linuxconsole evtest bluez bluez-utils 2>&1 | tail -n 3
+        # 1. kernel drivers for the pads and the "virtual keyboard" that mapping apps need (only the ones this kernel has)
+        mods=""
+        for m in uinput joydev xpad hid_playstation hid_nintendo hid_steam hid_sony hid_microsoft; do
+            modinfo "$m" >/dev/null 2>&1 && mods="$mods$m\n"
+        done
+        mkdir -p /etc/modules-load.d
+        printf "# Devium: controller drivers\n$mods" > /etc/modules-load.d/devium-controllers.conf
+        for m in $(printf "$mods"); do modprobe "$m" 2>/dev/null; done
+        # 2. the udev rules: mapping apps may use /dev/uinput, and pads never go to sleep over USB
+        cat > /etc/udev/rules.d/71-devium-controllers.rules <<'RULES'
+# Devium: controllers
+KERNEL=="uinput", SUBSYSTEM=="misc", OPTIONS+="static_node=uinput", TAG+="uaccess"
+# Never power-save these gamepad makers' USB devices (Sony, Microsoft, Nintendo, 8BitDo, Valve, Hori, PowerA, PDP, Mad Catz, Thrustmaster, GameSir)
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="054c|045e|057e|2dc8|28de|0f0d|20d6|0e6f|0738|044f|3537", TEST=="power/control", ATTR{power/control}="on"
+RULES
+        # 3. Bluetooth: on at boot, pads can reconnect by themselves
+        if [[ -f /etc/bluetooth/input.conf ]]; then
+            [[ -f /etc/bluetooth/input.conf.devium-orig ]] || cp /etc/bluetooth/input.conf /etc/bluetooth/input.conf.devium-orig
+            if grep -q '^#\?ClassicBondedOnly' /etc/bluetooth/input.conf; then
+                sed -i 's/^#\?ClassicBondedOnly.*/ClassicBondedOnly=false/' /etc/bluetooth/input.conf
+            else
+                printf '\n[General]\nClassicBondedOnly=false\n' >> /etc/bluetooth/input.conf
+            fi
+        fi
+        if [[ -f /etc/bluetooth/main.conf ]]; then
+            [[ -f /etc/bluetooth/main.conf.devium-orig ]] || cp /etc/bluetooth/main.conf /etc/bluetooth/main.conf.devium-orig
+            sed -i 's/^#\?AutoEnable=.*/AutoEnable=true/' /etc/bluetooth/main.conf
+        fi
+        systemctl enable --now bluetooth.service 2>/dev/null
+        udevadm control --reload-rules 2>/dev/null; udevadm trigger 2>/dev/null
+        mkdir -p /etc/devium; date > /etc/devium/controllers-ready
+        echo "Controller support is set up. Plug in or pair your controller; Devium Tools > Controllers shows and tests it."
+        ;;
+    controllers-off)
+        rm -f /etc/udev/rules.d/71-devium-controllers.rules /etc/modules-load.d/devium-controllers.conf /etc/devium/controllers-ready
+        for f in input main; do [[ -f /etc/bluetooth/$f.conf.devium-orig ]] && mv /etc/bluetooth/$f.conf.devium-orig /etc/bluetooth/$f.conf; done
+        udevadm control --reload-rules 2>/dev/null
+        echo "Devium's controller settings are removed (the controller rules package stays)."
         ;;
     myface)
         pam_files=(sudo polkit-1 kde)     # never the login screen: a camera problem must not lock you out at login
