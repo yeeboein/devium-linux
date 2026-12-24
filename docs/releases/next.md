@@ -36,12 +36,13 @@
   you use it, and Undo takes back every change to your desktop:
   - **Day and night looks:** one look by day, another by night, switched at the times you choose.
   - **Look codes:** your whole look as a short code to send to a friend. Nothing goes to the internet.
-  - **Two-colour accent, icon shape** (rounded, circle, squircle, square, none) **and your own picture or emoji for any app.**
+  - **Two-colour accent, icon shape** (squircle, rounded, circle, square, none) **and your own picture or emoji for any app.**
   - **Folder colours:** per kind of folder, or right-click one folder in the file manager on KDE.
   - **Your own window buttons and rounder corners.** On Hyprland only the corners change.
   - **Pointers, fonts, terminal colours and sound packs**, including your own sounds.
   - **Dock extras:** the marks under open apps, the space between icons and your own start button (KDE).
   - **Login screen maker** and four more **boot animations**, also with your own logo.
+- **Squircle icons:** every Devium icon has the softer squircle shape now. Rounded squares are still there under Icon shape.
 - **Two new desktop widgets:** a calendar and your battery.
 - **Open Windows programs:** double-click an .exe or .msi. Devium installs Wine the first time, after asking, and keeps the
   program away from your own files unless you allow it. Programs and games with anti-cheat mostly don't work.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the Devium folder and file icons, drawn like the app icons: a rounded square in the Devium gradient
+"""Make the Devium folder and file icons, drawn like the app icons: a squircle in the Devium gradient
 with a white folder (or page) and the symbol (Documents, Downloads, Music, PDF, code...) cut into it.
 Drawn from scratch in tools/devium_tiles.py, nothing to download.
 

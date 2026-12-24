@@ -246,7 +246,7 @@ class Accent(Dialog):
                   "Done! Devium apps use the new colours next time you open them.")
 
 
-SHAPE_NAMES = {"rounded": "Rounded (normal)", "circle": "Circle", "squircle": "Squircle", "square": "Square", "none": "No background"}
+SHAPE_NAMES = {"squircle": "Squircle (normal)", "rounded": "Rounded", "circle": "Circle", "square": "Square", "none": "No background"}
 
 
 class Shape(Dialog):
@@ -266,7 +266,7 @@ class Shape(Dialog):
             svg = open(os.path.join(devium_icons.SYS_ICONS, "Devium", "scalable", "places", "folder.svg")).read()
         except OSError:
             svg = ""
-        now = L.part("shape") or "rounded"
+        now = L.part("shape") or "squircle"
         for key, name in SHAPE_NAMES.items():
             it = QListWidgetItem(QIcon(svg_pixmap(devium_icons.shaped(devium_icons.coloured(svg, a, b), key), 72, 72)), T(name))
             it.setData(Qt.ItemDataRole.UserRole, key)
@@ -279,8 +279,8 @@ class Shape(Dialog):
 
     def go(self):
         it = self.list.currentItem()
-        key = it.data(Qt.ItemDataRole.UserRole) if it else "rounded"
-        self.use("shape", None if key == "rounded" else key, "Done! Apps that are open show it after you restart them.")
+        key = it.data(Qt.ItemDataRole.UserRole) if it else "squircle"
+        self.use("shape", None if key == "squircle" else key, "Done! Apps that are open show it after you restart them.")
 
 
 class Folders(Dialog):
@@ -1064,7 +1064,7 @@ def features():
         ("Day and night looks", "weather-clear-night", T("Off") if not d["on"] else f"{clock(d['day'])} / {clock(d['night'])}", DayNight, True),
         ("Look codes", "emblem-shared", T("Share your look, or use a friend's"), Codes, True),
         ("Two-colour accent", "color-picker", accent(), Accent, True),
-        ("Icon shape", "preferences-desktop-icons", T(SHAPE_NAMES[L.part("shape") or "rounded"]), Shape, True),
+        ("Icon shape", "preferences-desktop-icons", T(SHAPE_NAMES[L.part("shape") or "squircle"]), Shape, True),
         ("App icons", "preferences-desktop-emoticons", T("{n} changed").replace("{n}", str(len(devium_icons.app_choices()))), Apps, True),
         ("Folder colours", "folder", state_of("folders"), Folders, True),
         ("Window corners" if L.HYPR else "Window buttons and corners", "preferences-system-windows", state_of("windows"), Windows, True),

@@ -1118,7 +1118,7 @@ class Wizard(QWidget):
             lines.append(f"plasma-apply-colorscheme {scheme}; "
                          f"plasma-apply-colorscheme --accent-color {q(accent)} >/dev/null 2>&1; "
                          f"plasma-apply-desktoptheme {'breeze-light' if light else 'breeze-dark'}")
-        # Icons: the Devium themes get the Devium icon pack (gradient rounded squares, white logos);
+        # Icons: the Devium themes get the Devium icon pack (gradient squircles, white logos);
         # Base KDE gets KDE's own Breeze icons.
         if self.checked("style-kde"):
             icon_theme = "breeze" if light else "breeze-dark"
