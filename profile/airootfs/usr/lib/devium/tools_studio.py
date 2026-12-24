@@ -780,6 +780,54 @@ class Dock(Dialog):
                   after=lambda ok: ok and setattr(self, "bar", where), program="sh")
 
 
+# ----------------------------------------------------------------- microphone and camera dots
+class Dots(Dialog):
+    def __init__(self, page):
+        import devium_dots
+        super().__init__(page, "Microphone and camera dots", "A dot shows on the taskbar while an app uses your microphone or camera. "
+                                                             "When both are on they sit above each other, microphone on top. Point at them "
+                                                             "to see which app it is.")
+        now = devium_dots.colours()
+        self.mic, self.camera = (ColourButton(now["mic"], self.show_it, T("Microphone (top)")),
+                                 ColourButton(now["camera"], self.show_it, T("Camera (bottom)")))
+        self.pic = QLabel()
+        self.pic.setFixedHeight(76)
+        self.add(self.pic, X.row(self.mic, self.camera))
+        self.show_it()
+        self.finish(X.button(T("Use these colours"), lambda: self.use("dots", {"mic": self.mic.value, "camera": self.camera.value}), True, "dialog-ok"),
+                    X.button(T("Back to normal"), self.normal, icon="edit-undo"))
+
+    def show_it(self):
+        """The end of the taskbar with both dots on."""
+        pix = QPixmap(1000, 152)
+        pix.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor("#2b323b"))
+        p.drawRoundedRect(QRectF(300, 12, 400, 128), 40, 40)
+        f = p.font()
+        f.setPixelSize(44)
+        f.setBold(True)
+        p.setFont(f)
+        p.setPen(QColor("#ffffff"))
+        p.drawText(QRectF(300, 12, 300, 128), Qt.AlignmentFlag.AlignCenter, "4:20 PM")
+        p.setPen(Qt.PenStyle.NoPen)
+        for y, c in ((46, self.mic.value), (86, self.camera.value)):
+            p.setBrush(QColor(c))
+            p.drawEllipse(QRectF(622, y, 22, 22))
+        p.end()
+        pix.setDevicePixelRatio(2)
+        self.pic.setPixmap(pix)
+
+    def normal(self):
+        import devium_dots
+        self.mic.set(devium_dots.NORMAL["mic"])
+        self.camera.set(devium_dots.NORMAL["camera"])
+        self.show_it()
+        self.use("dots", None)
+
+
 # ----------------------------------------------------------------- login screen
 SDDM = "/usr/share/sddm/themes/devium"
 CLOCKS = {"big": "Big", "thin": "Big and thin", "stacked": "Hours above minutes", "small": "Small", "none": "No clock"}
@@ -1075,6 +1123,7 @@ def features():
         ("Terminal colours", "utilities-terminal", state_of("terminal", look_terminal.THEMES), Terminal, True),
         ("Sounds", "audio-volume-high", state_of("sounds", look_sounds.PACKS), Sounds, not L.HYPR),
         ("Dock extras", "user-desktop", state_of("dock_extras"), Dock, L.KDE),
+        ("Microphone and camera dots", "audio-input-microphone", state_of("dots"), Dots, True),
         ("Login screen", "system-users", T("Clock, layout, greeting and picture"), Login,
          os.path.isdir(SDDM) or os.path.exists("/etc/lightdm/lightdm-gtk-greeter.conf")),
         ("Boot screen", "system-reboot", T("What you see while the computer starts"), Boot, shutil.which("plymouth") is not None),

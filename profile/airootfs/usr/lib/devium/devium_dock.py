@@ -566,6 +566,14 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
     pins = plasma(js)
     if pins is None:
         return False
+    # Plasma still counts the edges of the dock before for a moment (Magnify's are high), and makes the new one too high
+    high = style["size"] + room(style) if style["size"] else 0
+    for _try in range(6 if high else 0):
+        time.sleep(.4)
+        r = plasma("panels().forEach(function(p) { if (p.widgets('org.kde.plasma.icontasks').length) { print(p.height + ' '); "
+                   f"if (p.height != {high}) p.height = {high}; }} }});")
+        if _try and all(h == str(high) for h in (r or "").split()):
+            break
     for old in glob.glob(os.path.join(THEMES, "devium-dock-*")):
         if os.path.basename(old) != name:
             shutil.rmtree(old, ignore_errors=True)

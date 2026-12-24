@@ -77,6 +77,7 @@ start("console", "My console app.exe", True, True)
 start("console", "My console app.exe", True, False)
 start("window", "My window app.exe", True, True)
 start("window", "My window app.exe", False, True)
+o.add(DOWN + "My folder app/My folder app.exe", True, True)
 _, first = start("window", "My window app.exe", True, True, True)      # two at once, the second from its own folder
 aid = start("folder", "My folder app/My folder app.exe", True, True)
 close("window", first)

@@ -391,7 +391,7 @@ def start_app(aid):
     v, began = saved().get(aid, {}), time.time()
     safe, net = drive(path) != OPEN and v.get("safe", True), v.get("net", True)
     if not ready(safe, net, path):
-        subprocess.run(["notify-send", "-a", "Devium", "-i", "wine", "Close your other Windows programs first",
+        shutil.which("notify-send") and subprocess.run(["notify-send", "-a", "Devium", "-i", "wine", "Close your other Windows programs first",
                         "This one can't start next to the ones that are open now."])
         return 1
     code = subprocess.run(wine_command(path, safe, net), env=wine_env(safe)).returncode

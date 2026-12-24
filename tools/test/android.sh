@@ -33,6 +33,12 @@ sleep 3; mem
 s=$SECONDS
 open "r = subprocess.run(o.android_command('waydroid app install \"\$1\"', '/out/fdroid.apk')); print('install command:', r.returncode)"
 say "Android started and the app went in after $((SECONDS-s)) s"; waydroid status | head -8; mem
+if ! waydroid status | grep -q RUNNING; then
+    echo "### why it did not start"; grep -v "^$" /var/lib/waydroid/waydroid.log | tail -45 | cut -c1-260
+    journalctl -b --no-pager -u waydroid-container | tail -20 | cut -c1-240; journalctl -b -k --no-pager -p warning | tail -15 | cut -c1-200
+    ls -la /dev/binderfs /dev/*binder* /dev/dri 2>&1 | head -20; lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH; lxc-start --version
+    timeout 20 lxc-start -P /var/lib/waydroid/lxc -F -n waydroid -l DEBUG -o /tmp/lxc.log -- /init 2>&1 | tail -10; grep -E "ERROR|WARN" /tmp/lxc.log | tail -20 | cut -c1-240
+fi
 sleep 25
 as waydroid app list > /tmp/apps; grep -A1 "^Name" /tmp/apps | paste - - - | cut -c1-110
 grep -q org.fdroid.fdroid /tmp/apps; check $? "the .apk is installed"
@@ -55,6 +61,7 @@ if [[ $kind == plain ]]; then
     sleep 30; waydroid shell -- pm list packages | grep -E 'vending|fdroid'; waydroid shell -- pm list packages | grep -q org.fdroid.fdroid; check $? "the app is still there after switching"
 fi
 PKEXEC_UID=$U bash $H android-remove 2>&1 | tail -4
+hash -r; ls -d /var/lib/waydroid /home/t/.local/share/waydroid 2>/dev/null
 [[ ! -e /var/lib/waydroid && ! -e /home/t/.local/share/waydroid ]] && ! compgen -G "/home/t/.local/share/applications/waydroid.*" >/dev/null && ! command -v waydroid
 check $? "removing leaves nothing behind, disk $(( $(used)-before )) MB more than before"
 ufw status | grep -c waydroid

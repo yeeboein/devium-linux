@@ -18,7 +18,7 @@ PlasmoidItem {
     property var under: null                  // the one under the mouse
     property real mouse: -1
     property real amount: 0                   // 0: at rest, 1: fully grown; in between while the mouse comes and goes
-    Behavior on amount { NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
+    Behavior on amount { enabled: Kirigami.Units.longDuration > 1; NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
     onAmountChanged: draw()
     onMouseChanged: draw()
 

@@ -19,7 +19,8 @@
   top. Linux Magnify is no longer a separate download; if you have it, run Configure once and it is swapped for you.
 - **No bin on the taskbar if you don't want one:** Dock extras, Devium Configure or `devium-dock bin off`.
 - **Microphone and camera dots:** when an app uses your microphone you get a message, and the taskbar grows a little with an
-  orange dot; a green dot for the camera. Point at it to see which app. It listens to nothing and saves nothing, and you can
+  orange dot; a green dot for the camera sits right below it, like a colon. Point at them to see what they mean and which app
+  it is, and pick your own colours in Make it yours. They move smoothly, except in KDE Lite and on Xfce. It listens to nothing and saves nothing, and you can
   switch it off in Devium Tools > Background apps.
 - **Back to base KDE, Xfce or Hyprland with one button** (Devium Tools > Make it yours): takes every Devium look and feature
   off your desktop. Your files and apps stay, and the same button brings your Devium desktop back as it was.
@@ -47,7 +48,8 @@
   program away from your own files unless you allow it. Programs and games with anti-cheat mostly don't work.
 - **Windows programs like normal apps:** "Add to my apps" puts an .exe, also one made with Python, in your app menu and on
   your desktop with its own icon. Programs with an installer get there by themselves.
-  Several can be open at the same time.
+  Several can be open at the same time;
+  one you add while another is open starts after you close that one.
 - **Open Android apps (test):** double-click an .apk. Pick plain Android, which is private, or **Android with the Google Play
   Store**, in Devium Configure > Windows and Android apps. It needs 4 GB of memory (8 GB is better). Many phone apps won't
   run on a PC processor. On Xfce, Android opens in its own window.

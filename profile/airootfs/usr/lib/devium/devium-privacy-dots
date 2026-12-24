@@ -2,7 +2,8 @@
 """Shows when an app uses your microphone or camera: a notification, and a dot on the taskbar (orange: mic, green: camera).
 
 It sleeps until the sound system or the camera says something changed, listens to nothing itself and saves nothing.
-What is in use now is a set of empty files in $XDG_RUNTIME_DIR/devium-privacy/ ("mic Firefox"), which the taskbar shows.
+What is in use now is a set of empty files in $XDG_RUNTIME_DIR/devium-privacy/ ("mic Firefox"), which the taskbar shows. The
+colours are there too ("colour mic ff9f0a"), and "still" when nothing should move (KDE Lite).
 
   devium-privacy-dots            for KDE and Xfce (starts at login; switch it off in Devium Tools > Background apps)
   devium-privacy-dots --waybar   the same, and prints the dots for Hyprland's bar
@@ -27,8 +28,11 @@ WAYBAR, TRAY = "--waybar" in sys.argv, "--tray" in sys.argv
 QUIET = re.compile(r"peak detect|pavucontrol|plasmashell|plasma pa|org\.kde\.|kded|easyeffects|wireplumber|volume control", re.I)
 PIPES = {"pipewire", "wireplumber", "pipewire-media-session"}
 IN_CREATE, IN_DELETE, IN_OPEN, IN_CLOSE = 0x100, 0x200, 0x20, 0x18
+IN_MOVED_TO, IN_WRITTEN = 0x80, 0x8
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import devium_dots      # noqa: E402
+
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from devium_i18n import T
 except ImportError:
     def T(text):
@@ -101,6 +105,18 @@ class Dots:
             if f != ".lock":
                 os.remove(os.path.join(FOLDER, f))
         self.now, self.told, self.tray = {"mic": set(), "camera": set()}, {}, None
+        self.paint()
+
+    def paint(self):
+        """The colours you picked (also when you change them), and whether things may move."""
+        want = {f"colour {k} {c[1:]}" for k, c in devium_dots.colours().items()} | ({"still"} if devium_dots.still() else set())
+        have = {f for f in os.listdir(FOLDER) if f.startswith("colour ") or f == "still"}
+        for f in want - have:
+            open(os.path.join(FOLDER, f), "w").close()
+        for f in have - want:
+            os.remove(os.path.join(FOLDER, f))
+        if WAYBAR and want != have:
+            bar(self.now)
 
     def set(self, kind, users):
         before = self.now[kind]
@@ -136,13 +152,28 @@ class Dots:
 
 
 def words(now):
-    return "\n".join(f"{T('Microphone') if k == 'mic' else T('Camera')}: {', '.join(sorted(v))}" for k, v in now.items() if v)
+    """What the dots mean, for when you point at them."""
+    both = all(now.values())
+    say = {"mic": T("Top dot: your microphone is on") if both else T("This dot: your microphone is on"),
+           "camera": T("Bottom dot: your camera is on") if both else T("This dot: your camera is on")}
+    return "\n".join(f"{say[k]} ({', '.join(sorted(v))})" for k, v in now.items() if v)
 
 
 def bar(now):
-    dots = [f"<span color='{c}'>●</span>" for k, c in (("mic", "#ff9f0a"), ("camera", "#30d158")) if now[k]]
+    # one above the other, like a colon
+    dots = [f"<span color='{c}' line_height='0.6'>●</span>" for k, c in shown().items() if now[k]]
     tip = words(now).replace("&", "&amp;").replace("<", "&lt;")
-    print(json.dumps({"text": " ".join(dots), "tooltip": tip, "class": "on" if dots else "off"}), flush=True)
+    print(json.dumps({"text": "\n".join(dots), "tooltip": tip, "class": "on" if dots else "off"}), flush=True)
+
+
+def shown():
+    """The colours in the folder."""
+    out = dict(devium_dots.NORMAL)
+    for f in os.listdir(FOLDER):
+        m = re.fullmatch(r"colour (mic|camera) ([0-9a-f]{6})", f)
+        if m:
+            out[m[1]] = "#" + m[2]
+    return out
 
 
 def on_disk():
@@ -165,7 +196,7 @@ def tray():
 
     def draw():
         now = on_disk()
-        on = [c for k, c in (("mic", "#ff9f0a"), ("camera", "#30d158")) if now[k]]
+        on = [c for k, c in shown().items() if now[k]]
         pix = QPixmap(64, 64)
         pix.fill(Qt.GlobalColor.transparent)
         p = QPainter(pix)
@@ -173,7 +204,7 @@ def tray():
         p.setPen(Qt.PenStyle.NoPen)
         for i, c in enumerate(on):
             p.setBrush(QColor(c))
-            p.drawEllipse(QRectF(20 if len(on) == 1 else 4 + i * 32, 20, 24, 24))
+            p.drawEllipse(QRectF(20, 20 if len(on) == 1 else 4 + i * 32, 24, 24))
         p.end()
         icon.setIcon(QIcon(pix))
         icon.setToolTip(words(now))
@@ -189,7 +220,9 @@ class Cameras:
     def __init__(self):
         self.libc = ctypes.CDLL(None, use_errno=True)
         self.fd = self.libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
-        self.watch, self.opened = {}, {}
+        self.watch, self.opened, self.repaint = {}, {}, False
+        os.makedirs(devium_dots.CONFIG, exist_ok=True)
+        self.settings = self.libc.inotify_add_watch(self.fd, os.fsencode(devium_dots.CONFIG), IN_MOVED_TO | IN_WRITTEN)
         self.libc.inotify_add_watch(self.fd, b"/dev", IN_CREATE | IN_DELETE)
         self.find()
 
@@ -211,7 +244,9 @@ class Cameras:
             w, mask, _c, n = struct.unpack_from("iIII", data, at)
             name = data[at + 16:at + 16 + n].rstrip(b"\0")
             at += 16 + n
-            if w in self.watch:
+            if w == self.settings:
+                self.repaint = self.repaint or name in (b"studio.json", b"low-ram-applied")
+            elif w in self.watch:
                 ours = True
                 self.opened[w] = max(0, self.opened.get(w, 0) + (1 if mask & IN_OPEN else -1 if mask & IN_CLOSE else 0))
                 if mask & 0x8000:      # taken out
@@ -236,9 +271,9 @@ def main():
         last = None      # a second screen has its own bar: show what the first one finds
         while True:
             now = on_disk()
-            if now != last:
+            if (now, shown()) != last:
                 bar(now)
-                last = now
+                last = now, shown()
             time.sleep(1)
     signal.signal(signal.SIGTERM, lambda *_a: sys.exit(0))
     dots, cameras, pick = Dots(), Cameras(), selectors.DefaultSelector()
@@ -260,6 +295,9 @@ def main():
                 if key.data == "camera":
                     if cameras.read():      # a moment later: programs open a camera shortly just to see what it can do
                         check["camera"] = time.monotonic() + .7
+                    if cameras.repaint:
+                        cameras.repaint = False
+                        dots.paint()
                     continue
                 text = sound.stdout.read()
                 if text and b"source-output" in text:

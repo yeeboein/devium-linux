@@ -134,10 +134,13 @@ def clean_part(key, v):
     if key == "dock_extras" and isinstance(v, dict):
         import devium_dock
         return devium_dock.clean_extras(v)
+    if key == "dots" and isinstance(v, dict):
+        import devium_dots
+        return devium_dots.clean(v)
     return None
 
 
-PART_KEYS = ("shape", "folders", "windows", "pointer", "fonts", "terminal", "sounds", "dock_extras")
+PART_KEYS = ("shape", "folders", "windows", "pointer", "fonts", "terminal", "sounds", "dock_extras", "dots")
 
 
 def parts():
@@ -184,7 +187,7 @@ def apply_part(key, value):
 
 
 NAMES = {"shape": "Icon shape", "folders": "Folder colours", "windows": "Window buttons and corners", "pointer": "Pointer",
-         "fonts": "Fonts", "terminal": "Terminal colours", "sounds": "Sounds", "dock_extras": "Dock extras"}
+         "fonts": "Fonts", "terminal": "Terminal colours", "sounds": "Sounds", "dock_extras": "Dock extras", "dots": "Microphone and camera dots"}
 
 
 def set_part(key, value):
