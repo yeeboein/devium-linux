@@ -116,7 +116,7 @@ if [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
     note "Restart needed" "the kernel was updated - restart so Wi-Fi, USB and sound keep working"
 fi
 orph=$(pacman -Qtdq 2>/dev/null | wc -l)
-(( orph > 0 )) && note "Unused packages" "$orph left over from removed apps (remove: ${C}sudo pacman -Rns \$(pacman -Qtdq)${N})"
+(( orph > 0 )) && note "Unused packages" "$orph left over from removed apps (Devium Tools > Fix a problem > Left-over packages)"
 pacnew=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
 (( pacnew > 0 )) && note "Config updates" "$pacnew new default config file(s) to look at (${C}sudo pacdiff${N})"
 mirror_age=$(( ( $(date +%s) - $(stat -c %Y /etc/pacman.d/mirrorlist 2>/dev/null || date +%s) ) / 86400 ))

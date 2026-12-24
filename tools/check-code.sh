@@ -22,6 +22,9 @@ for f in "${py[@]}"; do
 done
 echo "   ${#py[@]} files"
 
+echo "== The \"A website says to type this\" box"
+python3 tools/test/paste_command.py || bad "tools/test/paste_command.py"
+
 echo "== JSON"
 mapfile -t js < <(find "${roots[@]}" -name '*.json' 2>/dev/null | sort)
 for f in "${js[@]}"; do python3 -m json.tool "$f" >/dev/null 2>&1 || bad "$f is not valid JSON"; done

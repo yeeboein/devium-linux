@@ -38,6 +38,7 @@ import tools_settings as settings_page
 import tools_myface as myface
 import tools_controllers as controllers_page
 import tools_keyboard as keyboard_page          # noqa: E402
+import tools_fix as fix_page          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -217,7 +218,7 @@ class RunDialog(QDialog):
         self.proc.start(program, args)
 
     def more(self):
-        text = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
+        text = re.sub(r"\x1b\[[0-9;]*m", "", bytes(self.proc.readAllStandardOutput()).decode(errors="replace"))
         self.log.insertPlainText(text)
         self.log.ensureCursorVisible()
         steps = re.findall(r"^### (.+)$", text, re.M)
@@ -370,7 +371,8 @@ class HomePage(Page):
                 (T("Privacy"), "Firewall, Wi-Fi tracking, location", "security-high", lambda: win.go("privacy")),
                 (T("Phone link"), "Files and notifications on your PC", "smartphone",
                  lambda: win.go("phone")),
-                (T("Get help"), "Fix problems, commands, and report a bug", "help-browser", lambda: win.go("help")),
+                (T("Fix a problem"), "Sound, Wi-Fi, updates, a missing Windows: repairs with a button", "tools-wizard", lambda: win.go("fix")),
+                (T("Get help"), "Report a bug, ask on Discord, read the guide", "help-browser", lambda: win.go("help")),
                 (T("Report a problem"), "Tell the Devium team what went wrong", "tools-report-bug",
                  lambda: ReportDialog(win).exec()),
                 (T("What's new"), "What changed in this version of Devium", "help-about", lambda: ui.launch("devium-whats-new")),
@@ -1482,10 +1484,10 @@ class HelpPage(Page):
         self.add(card(label(T("Fix common problems"), "h2"),
                       label("Checks disk space, internet, failed services, the package manager, package keys, "
                             "Flatpak and damaged packages - and repairs what it can.", "subtitle"),
-                      row(button(T("Fix common problems"), lambda: in_terminal("support fix"), True, "tools-wizard"))))
+                      row(button(T("Fix common problems"), lambda: win.go("fix"), True, "tools-wizard"))))
         self.add(card(label(T("Open Support"), "h2"),
-                      label("Over 100 helpful commands, grouped by topic. In a terminal: support, support <topic> or "
-                            "support <word> to search.", "subtitle"),
+                      label("For people who like the terminal: over 100 commands, grouped by topic. You never need them; "
+                            "Devium Tools has a button for the usual jobs.", "subtitle"),
                       row(button(T("Open Support"), lambda: in_terminal("support | less -R"), icon="utilities-terminal"),
                           button("Guide", lambda: ui.open_link(f"{REPO}/blob/main/docs/GUIDE.md", self),
                                  icon="help-contents"))))
@@ -1535,6 +1537,7 @@ PAGES = [
     ("windows", T("Coming from Windows"), "computer", WindowsPage),
     ("accessibility", T("Accessibility"), "preferences-desktop-accessibility", AccessibilityPage),
     ("language", T("Language"), "preferences-desktop-locale", LanguagePage),
+    ("fix", T("Fix a problem"), "tools-wizard", fix_page.make_page),
     ("help", T("Get help"), "help-browser", HelpPage),
 ]
 
@@ -1553,7 +1556,8 @@ PAGE_WORDS = {
     "speed": "faster memory ram slow low zram", "battery": "charge limit 80", "privacy": "firewall location guest tracking",
     "printers": "printer scanner print", "developer": "git github ssh docker ports", "coding": "database postgres mysql redis secret https env snippets",
     "windows": "windows switching coming from exe msi apk dmg ipa android mac wine waydroid google play store run program", "accessibility": "large text contrast screen reader", "language": "locale translate",
-    "help": "support fix doctor report bug",
+    "help": "support report bug discord",
+    "fix": "broken repair doctor problem sound wifi internet bluetooth printer windows grub boot menu clock command paste terminal frozen taskbar",
 }
 
 

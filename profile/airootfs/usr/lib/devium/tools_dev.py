@@ -555,8 +555,8 @@ def make_coding_page(win):
                                        "of Git, share your work and more."))
     page.add(X.card(X.label(T("Dev doctor"), "h2"),
                     X.label("Checks Git, your SSH key and GitHub, languages, Docker, PATH and your projects, and "
-                            "tells you how to fix anything missing. In a terminal: support dev", "subtitle"),
-                    X.row(X.button(T("Check my setup"), lambda: X.in_terminal("support dev"), True, "tools-wizard"))))
+                            "tells you how to fix anything missing.", "subtitle"),
+                    X.row(X.button(T("Check my setup"), lambda: X.RunDialog(page, T("Check my setup"), "support", ["dev"]).exec(), True, "tools-wizard"))))
     refreshers = [make_db_card(page), make_guard_card(page), make_env_card(page), make_https_card(page),
                   make_share_card(page), make_versions_card(page), make_snippets_card(page), make_notify_card(page)]
     page.add(X.card(X.label(T("Offline docs"), "h2"),

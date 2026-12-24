@@ -87,7 +87,9 @@ SETTINGS = [
     ("background startup autostart services bloat extras remove", "Background and extras (Devium Tools)",
      ["devium-tools", "background"]),
     ("guest account friend", "Guest account (Devium Tools > Privacy)", ["devium-tools", "privacy"]),
-    ("help support fix problem", "Get help (Devium Tools)", ["devium-tools", "help"]),
+    ("help support report bug", "Get help (Devium Tools)", ["devium-tools", "help"]),
+    ("fix repair problem broken sound wifi internet bluetooth printer windows boot menu paste command", "Fix a problem (Devium Tools)", ["devium-tools", "fix"]),
+    ("on-screen keyboard touch osk typing", "On-screen keyboard (Devium Tools)", ["devium-tools", "keyboard"]),
     ("date time clock timezone", "Date and time", ["systemsettings", "kcm_clock"]),
     ("notifications do not disturb", "Notifications", ["systemsettings", "kcm_notifications"]),
 ]

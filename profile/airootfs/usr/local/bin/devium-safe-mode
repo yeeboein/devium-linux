@@ -36,10 +36,7 @@ class SafeMode(QWidget):
              "Puts back the package versions from before the last update (asks for your password).",
              self.undo_update),
             ("Check my system (Devium Doctor)",
-             "A full check-up in the terminal; it fixes what it can.",
-             lambda: ui.launch("konsole", "--hold", "-e", "devium-doctor") or
-             ui.launch("kitty", "--hold", "devium-doctor") or
-             ui.launch("xfce4-terminal", "--hold", "-x", "devium-doctor")),
+             "A full check-up, with buttons to fix what it finds.", lambda: ui.launch("devium-tools", "fix")),
             ("Get help on Discord", "Ask the Devium community.", lambda: ui.open_link(ui.DISCORD, self)),
         ]
         for title, tip, fn in buttons:

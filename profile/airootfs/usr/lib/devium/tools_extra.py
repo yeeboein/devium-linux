@@ -969,8 +969,7 @@ def surface_note():
     if not model:
         return ""
     ready = os.path.exists("/etc/devium/surface-ready")
-    return (f"{model} found. " + ("The Surface kernel is installed; restart once to use it. To go back to the normal one, run in a "
-            "terminal: pkexec /usr/lib/devium/devium-helper surface-off\n" if ready else
+    return (f"{model} found. " + ("The Surface kernel is installed; restart once to use it.\n" if ready else
             "The keyboard, touchpad and Wi-Fi use drivers Devium already has. Touch and pen need the Surface kernel above.\n") +
             "The cameras don't work on every Surface, and sleep can use more battery than in Windows. No keyboard at hand? Turn on "
             "Devium Tools > On-screen keyboard.")
@@ -1043,6 +1042,9 @@ def make_drivers_page(win):
     page.doctor = label("", "subtitle")
     page.mac = label("", "subtitle")
     page.add(page.mac)
+    page.surface_off = button(T("Go back to the normal kernel"), lambda: root(page, T("Drivers"), "surface-off",
+                                                                              done=lambda c: refresh()), icon="edit-undo")
+    page.add(row(page.surface_off))
     page.add(card(label(T("Driver doctor"), "h2"), page.doctor))
     page.hw = QTreeWidget()
     page.hw.setHeaderLabels([T("Your hardware")])
@@ -1078,6 +1080,7 @@ def make_drivers_page(win):
         note = mac_note() or surface_note()
         page.mac.setText(note)
         page.mac.setVisible(bool(note))
+        page.surface_off.setVisible(os.path.exists("/etc/devium/surface-ready"))
         page.hw.clear()
         for line in run(["lspci"]).splitlines():
             if re.search(r"VGA|3D|Network|Ethernet|Audio|Wireless", line, re.I):

@@ -181,7 +181,7 @@ us on Discord before you install, it helps other people too.
    (30 GB or more is comfortable).
 5. Finish the install as normal. When the computer starts you'll see a menu with **Devium** and **Windows**.
 
-If Windows doesn't show in the menu, log in to Devium and run `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
+If Windows doesn't show in the menu, log in to Devium and use Devium Tools > Fix a problem > **Windows is missing from the boot menu**.
 
 ---
 
@@ -213,7 +213,8 @@ space each pick needs, and only what you pick is installed.
 | Take a screenshot and mark it up | **Meta+Ctrl+S** (Devium Screenshot Editor) |
 | Get apps | **Discover** (the shopping bag icon) |
 | See all terminal commands | type `support` |
-| Fix common problems | type `support fix` |
+| Fix common problems | Devium Tools > **Fix a problem** |
+| A website tells you to type a command | paste it in Devium Tools > **Fix a problem** |
 | Learn the terminal in 10 short lessons | type `support learn` |
 | Start a coding project | `devium-new-project myapp` |
 | Quick notes | `note "call mum"` then `note` to see them |
@@ -235,7 +236,7 @@ Devium is rolling, so you update the same system again and again.
 2. When a new **Devium release** is out (for example beta19), use the **Update Devium** button. It updates Devium's
    own apps and look, and keeps your files and apps.
 3. Restart now and then, especially after a kernel update.
-4. Something broke after an update? Use **Undo** in Devium Tools > Updates, or `support fix`.
+4. Something broke after an update? Use **Undo** in Devium Tools > Updates, or Devium Tools > **Fix a problem**.
 
 More detail: [How Devium updates](ROLLING.md).
 

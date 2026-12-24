@@ -997,6 +997,62 @@ EOF
         touch "/etc/devium/android-$kind"
         echo "Android is ready."
         ;;
+    remove-unused)
+        # packages that came with apps you removed (Devium Tools > Fix a problem shows the list first)
+        pacman_unlock || exit 1
+        for _ in 1 2 3; do      # removing some can leave others with nothing that needs them
+            mapfile -t left < <(pacman -Qdtq 2>/dev/null)
+            (( ${#left[@]} )) || break
+            step "Removing ${#left[@]} unused packages"
+            pacman -Rns --noconfirm "${left[@]}" || exit 1
+        done
+        echo "Nothing unused is left."
+        ;;
+    repair)
+        case ${2:-} in
+            bluetooth)
+                step "Starting Bluetooth again"
+                command -v rfkill >/dev/null && rfkill unblock bluetooth
+                systemctl enable bluetooth.service >/dev/null 2>&1
+                systemctl restart bluetooth.service || exit 1
+                sleep 2
+                if [[ -n $(ls /sys/class/bluetooth 2>/dev/null) ]]; then
+                    timeout 5 bluetoothctl power on >/dev/null 2>&1
+                    echo "Bluetooth is on. Pair your device in the Bluetooth settings."
+                else echo "Bluetooth runs, but no Bluetooth chip was found. Restart once; if that doesn't help, look at Drivers."; fi ;;
+            printing)
+                command -v cancel >/dev/null || { echo "Printing isn't set up yet: Devium Tools > Printers and scanners."; exit 1; }
+                step "Cancelling the waiting print jobs"
+                cancel -a 2>/dev/null
+                systemctl restart cups.service || exit 1
+                lpstat -p 2>/dev/null | awk '{print $2}' | while read -r p; do cupsenable "$p" 2>/dev/null; cupsaccept "$p" 2>/dev/null; done
+                echo "Printing is ready again." ;;
+            *) echo "unknown repair"; exit 1 ;;
+        esac
+        ;;
+    find-windows)
+        # add Windows and other systems to the boot menu
+        [[ -f /etc/default/grub && -f /boot/grub/grub.cfg ]] || { echo "This computer doesn't use Devium's boot menu (GRUB)."; exit 1; }
+        command -v os-prober >/dev/null || { pacman_unlock && pacman -S --needed --noconfirm os-prober || exit 1; }
+        step "Looking for other systems on your drives"
+        found=$(os-prober 2>/dev/null)
+        sed -i '/^#\?GRUB_DISABLE_OS_PROBER=/d' /etc/default/grub
+        echo 'GRUB_DISABLE_OS_PROBER=false' >> /etc/default/grub
+        step "Making the boot menu again"
+        if grub-mkconfig -o /boot/grub/grub.cfg.new >/dev/null 2>&1 && [[ -s /boot/grub/grub.cfg.new ]]; then
+            mv /boot/grub/grub.cfg.new /boot/grub/grub.cfg
+        else rm -f /boot/grub/grub.cfg.new; echo "The boot menu could not be made. The old one is still there."; exit 1; fi
+        if [[ -n $found ]]; then echo "Found:"; cut -d: -f2 <<<"$found"; echo "Restart to see it in the boot menu."
+        else echo "No other system was found. Is Windows on another drive? Plug it in and try again. A drive locked with BitLocker still shows up if its start-up files are there."; fi
+        ;;
+    join-group)
+        # Devium Tools > Fix a problem: only the person who asked, and only these groups
+        case ${2:-} in docker|video|input|dialout|uucp|libvirt|lp|scanner|audio) ;; *) echo "not allowed: ${2:-}"; exit 1 ;; esac
+        user=$(id -un "${PKEXEC_UID:-x}" 2>/dev/null) || { echo "Who are you? Run this from Devium Tools."; exit 1; }
+        g=$2; [[ $g == dialout ]] && g=uucp      # Arch's name for it
+        getent group "$g" >/dev/null || { echo "There is no group $g yet: install the app that needs it first."; exit 1; }
+        usermod -aG "$g" "$user" && echo "Done. Log out and back in."
+        ;;
     surface-off)
         # back to the normal kernel (it was never removed)
         pacman -Q linux >/dev/null 2>&1 && [[ -s /boot/vmlinuz-linux ]] || { echo "The normal kernel isn't there, so the Surface one stays."; exit 1; }
@@ -1213,7 +1269,7 @@ PY
         find /var/lib/systemd/coredump -type f -mtime +3 -delete 2>/dev/null
         if command -v pacman >/dev/null; then
             orphans=$(pacman -Qdtq 2>/dev/null)
-            [[ -n $orphans ]] && echo "Unused packages you could remove: $(echo $orphans | tr '\n' ' ')  (sudo pacman -Rns \$(pacman -Qdtq))"
+            [[ -n $orphans ]] && echo "Unused packages you could remove: $(echo $orphans | tr '\n' ' ')  (Devium Tools > Fix a problem > Left-over packages)"
         fi
         step "Done"
         ;;

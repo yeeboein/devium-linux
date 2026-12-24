@@ -7,7 +7,13 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma3.5 (in the next release)
-- Nothing yet.
+- **You need the terminal a lot less.** Devium Tools has a new page, **Fix a problem**:
+  - A full check-up with a **Fix them** button.
+  - One-click repairs: no sound, no internet, Bluetooth, failing updates, a frozen taskbar, stuck printing, Windows missing from the
+    boot menu, a wrong clock, Flathub apps, left-over packages and a slow computer.
+  - **A website says to type this:** paste the command, read in plain words what it does, and let Devium do it. It only runs the kinds
+    of commands it knows, and warns about dangerous ones.
+- Checking your coding setup, Safe mode's check-up and going back from the Surface kernel are buttons now too.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

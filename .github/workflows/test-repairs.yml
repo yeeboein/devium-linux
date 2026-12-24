@@ -1,0 +1,20 @@
+name: Test repairs
+
+# Devium Tools > Fix a problem, on a clean Arch. By hand, and when the parts it uses change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/test-repairs.yml, tools/test/repairs.sh, profile/airootfs/usr/lib/devium/devium-helper, profile/airootfs/usr/local/bin/devium-doctor]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Repairs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm -v "$PWD:/repo" archlinux:latest bash /repo/tools/test/repairs.sh
