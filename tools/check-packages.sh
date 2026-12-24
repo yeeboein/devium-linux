@@ -29,4 +29,11 @@ echo "$bad missing"
     echo "== $p"; LC_ALL=C pacman -Si "$p" 2>/dev/null | grep -E '^(Version|Description|Depends On|Optional Deps|Installed Size)' | cut -c1-300
     pacman -Fl "$p" 2>/dev/null | grep -E 'bin/.|applications/.|dbus-1/.|surface|plasmoids/[^/]*/$|\.qmldir' | cut -d' ' -f2 | head -40
 done < tools/look-at.txt
+# The Surface kernel's own repo (Devium Tools > Drivers): still there, and signed by the key Devium trusts?
+echo "== surface repo"; pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1
+pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys 56C464BAAC421453 2>&1 | tail -2
+pacman-key --finger 56C464BAAC421453 2>/dev/null | head -4; pacman-key --lsign-key 56C464BAAC421453 >/dev/null 2>&1
+printf '\n[linux-surface]\nServer = https://pkg.surfacelinux.com/arch/\n' >> /etc/pacman.conf
+pacman -Sy 2>&1 | tail -2; pacman -Sl linux-surface; LC_ALL=C pacman -Si linux-surface/linux-surface linux-surface/iptsd 2>/dev/null | grep -E '^(Name|Version|Depends|Conflicts|Provides|Download|Installed|Build Date)'
+pacman -Sw --noconfirm linux-surface iptsd 2>&1 | tail -4
 exit 0
