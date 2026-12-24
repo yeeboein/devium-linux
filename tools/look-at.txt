@@ -1,16 +1,8 @@
 # extra packages tools/check-packages.sh tells more about
-plasma-keyboard
-maliit-keyboard
+broadcom-wl-dkms
+dkms
+feedbackd
 qt6-virtualkeyboard
-onboard
-svkbd
-wvkbd
-squeekboard
-florence
-iptsd
-linux-surface
-libwacom
-iio-sensor-proxy
-thermald
-linux
-linux-firmware-marvell
+ttf-joypixels
+noto-fonts-emoji
+#aur game-devices-udev mbpfan broadcom-wl cbonsai ttf-twemoji ttf-openmoji ttf-joypixels otf-openmoji python-selenium python-schedule

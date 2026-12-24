@@ -29,6 +29,14 @@ echo "$bad missing"
     echo "== $p"; LC_ALL=C pacman -Si "$p" 2>/dev/null | grep -E '^(Version|Description|Depends On|Optional Deps|Installed Size)' | cut -c1-300
     pacman -Fl "$p" 2>/dev/null | grep -E 'bin/.|applications/.|dbus-1/.|surface|plasmoids/[^/]*/$|\.qmldir' | cut -d' ' -f2 | head -40
 done < tools/look-at.txt
+# The ones Devium builds from the Arch user repository
+pacman -S --noconfirm --needed jq >/dev/null 2>&1
+aur=$(PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=profile/airootfs/usr/lib/devium python -c "
+import re, setup_catalog as c
+print(*sorted({p for p in re.findall(r\"'aur': \\[(.*?)\\]\", str(vars(c))) for p in re.findall(r\"'([^']+)'\", p)}))")
+for p in $aur $(grep '^#aur ' tools/look-at.txt | cut -d' ' -f2-); do
+    v=$(curl -s -m 15 "https://aur.archlinux.org/rpc/v5/info/$p" | jq -r '.results[0].Version // empty'); echo "AUR $p: ${v:-MISSING}"
+done
 # The Surface kernel's own repo (Devium Tools > Drivers): still there, and signed by the key Devium trusts?
 echo "== surface repo"; pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1
 pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys 56C464BAAC421453 2>&1 | tail -2
