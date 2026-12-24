@@ -1,0 +1,10 @@
+#!/bin/bash
+# After every install or update: throw old package files away, so they don't fill the disk. Normally the 2 newest versions
+# stay (for undoing an update). A small drive (under 24 GB) or a nearly full one keeps none: undo downloads them again.
+command -v paccache >/dev/null || exit 0
+read -r size free < <(df --output=size,avail -BM "${1:-/var/cache/pacman/pkg}" 2>/dev/null | tail -1 | tr -d M)
+keep=2
+(( ${size:-99999} < 24000 || ${free:-99999} < 3000 )) && keep=0
+[[ -n ${1:-} ]] && { echo "$keep"; exit 0; }      # for testing: how many would stay on that drive
+paccache -rqk$keep
+exit 0

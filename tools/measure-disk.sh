@@ -24,6 +24,17 @@ kill $watch; echo "$ed: fullest moment $(cat /tmp/most) MB"
 say "$ed: installed, with the downloads"
 echo "$ed: all downloads together (an old USB stick gets them all again): $(du -scm /var/cache/pacman/pkg /t/var/cache/pacman/pkg | tail -1 | cut -f1) MB"
 rm -rf /t/var/cache/pacman/pkg/*; say "$ed: installed, downloads removed"
+sync; tune2fs -m 1 "$(findmnt -no SOURCE /t)" >/dev/null; say "$ed: the way Devium leaves it"
+cp /t/usr/bin/paccache /usr/bin/ 2>/dev/null; echo "old update files kept on this drive: $(bash profile/airootfs/usr/lib/devium/clean-cache /t), on the big one: $(bash profile/airootfs/usr/lib/devium/clean-cache /repo)"
+echo "$ed: an update of everything at once"; r=0; pacstrap /t $(cat /tmp/all) >/tmp/log 2>&1 || r=1; pacman -r /t --cachedir /t/var/cache/pacman/pkg -Sw --noconfirm $(pacman -r /t -Qqn) >/tmp/log 2>&1 || { r=1; tail -3 /tmp/log; }; say "$ed: every package downloaded again"; [[ $r == 0 ]] || ok=0
+rm -rf /t/var/cache/pacman/pkg/*
+if [[ $ed == xfce ]]; then      # undoing an update with nothing kept: the old version comes from Arch's archive
+    sed -n '/^    undo-update)/,/^        ;;/p' profile/airootfs/usr/lib/devium/devium-helper | sed '1d;$d' > /tmp/undo
+    { echo 'pacman_unlock() { :; }; step() { echo "$@"; }'; cat /tmp/undo; } > /tmp/undo.sh
+    pacman -S --noconfirm --needed tree nano >/dev/null 2>&1; rm -f /var/cache/pacman/pkg/{tree,nano}-*
+    mkdir -p /var/lib/devium; echo "nano 8.4-1" > /var/lib/devium/last-update.txt
+    bash /tmp/undo.sh 2>&1 | tail -6; pacman -Q nano; [[ $(pacman -Q nano) == "nano 8.4-1" ]] || ok=0
+fi
 du -xm -d3 /t 2>/dev/null | sort -rn | awk '$1>60' | head -28 | sed 's|/t/|/|'
 LC_ALL=C pacman -r /t -Qi | awk -F' : ' '/^Name/{n=$2}/^Installed Size/{split($2,a," ");v=a[1]*(a[2]=="GiB"?1024:a[2]=="KiB"?1/1024:a[2]=="B"?0:1);printf "%d %s\n",v,n}' | sort -rn | head -32 | paste -sd';'
 umount /t; [[ $ok == 1 ]]

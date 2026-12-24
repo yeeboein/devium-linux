@@ -299,10 +299,19 @@ finish_setup() {
     done
     # The installer leaves a copy of every downloaded package (1.5-2 GB): remove them.
     find /var/cache/pacman/pkg -maxdepth 1 -type f -name '*.pkg.tar.*' -delete 2>/dev/null
+    small_drive
     # never leave the installer's package manager lock behind
     pgrep -x pacman >/dev/null || rm -f /var/lib/pacman/db.lck
     ram_settings
     mkdir -p /var/lib/devium && touch /var/lib/devium/finished
+}
+
+# ext4 keeps 5% of the drive for emergencies. On a small drive 1% is plenty: 350 MB more for you on 10 GB.
+small_drive() {
+    local dev type size
+    read -r dev type size < <(df --output=source,fstype,size -BM / | tail -1 | tr -d M)
+    [[ $type == ext4 && $dev == /dev/* ]] && (( size < 24000 )) && tune2fs -m 1 "$dev" >/dev/null 2>&1
+    return 0
 }
 
 # Settings chosen from how much memory the computer has (Low-RAM mode, beta8)

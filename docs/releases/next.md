@@ -7,6 +7,8 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma2 (in the next release)
+- **Fits on a 10 GB drive:** the installer takes drives sold as 10 GB now, and old update files no longer pile up on small
+  drives. You keep about 3.5 GB with KDE and 4.5 GB with Xfce.
 - **A new dock, rounded like on a Mac (KDE Plasma):** a rounded glass dock with a trash can at the end and small dots
   under open apps. Wi-Fi, sound and the clock sit at the end of it. Rather have them in a small pill at the top, or in
   ArchPill? Pick it in Devium Configure > Look and feel, or in Devium Tools > Make it yours > Dock extras.

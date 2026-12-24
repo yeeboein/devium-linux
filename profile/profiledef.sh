@@ -38,6 +38,7 @@ file_permissions=(
   ["/usr/local/bin/devium-clone"]="0:0:755"
   ["/usr/local/bin/devium-project"]="0:0:755"
   ["/usr/lib/devium/notify-inhibit"]="0:0:755"
+  ["/usr/lib/devium/clean-cache"]="0:0:755"
   ["/usr/lib/devium/patch-lockscreen"]="0:0:755"
   ["/usr/local/bin/note"]="0:0:755"
   ["/usr/local/bin/nurse"]="0:0:755"

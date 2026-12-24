@@ -34,7 +34,8 @@ Not sure? Take **KDE Plasma**. On a computer with 4 GB of RAM or less, or a very
 **What you need**
 - A 64-bit computer (Intel or AMD), made in the last 12 years or so.
 - **4 GB of RAM** is comfortable (the installer needs at least 2 GB).
-- **At least 10 GB** of free disk space, 30 GB or more is better.
+- **At least 10 GB** of disk space, SSD or hard drive. Devium takes 4 to 5 GB of it, so there is room for a few apps, not for
+  games or Android. 30 GB or more is better.
 - **Internet** during the install (Wi-Fi or a cable).
 - A **USB stick of 8 GB or more** (it gets erased).
 - Secure Boot turned **off** (see [Secure Boot](SECURE-BOOT.md)). Devium doesn't start with it on.

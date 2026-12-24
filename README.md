@@ -35,7 +35,7 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
 ## What you get
 
 - **A real installer.** Click Install Devium, pick your disk, done. Works next to Windows too.
-  Needs about 10 GB.
+  Fits on a 10 GB SSD or hard drive (3 to 4 GB stays free for you); 20 GB or more is nicer.
 - **Devium Configure.** Runs after install. Browser, file manager, terminal, code editor, languages
   (Python, C/C++, Rust, Go, Java, Node...), Python libraries, dev tools, games, apps. Run it again any
   time to add or remove stuff.

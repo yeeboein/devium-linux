@@ -651,7 +651,14 @@ PY
         files=()
         while read -r name old; do
             f=$(ls /var/cache/pacman/pkg/"$name"-"$old"-*.pkg.tar.zst 2>/dev/null | grep -v '\.sig$' | head -1)
-            [[ -n $f ]] && files+=("$f") || echo "Old version of $name is not in the cache any more."
+            # not kept (small drive): Arch's own archive has every old version. pacman checks its signature.
+            if [[ -z $f && $name =~ ^[a-z0-9@._+-]+$ && $old =~ ^[A-Za-z0-9:._+~-]+$ ]]; then
+                for arch in x86_64 any; do
+                    url="https://archive.archlinux.org/packages/${name:0:1}/$name/$name-${old/:/%3A}-$arch.pkg.tar.zst"
+                    curl -sfIL -m 15 "$url" >/dev/null && { f=$url; break; }
+                done
+            fi
+            [[ -n $f ]] && files+=("$f") || echo "The old version of $name can't be found any more."
         done < "$log"
         (( ${#files[@]} )) || { echo "Nothing could be put back."; exit 1; }
         step "Putting back ${#files[@]} packages"
