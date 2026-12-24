@@ -90,12 +90,12 @@ More in [docs/screenshots/real](docs/screenshots/real).
 
 ## Download
 
-**Latest: gamma2** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma2))
+**Latest: gamma3.5** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma3.5))
 
-- **[Devium KDE Plasma (gamma2)](https://github.com/yeeboein/devium-linux/releases/download/gamma2/devium-kdeplasma-gamma2-x86_64.iso)**: the main one, for most computers (1.9 GB)
-- **[Devium Xfce (gamma2)](https://github.com/yeeboein/devium-linux/releases/download/gamma2/devium-xfce-gamma2-x86_64.iso)**: lighter, for old laptops (1.6 GB)
-- **[Devium Hyprland (gamma2)](https://github.com/yeeboein/devium-linux/releases/download/gamma2/devium-hyprland-gamma2-x86_64.iso)**: new, a tiling desktop for keyboard lovers (1.7 GB)
-- **[Devium for Mac, Beta (gamma2)](https://github.com/yeeboein/devium-linux/releases/download/gamma2/devium-mac-gamma2-x86_64.iso)**: for Intel MacBooks (Air and Pro), still in beta; Apple chip Macs: see [docs/MACBOOK.md](docs/MACBOOK.md) (1.9 GB)
+- **[Devium KDE Plasma (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-kdeplasma-gamma3.5-x86_64.iso)**: the main one, for most computers (1.9 GB)
+- **[Devium Xfce (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-xfce-gamma3.5-x86_64.iso)**: lighter, for old laptops (1.6 GB)
+- **[Devium Hyprland (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-hyprland-gamma3.5-x86_64.iso)**: new, a tiling desktop for keyboard lovers (1.8 GB)
+- **[Devium for Mac, Beta (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-mac-gamma3.5-x86_64.iso)**: for Intel MacBooks (Air and Pro), still in beta; Apple chip Macs: see [docs/MACBOOK.md](docs/MACBOOK.md) (2.0 GB)
 
 First time? The [guide](docs/GUIDE.md) walks you through putting it on a USB stick or in a VM.
 
