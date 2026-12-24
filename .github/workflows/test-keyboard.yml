@@ -1,0 +1,20 @@
+name: Test keyboard and Surface
+
+# The on-screen keyboard and the Microsoft Surface parts, on a clean Arch. By hand, and when the parts they use change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/test-keyboard.yml, tools/test/keyboard-surface.sh, profile/airootfs/usr/lib/devium/devium-helper, profile/airootfs/usr/lib/devium/devium-setup]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Keyboard and Surface
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm -v "$PWD:/repo" archlinux:latest bash /repo/tools/test/keyboard-surface.sh

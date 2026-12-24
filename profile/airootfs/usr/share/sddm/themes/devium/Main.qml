@@ -27,6 +27,8 @@ Rectangle {
     function middleX(w) { return place === "left" ? width * 0.27 - w / 2 : place === "right" ? width * 0.73 - w / 2 : (width - w) / 2 }
     readonly property color soft: "#c4ccd6"
     readonly property color dim: "#8a96a4"
+    readonly property real keyboardTop: Qt.inputMethod.visible && Qt.inputMethod.keyboardRectangle.height > 0
+        ? height - Qt.inputMethod.keyboardRectangle.height / Screen.devicePixelRatio : height
     property int sessionIndex: (sessionModel && sessionModel.lastIndex >= 0) ? sessionModel.lastIndex : 0
     readonly property string avatarUrl: avatar === "" ? "" : (avatar.indexOf("/") === 0 ? "file://" + avatar : avatar)
 
@@ -132,7 +134,7 @@ Rectangle {
     Column {
         id: clock
         readonly property bool stacked: root.clockStyle === "stacked"
-        visible: root.clockStyle !== "none"
+        visible: root.clockStyle !== "none" && root.keyboardTop >= root.height
         x: root.middleX(width)
         // the stacked clock is twice as tall, so it gets smaller to leave room for the card
         y: root.awake ? parent.height * (stacked ? 0.03 : 0.12) : parent.height * (stacked ? 0.20 : 0.30)
@@ -202,7 +204,9 @@ Rectangle {
         width: 420
         height: card.height
         x: root.middleX(width)
-        y: root.awake ? parent.height * 0.40 : parent.height * 0.46
+        // the on-screen keyboard (Devium Tools > On-screen keyboard) must not cover the password box
+        y: root.keyboardTop < root.height ? Math.max(8, Math.min(parent.height * 0.40, root.keyboardTop - height - 14))
+                                          : root.awake ? parent.height * 0.40 : parent.height * 0.46
         opacity: root.awake ? 1 : 0
         visible: opacity > 0.01
         Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }

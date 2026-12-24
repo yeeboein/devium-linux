@@ -998,6 +998,10 @@ class Wizard(QWidget):
         lines.append("export DEVIUM_LOOK_BUSY=1")
         lines.append("python3 /usr/lib/devium/devium_base.py again")
         chosen = {it["id"]: it for it in p["items"]}
+        if "keyboard" in chosen and "keyboard" not in self.was_installed:
+            lines.append("devium-keyboard on")
+        elif "keyboard" in self.was_installed and "keyboard" not in chosen:
+            lines.append("devium-keyboard off")
         # default browser / file manager / terminal
         for it in p["items"]:
             if it["id"] in [x["id"] for x in cat.PAGES[0]["items"]] and it.get("desktop"):

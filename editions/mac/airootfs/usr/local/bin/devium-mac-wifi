@@ -13,10 +13,13 @@ for id in $ids; do
     esac
 done
 if (( wl_chip )); then
+    for f in /etc/modprobe.d/broadcom-wl*.conf; do [[ $(readlink "$f") == /dev/null ]] && rm -f "$f"; done
     modprobe -r b43 bcma brcmfmac brcmsmac ssb 2>/dev/null
     modprobe wl 2>/dev/null
 else
+    # a file with the same name in /etc wins over the package's one, also after the package is updated
     rm -f /etc/modprobe.d/broadcom-wl.conf
+    for f in /usr/lib/modprobe.d/broadcom-wl*.conf; do [[ -e $f ]] && ln -sf /dev/null "/etc/modprobe.d/${f##*/}"; done
     modprobe brcmfmac 2>/dev/null
 fi
 exit 0

@@ -37,6 +37,7 @@ import tools_startup as startup
 import tools_settings as settings_page
 import tools_myface as myface
 import tools_controllers as controllers_page
+import tools_keyboard as keyboard_page          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -1519,6 +1520,7 @@ PAGES = [
     ("phone", T("Phone link"), "smartphone", extra.make_phone_page),
     ("storage", T("System storage"), "drive-harddisk", storage.make_storage_page),
     ("controllers", T("Controllers"), "input-gamepad", controllers_page.make_page),
+    ("keyboard", T("On-screen keyboard"), "input-keyboard-virtual", keyboard_page.make_page),
     ("myface", "myFace", "camera-photo", myface.make_page),
     ("settings", T("Everyday settings"), "preferences-system", settings_page.make_page),
     ("startup", T("Start-up"), "system-run", startup.make_startup_page),

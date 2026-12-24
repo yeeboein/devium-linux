@@ -283,8 +283,28 @@ package_setup() {
     systemctl set-default graphical.target >/dev/null 2>&1
 }
 
+# Microsoft Surface laptops: load the built-in keyboard's drivers right at the start, so you can type a disk password
+surface_keys() {
+    [[ $(cat /sys/class/dmi/id/product_name 2>/dev/null) == *Surface* && -d /etc/mkinitcpio.conf.d ]] || return 0
+    local m k all have=""
+    for m in 8250_dw intel_lpss intel_lpss_pci pinctrl_tigerlake pinctrl_amd surface_aggregator surface_aggregator_registry \
+             surface_aggregator_hub surface_hid_core surface_hid surface_kbd; do
+        all=yes      # only the ones every installed kernel has as a file (not built in)
+        for k in /usr/lib/modules/*/vmlinuz; do
+            [[ -e $k ]] || { all=; break; }
+            k=${k%/vmlinuz}; modinfo -k "${k##*/}" -F filename "$m" 2>/dev/null | grep -q '^/' || all=
+        done
+        [[ -n $all ]] && have+=" $m"
+    done
+    printf '# Devium: the keyboard of Microsoft Surface laptops works from the start\nMODULES+=(%s)\n' "${have# }" > /etc/mkinitcpio.conf.d/devium-surface.conf
+    mkinitcpio -P >/dev/null 2>&1
+    return 0
+}
+
 finish_setup() {
     strip_live_repo
+    mkdir -p /etc/mkinitcpio.conf.d
+    surface_keys
     set_hostname
     brand_bootloader
     for home in /home/*; do
@@ -365,6 +385,9 @@ case "${1:-}" in
     --package)
         package_setup
         say "done"
+        ;;
+    --surface-keys)
+        surface_keys
         ;;
     --finish)
         finish_setup

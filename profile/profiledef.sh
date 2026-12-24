@@ -44,6 +44,7 @@ file_permissions=(
   ["/usr/local/bin/nurse"]="0:0:755"
   ["/usr/local/bin/devium"]="0:0:755"
   ["/usr/local/bin/devium-dock"]="0:0:755"
+  ["/usr/local/bin/devium-keyboard"]="0:0:755"
   ["/usr/local/bin/devium-look"]="0:0:755"
   ["/usr/local/bin/devium-open-app"]="0:0:755"
   ["/usr/lib/devium/fun/album-cover"]="0:0:755"

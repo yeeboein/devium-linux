@@ -1,6 +1,7 @@
 # Devium for Mac: the KDE Plasma edition plus what Intel MacBooks (Air and Pro) need to work straight away.
 # (Packages that don't exist are skipped by build.sh, so the build never fails on one.)
-broadcom-wl
+broadcom-wl-dkms
+linux-headers
 b43-fwcutter
 intel-media-driver
 libva-intel-driver
@@ -8,4 +9,3 @@ vulkan-intel
 sof-firmware
 alsa-ucm-conf
 thermald
-mbpfan

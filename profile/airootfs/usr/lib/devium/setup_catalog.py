@@ -153,8 +153,8 @@ PAGES = [
              "pacman": ["python-click", "python-typer", "python-tqdm", "python-colorama"]},
             {"id": "py-db", "name": "Databases", "desc": "SQLAlchemy, psycopg (PostgreSQL), redis", "mb": 30,
              "pacman": ["python-sqlalchemy", "python-psycopg", "python-redis"]},
-            {"id": "py-web-scrape", "name": "Automation and scraping", "desc": "httpx, lxml, Selenium, schedule",
-             "mb": 40, "pacman": ["python-httpx", "python-lxml", "python-selenium", "python-schedule"]},
+            {"id": "py-web-scrape", "name": "Automation and scraping", "desc": "httpx, lxml, BeautifulSoup",
+             "mb": 40, "pacman": ["python-httpx", "python-lxml", "python-beautifulsoup4"]},
             {"id": "py-docs", "name": "Files and documents", "desc": "openpyxl (Excel), python-docx, PyPDF, Markdown",
              "mb": 20, "pacman": ["python-openpyxl", "python-docx", "python-pypdf", "python-markdown"]},
         ],
@@ -212,7 +212,7 @@ PAGES = [
             {"id": "cmatrix", "name": "cmatrix", "desc": "The Matrix's falling green code in your terminal", "mb": 1,
              "pacman": ["cmatrix"], "default": True},
             {"id": "cbonsai", "name": "cbonsai", "desc": "Grow a little bonsai tree (cbonsai -l)", "mb": 1,
-             "pacman": ["cbonsai"]},
+             "aur": ["cbonsai"], "cli": "cbonsai"},
             {"id": "asciiquarium", "name": "asciiquarium", "desc": "An aquarium full of ASCII fish", "mb": 1,
              "pacman": ["asciiquarium"]},
             {"id": "sl", "name": "sl", "desc": "A steam train drives past when you mistype ls", "mb": 1,
@@ -266,7 +266,7 @@ PAGES = [
              "desc": "Gets Xbox, PlayStation, Switch, 8BitDo and Steam controllers ready: installs their rules and drivers, "
                      "turns Bluetooth on and lets pads reconnect by themselves, stops them going to sleep, and adds a "
                      "test screen (Devium Tools > Controllers) and a button-to-keyboard mapper (AntiMicroX).",
-             "mb": 25, "pacman": ["game-devices-udev", "antimicrox", "linuxconsole", "evtest", "bluez", "bluez-utils"],
+             "mb": 25, "pacman": ["antimicrox", "linuxconsole", "evtest", "bluez", "bluez-utils"],
              "helper": "controllers", "detect": "/etc/devium/controllers-ready", "remove_helper": "controllers-off"},
         ],
     },
@@ -311,6 +311,9 @@ PAGES = [
         "id": "tools", "title": "Linux tools", "single": False,
         "intro": "Handy tools for looking after your computer, files and hardware. All optional, all small unless it says.",
         "items": [
+            {"id": "keyboard", "name": "On-screen keyboard", "desc": "Type by touch or with the mouse. For touchscreens, tablets and "
+             "broken keys. Gets a button on the taskbar, and works on the login screen.", "mb": 35, "helper": "keyboard-on",
+             "detect": "/etc/devium/keyboard-ready", "remove_helper": "keyboard-off"},
             # disks and files
             {"id": "gparted", "name": "GParted", "desc": "Resize, create and format disk partitions", "mb": 10,
              "pacman": ["gparted"]},
@@ -393,13 +396,13 @@ PAGES = [
              "pacman": ["noto-fonts-emoji"], "emoji_font": "Noto Color Emoji", "default": True},
             {"id": "emoji-joypixels", "name": "iPhone-style (JoyPixels)",
              "desc": "Glossy, rounded emoji that look the most like Apple's", "mb": 10,
-             "pacman": ["ttf-joypixels"], "emoji_font": "JoyPixels"},
+             "aur": ["ttf-joypixels"], "emoji_font": "JoyPixels"},
             {"id": "emoji-twemoji", "name": "Flat (Twemoji)",
              "desc": "Clean flat emoji, like Discord and X (Twitter)", "mb": 10,
-             "pacman": ["ttf-twemoji"], "emoji_font": "Twemoji"},
+             "aur": ["ttf-twemoji"], "emoji_font": "Twemoji"},
             {"id": "emoji-openmoji", "name": "Hand-drawn (OpenMoji)",
              "desc": "Open-source emoji with an outlined, sketchy style", "mb": 15,
-             "pacman": ["ttf-openmoji"], "emoji_font": "OpenMoji Color"},
+             "aur": ["ttf-openmoji"], "emoji_font": "OpenMoji Color"},
         ],
     },
 ]

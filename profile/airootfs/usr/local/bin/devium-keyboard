@@ -1,0 +1,137 @@
+#!/bin/bash
+# The on-screen keyboard: KDE's own (KDE Plasma), Onboard (Xfce) or Squeekboard (Hyprland). Off until you turn it on in
+# Devium Configure or Devium Tools > On-screen keyboard. Nothing you type is saved or sent anywhere.
+#   devium-keyboard            show or hide it (what the taskbar button does)
+#   devium-keyboard on|off     set it up for you, or take it away (Devium Tools installs the packages first)
+#   devium-keyboard mouse on|off   KDE: also open when you click in a text field with the mouse, not only on touch
+#   devium-keyboard status
+set -u
+CFG=${XDG_CONFIG_HOME:-$HOME/.config}
+STATE=$CFG/devium/keyboard
+HERE=devium-keyboard.desktop
+KENV=$CFG/plasma-workspace/env/devium-keyboard.sh
+HC=$CFG/hypr/hyprland.conf
+WB=$CFG/waybar/config.jsonc
+if command -v plasmashell >/dev/null; then de=kde; elif command -v xfwm4 >/dev/null; then de=xfce; else de=hypr; fi
+[[ -n ${DEVIUM_DE:-} ]] && de=$DEVIUM_DE      # for testing
+q() { command -v qdbus6 >/dev/null && qdbus6 "$@" 2>/dev/null; }
+vk() { q org.kde.KWin /VirtualKeyboard "$@"; }
+kset() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "${@:4}"; }
+onboard_call() { gdbus call --session --dest org.onboard.Onboard --object-path /org/onboard/Onboard/Keyboard --method "org.onboard.Onboard.Keyboard.$1" >/dev/null 2>&1; }
+squeek() { gdbus call --session --dest sm.puri.OSK0 --object-path /sm/puri/OSK0 --method "$@" 2>/dev/null; }
+gset() { command -v gsettings >/dev/null && gsettings set "$@" 2>/dev/null; }
+touch_screen() { grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* 2>/dev/null; }
+
+# the button on KDE's taskbar: one more pinned app
+pin() {
+    q org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var me = 'applications:$HERE';
+        panels().forEach(function(p) { p.widgets('org.kde.plasma.icontasks').forEach(function(w) {
+            w.currentConfigGroup = ['General'];
+            var l = String(w.readConfig('launchers', '')).split(',').filter(function(x) { return x && x != me; });
+            if ($1) l.push(me);
+            w.writeConfig('launchers', l); w.reloadConfig(); }); });" >/dev/null
+}
+
+mouse() {
+    if [[ $1 == on ]]; then
+        mkdir -p "${KENV%/*}"
+        printf '# Devium: the on-screen keyboard also opens for mouse clicks (Devium Tools > On-screen keyboard)\nexport KWIN_IM_SHOW_ALWAYS=1\n' > "$KENV"
+    else rm -f "$KENV"; fi
+}
+
+on() {
+    mkdir -p "$STATE" "$HOME/.local/share/applications"
+    cat > "$HOME/.local/share/applications/$HERE" <<'D'
+[Desktop Entry]
+Type=Application
+Name=On-screen keyboard
+Comment=Show or hide the on-screen keyboard
+Exec=devium-keyboard
+Icon=input-keyboard-virtual
+Categories=Utility;Accessibility;
+Keywords=osk;touch;typing;
+StartupNotify=false
+D
+    case $de in
+        kde)
+            [[ -e $STATE/before ]] || kreadconfig6 --file kwinrc --group Wayland --key InputMethod > "$STATE/before"
+            kset kwinrc Wayland InputMethod /usr/share/applications/org.kde.plasma.keyboard.desktop
+            kset kwinrc Wayland VirtualKeyboardEnabled --type bool true
+            touch_screen || mouse on          # no touchscreen: it would never open by itself
+            q org.kde.KWin /KWin reconfigure >/dev/null
+            pin true ;;
+        xfce)
+            gset org.gnome.desktop.interface toolkit-accessibility true      # so it sees when you're in a text field
+            gset org.onboard.auto-show enabled true
+            gset org.onboard start-minimized true
+            gset org.onboard layout Compact
+            gset org.onboard theme Nightshade
+            gset org.onboard.window docking-enabled true
+            mkdir -p "$CFG/autostart"
+            printf '[Desktop Entry]\nType=Application\nName=On-screen keyboard\nExec=onboard\nIcon=onboard\nX-GNOME-Autostart-enabled=true\n' > "$CFG/autostart/devium-keyboard.desktop"
+            [[ -n ${DISPLAY:-} ]] && ! pgrep -fx '[^ ]*python[^ ]* [^ ]*onboard' >/dev/null && (setsid onboard >/dev/null 2>&1 &) ;;
+        hypr)
+            gset org.gnome.desktop.a11y.applications screen-keyboard-enabled true
+            if [[ -f $HC ]] && ! grep -q '^exec-once = squeekboard' "$HC"; then
+                printf '# The on-screen keyboard (devium-keyboard)\nexec-once = squeekboard\n' >> "$HC"
+            fi
+            if [[ -f $WB ]] && ! grep -q 'custom/keyboard' "$WB"; then
+                sed -i 's|"modules-right": \[|&"custom/keyboard", |; 0,/^    "custom\/tools": {/s||    "custom/keyboard": { "format": "󰌌", "on-click": "devium-keyboard", "tooltip-format": "On-screen keyboard" },\n&|' "$WB"
+                pkill -USR2 -x waybar
+            fi
+            [[ -n ${WAYLAND_DISPLAY:-} ]] && ! pgrep -x squeekboard >/dev/null && (setsid squeekboard >/dev/null 2>&1 &) ;;
+    esac
+    touch "$STATE/on"
+}
+
+off() {
+    rm -f "$HOME/.local/share/applications/$HERE"
+    case $de in
+        kde)
+            local before; before=$(cat "$STATE/before" 2>/dev/null)
+            if [[ -n $before ]]; then kset kwinrc Wayland InputMethod "$before"
+            else kset kwinrc Wayland InputMethod --delete ''; kset kwinrc Wayland VirtualKeyboardEnabled --delete ''; fi
+            mouse off
+            q org.kde.KWin /KWin reconfigure >/dev/null
+            pin false ;;
+        xfce)
+            rm -f "$CFG/autostart/devium-keyboard.desktop"
+            gset org.onboard.auto-show enabled false
+            pkill -fx '[^ ]*python[^ ]* [^ ]*onboard' ;;
+        hypr)
+            gset org.gnome.desktop.a11y.applications screen-keyboard-enabled false
+            [[ -f $HC ]] && sed -i '/^# The on-screen keyboard (devium-keyboard)$/d;/^exec-once = squeekboard$/d' "$HC"
+            [[ -f $WB ]] && sed -i 's|"custom/keyboard", ||;/^    "custom\/keyboard": {/d' "$WB" && pkill -USR2 -x waybar
+            pkill -x squeekboard ;;
+    esac
+    rm -rf "$STATE"
+}
+
+toggle() {
+    [[ -e $STATE/on ]] || { command -v notify-send >/dev/null && notify-send -a Devium -i input-keyboard-virtual "On-screen keyboard" \
+        "It isn't set up yet: Devium Tools > On-screen keyboard."; exit 1; }
+    case $de in
+        kde)
+            if [[ $(vk org.kde.kwin.VirtualKeyboard.enabled) == true ]]; then now=false; else now=true; fi
+            for _ in 1 2 3; do
+                vk org.freedesktop.DBus.Properties.Set org.kde.kwin.VirtualKeyboard enabled $now
+                [[ $(vk org.kde.kwin.VirtualKeyboard.enabled) == "$now" ]] && break; sleep .2
+            done
+            [[ $now == true ]] && vk org.kde.kwin.VirtualKeyboard.forceActivate ;;      # KDE itself says "on" or "off"
+        xfce) onboard_call ToggleVisible || (setsid onboard >/dev/null 2>&1 &) ;;
+        hypr)
+            pgrep -x squeekboard >/dev/null || { (setsid squeekboard >/dev/null 2>&1 &); sleep 1.5; }
+            if squeek org.freedesktop.DBus.Properties.Get sm.puri.OSK0 Visible | grep -q true; then v=false; else v=true; fi
+            squeek sm.puri.OSK0.SetVisible $v >/dev/null ;;
+    esac
+    return 0
+}
+
+case ${1:-toggle} in
+    toggle) toggle ;;
+    on) on ;;
+    off) off ;;
+    mouse) [[ ${2:-} == on || ${2:-} == off ]] || { echo "devium-keyboard mouse on|off"; exit 1; }; mouse "$2" ;;
+    status) [[ -e $STATE/on ]] && echo on || echo off; [[ $de == kde ]] && { [[ -e $KENV ]] && echo "mouse on" || echo "mouse off"; } ; exit 0 ;;
+    *) sed -n '4,8s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac

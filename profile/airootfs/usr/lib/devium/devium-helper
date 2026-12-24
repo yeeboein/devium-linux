@@ -45,6 +45,16 @@ export LC_ALL=C.UTF-8 TERM=dumb
 
 step() { printf '\n### %s\n' "$*"; }
 
+# known PACKAGE...: which of these the package servers have, in KNOWN. One that is gone must not stop all the others.
+known() {
+    local p all; KNOWN=()
+    all=$'\n'$(pacman -Slq; pacman -Sgq)$'\n'
+    for p in "$@"; do
+        if [[ $all == *$'\n'"$p"$'\n'* || $p == */* ]] || pacman -Sp "$p" >/dev/null 2>&1; then KNOWN+=("$p")
+        else echo "Skipped $p: Arch doesn't have it any more."; fi
+    done
+}
+
 # pacman allows one install at a time (/var/lib/pacman/db.lck). Wait for a real one to finish;
 # remove a leftover lock when no pacman is running (e.g. after an interrupted install).
 pacman_unlock() {
@@ -62,6 +72,35 @@ pacman_unlock() {
     echo "Another install is still running. Try again when it has finished."
     return 1
 }
+
+# Microsoft Surface: touch and pen need the kernel of the linux-surface project. It comes from the project's own package
+# server; every package must be signed with this key. Your normal kernel stays, under "Advanced options" in the boot menu.
+SURFACE_KEY=87DEFA4AB94A99A4C8C3112556C464BAAC421453
+surface_kernel() {
+    [[ $(cat /sys/class/dmi/id/product_name 2>/dev/null) == *Surface* ]] || { echo "This isn't a Microsoft Surface."; return 1; }
+    step "Adding the Surface package server"
+    pacman-key --finger "$SURFACE_KEY" >/dev/null 2>&1 || pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$SURFACE_KEY" ||
+        { echo "The key of the Surface project could not be downloaded. Nothing was changed."; return 1; }
+    pacman-key --lsign-key "$SURFACE_KEY" >/dev/null 2>&1 || { echo "The key could not be trusted. Nothing was changed."; return 1; }
+    grep -q '^\[linux-surface\]' /etc/pacman.conf ||
+        printf '\n[linux-surface]\nSigLevel = Required\nServer = https://pkg.surfacelinux.com/arch/\n' >> /etc/pacman.conf
+    step "Installing the Surface kernel (about 130 MB)"
+    local extra=(); pacman -Q dkms >/dev/null 2>&1 && extra=(linux-surface-headers)
+    if ! pacman -Sy --needed --noconfirm linux-surface iptsd "${extra[@]}"; then
+        pacman -Q linux-surface >/dev/null 2>&1 || surface_repo_off
+        echo "The Surface kernel could not be installed. Your computer still starts as before."; return 1
+    fi
+    step "Making it the one that starts"
+    if [[ -f /etc/default/grub && -f /boot/grub/grub.cfg ]]; then
+        sed -i '/^GRUB_TOP_LEVEL=/d' /etc/default/grub
+        echo 'GRUB_TOP_LEVEL="/boot/vmlinuz-linux-surface"' >> /etc/default/grub
+    fi
+    /usr/lib/devium/devium-setup --surface-keys
+    [[ -f /boot/grub/grub.cfg ]] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+    mkdir -p /etc/devium; touch /etc/devium/surface-ready
+    echo "Touch and pen are set up. Keep Secure Boot off: this kernel isn't signed for it."
+}
+surface_repo_off() { sed -i '/^\[linux-surface\]$/,/^Server = https:\/\/pkg\.surfacelinux\.com/d' /etc/pacman.conf; }
 
 snapshot() {
     if command -v timeshift >/dev/null && [[ -s /etc/timeshift/timeshift.json ]] \
@@ -273,7 +312,7 @@ case "${1:-}" in
         # Everything that makes game controllers work: rules, modules, Bluetooth settings, no sleeping pads.
         step "Making sure controller support works as well as possible"
         pacman_unlock || exit 1
-        pacman -S --needed --noconfirm game-devices-udev antimicrox linuxconsole evtest bluez bluez-utils 2>&1 | tail -n 3
+        pacman -S --needed --noconfirm antimicrox linuxconsole evtest bluez bluez-utils 2>&1 | tail -n 3
         # 1. kernel drivers for the pads and the "virtual keyboard" that mapping apps need (only the ones this kernel has)
         mods=""
         for m in uinput joydev xpad hid_playstation hid_nintendo hid_steam hid_sony hid_microsoft; do
@@ -288,6 +327,9 @@ case "${1:-}" in
 KERNEL=="uinput", SUBSYSTEM=="misc", OPTIONS+="static_node=uinput", TAG+="uaccess"
 # Never power-save these gamepad makers' USB devices (Sony, Microsoft, Nintendo, 8BitDo, Valve, Hori, PowerA, PDP, Mad Catz, Thrustmaster, GameSir)
 ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="054c|045e|057e|2dc8|28de|0f0d|20d6|0e6f|0738|044f|3537", TEST=="power/control", ATTR{power/control}="on"
+# Steam and games may talk to pads directly: gyro, lights, rumble (only pad makers, never keyboards)
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c|057e|2dc8|28de|0f0d|20d6|0e6f|3537", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*:054C:*|*:057E:*|*:2DC8:*|*:28DE:*|*:3537:*", TAG+="uaccess"
 RULES
         # 3. Bluetooth: on at boot, pads can reconnect by themselves
         if [[ -f /etc/bluetooth/input.conf ]]; then
@@ -311,7 +353,7 @@ RULES
         rm -f /etc/udev/rules.d/71-devium-controllers.rules /etc/modules-load.d/devium-controllers.conf /etc/devium/controllers-ready
         for f in input main; do [[ -f /etc/bluetooth/$f.conf.devium-orig ]] && mv /etc/bluetooth/$f.conf.devium-orig /etc/bluetooth/$f.conf; done
         udevadm control --reload-rules 2>/dev/null
-        echo "Devium's controller settings are removed (the controller rules package stays)."
+        echo "Devium's controller settings are removed."
         ;;
     myface)
         pam_files=(sudo polkit-1 kde)     # never the login screen: a camera problem must not lock you out at login
@@ -480,7 +522,9 @@ PY
         if (( ${#PKGS[@]} )); then
             pacman_unlock || exit 1
             step "Installing ${#PKGS[@]} packages"
-            pacman -Sy --needed --noconfirm "${PKGS[@]}" || fail=1
+            pacman -Sy >/dev/null || fail=1
+            known "${PKGS[@]}"
+            (( ${#KNOWN[@]} == 0 )) || pacman -S --needed --noconfirm "${KNOWN[@]}" || fail=1
         fi
         if (( ${#APPS[@]} )); then
             flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null
@@ -790,7 +834,7 @@ EOF
         pacman_unlock || exit 1
         pkgs=()
         headers=()
-        for k in linux linux-lts linux-zen linux-hardened; do pacman -Q "$k" >/dev/null 2>&1 && headers+=("$k-headers"); done
+        for k in linux linux-lts linux-zen linux-hardened linux-surface; do pacman -Q "$k" >/dev/null 2>&1 && headers+=("$k-headers"); done
         for id in "$@"; do
             case "$id" in
                 nvidia)      pkgs+=(nvidia-open-dkms nvidia-utils nvidia-settings "${headers[@]}")
@@ -807,6 +851,7 @@ EOF
                              done
                              command -v mkinitcpio >/dev/null && mkinitcpio -P >/dev/null 2>&1
                              echo "MacBook keyboard set up. It's fully applied after a restart." ;;
+                surface)     surface_kernel || exit 1 ;;
                 *) echo "unknown driver: $id"; exit 1 ;;
             esac
         done
@@ -951,6 +996,44 @@ EOF
         rm -f /etc/devium/android-plain /etc/devium/android-play
         touch "/etc/devium/android-$kind"
         echo "Android is ready."
+        ;;
+    surface-off)
+        # back to the normal kernel (it was never removed)
+        pacman -Q linux >/dev/null 2>&1 && [[ -s /boot/vmlinuz-linux ]] || { echo "The normal kernel isn't there, so the Surface one stays."; exit 1; }
+        pacman_unlock || exit 1
+        sed -i '/^GRUB_TOP_LEVEL=/d' /etc/default/grub 2>/dev/null
+        for p in linux-surface-headers iptsd linux-surface; do pacman -Q "$p" >/dev/null 2>&1 && pacman -Rns --noconfirm "$p"; done
+        surface_repo_off
+        rm -f /etc/devium/surface-ready
+        [[ -f /boot/grub/grub.cfg ]] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+        step "Done. Restart to use the normal kernel."
+        ;;
+    keyboard-on)
+        # On-screen keyboard: the one that belongs to this desktop, and the login screen. devium-keyboard does your own settings.
+        if command -v plasmashell >/dev/null; then pkgs=(plasma-keyboard qt6-virtualkeyboard)
+        elif command -v xfwm4 >/dev/null; then pkgs=(onboard)
+        else pkgs=(squeekboard qt6-virtualkeyboard); fi
+        pacman_unlock || exit 1
+        step "Installing the on-screen keyboard"
+        pacman -S --needed --noconfirm "${pkgs[@]}" || pacman -Sy --needed --noconfirm "${pkgs[@]}" || exit 1
+        if [[ -d /etc/sddm.conf.d ]]; then
+            printf '# Devium: the on-screen keyboard on the login screen\n[General]\nInputMethod=qtvirtualkeyboard\n' > /etc/sddm.conf.d/30-devium-keyboard.conf
+        fi
+        conf=/etc/lightdm/lightdm-gtk-greeter.conf
+        if [[ -f $conf ]]; then
+            sed -i '/^keyboard=/d' "$conf"; sed -i 's/^\[greeter\]$/&\nkeyboard=onboard/' "$conf"
+            grep -q '^indicators=.*~a11y' "$conf" || sed -i 's/^\(indicators=.*\);~session/\1;~a11y;~session/' "$conf"
+        fi
+        mkdir -p /etc/devium; touch /etc/devium/keyboard-ready
+        echo "The on-screen keyboard is installed."
+        ;;
+    keyboard-off)
+        rm -f /etc/sddm.conf.d/30-devium-keyboard.conf /etc/devium/keyboard-ready
+        conf=/etc/lightdm/lightdm-gtk-greeter.conf
+        [[ -f $conf ]] && sed -i '/^keyboard=onboard$/d; /^indicators=/s/;~a11y//' "$conf"
+        pacman_unlock || exit 1
+        for p in plasma-keyboard squeekboard onboard; do pacman -Q "$p" >/dev/null 2>&1 && pacman -Rns --noconfirm "$p"; done
+        echo "The on-screen keyboard is removed."
         ;;
     android-id)
         # The number Google asks for before the Play Store works on a new device. Only shown to you, sent nowhere.

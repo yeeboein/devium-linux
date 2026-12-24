@@ -6,3 +6,4 @@ qt6-virtualkeyboard
 ttf-joypixels
 noto-fonts-emoji
 #aur game-devices-udev mbpfan broadcom-wl cbonsai ttf-twemoji ttf-openmoji ttf-joypixels otf-openmoji python-selenium python-schedule
+python-beautifulsoup4

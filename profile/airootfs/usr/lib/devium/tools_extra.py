@@ -935,6 +935,11 @@ def detect_drivers():
         out.append(("fingerprint", "Fingerprint reader",
                     "Log in and use sudo with your finger. Set it up afterwards in System Settings > Users.",
                     have("fprintd"), True))
+    if surface_model():
+        out.append(("surface", "Microsoft Surface: touch and pen",
+                    "Installs the Surface kernel (from the linux-surface project) and its touch program. Your normal kernel stays "
+                    "in the boot menu under Advanced options. Secure Boot has to be off.",
+                    os.path.exists("/etc/devium/surface-ready"), True))
     if is_mac():
         out.append(("mac-keys", "MacBook keyboard: F-keys, Command and Option",
                     "Makes the top row work as F1-F12 (hold Fn for volume and brightness), and puts Command where "
@@ -951,6 +956,24 @@ def mac_info():
     model = read("/sys/class/dmi/id/product_name", "").strip()
     t2 = "05ac:8600" in run(["lsusb"]).lower() or "apple t2" in run(["lspci"]).lower()
     return model, "t2" if t2 else "intel"
+
+
+def surface_model():
+    """"Surface Laptop 4" on a Microsoft Surface, else ""."""
+    name = read("/sys/class/dmi/id/product_name", "").strip()
+    return name if "Surface" in name and "Microsoft" in read("/sys/class/dmi/id/sys_vendor", "") else ""
+
+
+def surface_note():
+    model = surface_model()
+    if not model:
+        return ""
+    ready = os.path.exists("/etc/devium/surface-ready")
+    return (f"{model} found. " + ("The Surface kernel is installed; restart once to use it. To go back to the normal one, run in a "
+            "terminal: pkexec /usr/lib/devium/devium-helper surface-off\n" if ready else
+            "The keyboard, touchpad and Wi-Fi use drivers Devium already has. Touch and pen need the Surface kernel above.\n") +
+            "The cameras don't work on every Surface, and sleep can use more battery than in Windows. No keyboard at hand? Turn on "
+            "Devium Tools > On-screen keyboard.")
 
 
 def is_mac():
@@ -1052,8 +1075,9 @@ def make_drivers_page(win):
             page.box.addWidget(card(label("✓ " + T("Everything has its driver. Nothing to install."), "h2")))
         page.install_btn.setEnabled(bool(todo))
         page.doctor.setText(driver_doctor())
-        page.mac.setText(mac_note())
-        page.mac.setVisible(bool(mac_note()))
+        note = mac_note() or surface_note()
+        page.mac.setText(note)
+        page.mac.setVisible(bool(note))
         page.hw.clear()
         for line in run(["lspci"]).splitlines():
             if re.search(r"VGA|3D|Network|Ethernet|Audio|Wireless", line, re.I):

@@ -8,6 +8,7 @@ bad=0
 while read -r where p; do
     pacman -Sp "$p" >/dev/null 2>&1 || pacman -Sg "$p" >/dev/null 2>&1 || { echo "MISSING $p ($where)"; bad=$((bad+1)); }
 done < <(
+    printf 'Keyboard %s\n' plasma-keyboard onboard squeekboard qt6-virtualkeyboard      # Devium Tools > On-screen keyboard
     for f in profile/packages.x86_64 editions/*/packages.x86_64; do sed 's/#.*//;s/[[:space:]]//g;/^$/d' "$f" | sed "s|^|$f |"; done
     PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=profile/airootfs/usr/lib/devium python - <<'P'
 import setup_catalog
@@ -27,7 +28,7 @@ echo "$bad missing"
 [[ -f tools/look-at.txt ]] && while read -r p; do      # packages to know more about
     [[ -z $p || $p == \#* ]] && continue
     echo "== $p"; LC_ALL=C pacman -Si "$p" 2>/dev/null | grep -E '^(Version|Description|Depends On|Optional Deps|Installed Size)' | cut -c1-300
-    pacman -Fl "$p" 2>/dev/null | grep -E 'bin/.|applications/.|dbus-1/.|surface|plasmoids/[^/]*/$|\.qmldir' | cut -d' ' -f2 | head -40
+    pacman -Fl "$p" 2>/dev/null | grep -E 'bin/.|applications/.|dbus-1/.|surface|modprobe|modules-load|plasmoids/[^/]*/$|\.qmldir' | cut -d' ' -f2 | head -40
 done < tools/look-at.txt
 # The ones Devium builds from the Arch user repository
 pacman -S --noconfirm --needed jq >/dev/null 2>&1
