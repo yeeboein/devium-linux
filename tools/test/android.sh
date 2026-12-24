@@ -28,16 +28,17 @@ bash $H "android-$kind" 2>&1 | grep -v 'Downloading.*\[\|^\[Down\|%' | tail -25
 command -v waydroid >/dev/null || { say "WRONG no Android, the rest makes no sense"; exit; }
 du -sm /var/lib/waydroid/images/* 2>/dev/null; ufw status | tail -8
 
+printf "lxc.log.file = /tmp/lxc.log\nlxc.log.level = DEBUG\n" >> /var/lib/waydroid/lxc/waydroid/config
 as weston --backend=headless --width=1280 --height=720 --socket=wayland-1 --idle-time=0 >/tmp/weston 2>&1 &
 sleep 3; mem
 s=$SECONDS
 open "r = subprocess.run(o.android_command('waydroid app install \"\$1\"', '/out/fdroid.apk')); print('install command:', r.returncode)"
 say "Android started and the app went in after $((SECONDS-s)) s"; waydroid status | head -8; mem
 if ! waydroid status | grep -q RUNNING; then
-    echo "### why it did not start"; grep -v "^$" /var/lib/waydroid/waydroid.log | tail -45 | cut -c1-260
-    journalctl -b --no-pager -u waydroid-container | tail -20 | cut -c1-240; journalctl -b -k --no-pager -p warning | tail -15 | cut -c1-200
-    ls -la /dev/binderfs /dev/*binder* /dev/dri 2>&1 | head -20; lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH; lxc-start --version
-    timeout 20 lxc-start -P /var/lib/waydroid/lxc -F -n waydroid -l DEBUG -o /tmp/lxc.log -- /init 2>&1 | tail -10; grep -E "ERROR|WARN" /tmp/lxc.log | tail -20 | cut -c1-240
+    echo "### why it did not start"; grep -E "ERROR|WARN" /tmp/lxc.log | head -40 | cut -c1-260; echo "--- last lines"; tail -25 /tmp/lxc.log | cut -c1-230
+    echo "--- waydroid"; ls -la /var/lib/waydroid /var/lib/waydroid/lxc/waydroid; find / -xdev -name "waydroid.log*" 2>/dev/null | while read -r f; do echo "$f"; tail -40 "$f" | cut -c1-240; done
+    echo "--- settings"; grep -v "^#" /var/lib/waydroid/lxc/waydroid/config | head -30; cat /var/lib/waydroid/lxc/waydroid/config_session; ls -la /run/user/$U /run/user/$U/pulse 2>&1; cat /tmp/weston | tail -8; ip -br a
+    journalctl -b --no-pager -p notice | grep -v "ufw\|audit" | tail -25 | cut -c1-220
 fi
 sleep 25
 as waydroid app list > /tmp/apps; grep -A1 "^Name" /tmp/apps | paste - - - | cut -c1-110

@@ -3,6 +3,8 @@ name: Test apps from other systems
 # Runs real Windows and Android apps the way devium-open-app does, on real Arch Linux. Started by hand; it doesn't build an ISO.
 on:
   workflow_dispatch:
+    inputs:
+      only: {description: 'android = skip Windows', default: ''}
   push:
     branches: [main]
     paths: [.github/workflows/test-apps.yml, tools/test/**]
@@ -17,6 +19,7 @@ concurrency:
 jobs:
   python-exe:
     name: Make a Python .exe on Windows
+    if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]')
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
