@@ -13,7 +13,7 @@ ShellRoot {
     property bool ignoreNext: false   // our own save shouldn't reload everything
     readonly property var types: ({ clock: clockC, weather: weatherC, sea: seaC, system: systemC,
                                     focus: focusC, projects: projectsC, servers: serversC, links: linksC,
-                                    photo: photoC, nowplaying: nowplayingC })
+                                    photo: photoC, nowplaying: nowplayingC, calendar: calendarC, battery: batteryC })
 
     FileView {
         id: file
@@ -55,6 +55,8 @@ ShellRoot {
     Component { id: linksC; LinksWidget {} }
     Component { id: photoC; PhotoWidget {} }
     Component { id: nowplayingC; NowPlayingWidget {} }
+    Component { id: calendarC; CalendarWidget {} }
+    Component { id: batteryC; BatteryWidget {} }
 
     Variants {
         model: (root.cfg.widgets || []).map(function (w, i) { return i })

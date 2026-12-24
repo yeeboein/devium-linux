@@ -992,6 +992,9 @@ class Wizard(QWidget):
         """Everything that runs as the user (no password needed)."""
         q = lambda s: "'" + s.replace("'", "'\\''") + "'"
         lines = ["set +e"]
+        if self.reconfig:      # so all of it can be undone in one step
+            lines.append("devium-look remember 'Devium Configure'")
+        lines.append("export DEVIUM_LOOK_BUSY=1")
         chosen = {it["id"]: it for it in p["items"]}
         # default browser / file manager / terminal
         for it in p["items"]:
@@ -1236,6 +1239,7 @@ class Wizard(QWidget):
                 lines.append("qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1; true")
                 if dock_cmd:      # that also put the old dock back: the picked one again
                     lines.append("sleep 4; " + dock_cmd)
+        lines.append("devium-look reapply")      # your own buttons, pointer, fonts... from Make it yours win over the theme
         lines.append(f"mkdir -p {q(CONFIG)} && touch {q(DONE_MARKER)}")
         lines.append("sh /usr/lib/devium/hide-configure")   # Configure now lives in Devium Tools
         return "\n".join(lines)

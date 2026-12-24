@@ -517,15 +517,22 @@ def hypr_lines(tag, lines, on):
 
 # ---- the more involved ones ---------------------------------------------------------------
 def konsole_profile():
+    """Your own Konsole profile. When a profile exists in the system too, Konsole reads that one and ignores a copy with
+    the same file name in your folder, so your copy needs a name of its own."""
     name = run([shutil.which("kreadconfig6") or "kreadconfig6", "--file", "konsolerc", "--group", "Desktop Entry",
                 "--key", "DefaultProfile"])
     name = (name.stdout.strip() if name else "") or "Devium.profile"
-    user = os.path.join(HOME, ".local/share/konsole", name)
-    if not os.path.exists(user):
-        for d in ("/usr/share/konsole",):
-            if os.path.exists(os.path.join(d, name)):
-                os.makedirs(os.path.dirname(user), exist_ok=True)
-                shutil.copy(os.path.join(d, name), user)
+    folder = os.path.join(HOME, ".local/share/konsole")
+    user, system = os.path.join(folder, name), os.path.join("/usr/share/konsole", name)
+    if os.path.exists(system):
+        mine = os.path.join(folder, name[:-8] + "-yours.profile")
+        if not os.path.exists(mine):
+            os.makedirs(folder, exist_ok=True)
+            shutil.copy(user if os.path.exists(user) else system, mine)
+            os.chmod(mine, 0o644)
+            kset(mine, "General", "Name", name[:-8] + " (yours)")
+        kset("konsolerc", "Desktop Entry", "DefaultProfile", os.path.basename(mine))
+        return mine
     return user if os.path.exists(user) else None
 
 
@@ -858,6 +865,9 @@ def save_state(s):
 
 def set_many(pairs):
     global CURRENT
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import look_studio
+    look_studio.remember("Tweaks")
     state = load_state()
     CURRENT = state
     by_id = {t["id"]: t for t in TWEAKS}

@@ -32,6 +32,7 @@ import tools_extra as extra
 import tools_dev as dev
 import tools_background as background
 import tools_storage as storage
+import tools_studio as studio
 import tools_startup as startup
 import tools_settings as settings_page
 import tools_myface as myface
@@ -1099,6 +1100,11 @@ class WindowsPage(Page):
         t.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         t.setMinimumHeight(330)
         self.add(t)
+        self.add(card(label("Windows, Android and Mac files", "h2"),
+                      label("Double-click a .exe, .msi, .apk, .dmg, .pkg or .ipa file and Devium tells you what it can do with it. "
+                            "Windows programs run with Wine and Android apps with Waydroid. They are only downloaded when you "
+                            "first need them.", "subtitle"),
+                      row(button("Open a file or see your Windows programs", lambda: ui.launch("devium-open-app"), True))))
         self.drives = QComboBox()
         self.users = QComboBox()
         self.add(card(label("Copy my files from Windows", "h2"),
@@ -1497,12 +1503,14 @@ class HelpPage(Page):
 # ---------------------------------------------------------------------------- window
 extra.setup(Page=Page, card=card, row=row, button=button, label=label, root=root, run=run, read=read,
             human=human, RunDialog=RunDialog, in_terminal=in_terminal)
+studio.win_tile = Tile
 
 PAGES = [
     ("home", T("Home"), "go-home", HomePage),
     ("apps", T("App Manager"), "view-list-details", AppsPage),
     ("updates", T("Update Arch"), "system-software-update", UpdatesPage),
     ("devium-updates", T("Devium updates"), "devium", DeviumUpdatesPage),
+    ("yours", T("Make it yours"), "preferences-desktop-theme", studio.make_page),
     ("look", T("Look"), "preferences-desktop-color", extra.make_look_page),
     ("backup", T("Backup and move"), "document-save", extra.make_backup_page),
     ("drivers", T("Drivers"), "preferences-system-hardware", extra.make_drivers_page),
@@ -1534,13 +1542,14 @@ PAGE_WORDS = {
     "settings": "screen sound wifi bluetooth mouse keyboard default apps date time power users task manager middle click scroll",
     "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "updates": "update upgrade undo restore point pacman arch system",
     "devium-updates": "devium version beta stable release new features iso updater",
+    "yours": "customise customize look undo redo day night code share accent gradient icon shape folder colour color window buttons corners round pointer cursor font widget calendar battery login boot terminal theme sound dock start button",
     "look": "accent colour color reset desktop widgets", "backup": "backup restore usb move export import",
     "drivers": "nvidia wifi broadcom fingerprint graphics", "health": "smart disk temperature battery wear",
     "phone": "android iphone kde connect qr", "storage": "disk space usage full drive used big",
     "clean": "junk cache trash duplicates free space", "background": "startup autostart services bloat extras",
     "speed": "faster memory ram slow low zram", "battery": "charge limit 80", "privacy": "firewall location guest tracking",
     "printers": "printer scanner print", "developer": "git github ssh docker ports", "coding": "database postgres mysql redis secret https env snippets",
-    "windows": "windows switching coming from", "accessibility": "large text contrast screen reader", "language": "locale translate",
+    "windows": "windows switching coming from exe msi apk dmg ipa android mac wine waydroid run program", "accessibility": "large text contrast screen reader", "language": "locale translate",
     "help": "support fix doctor report bug",
 }
 

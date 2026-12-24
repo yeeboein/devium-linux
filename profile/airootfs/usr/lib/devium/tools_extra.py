@@ -70,6 +70,8 @@ def current_accent():
 
 def apply_accent(a, b, login_screen=True, parent=None):
     """Use colour a (and partner b) everywhere: KDE, Hyprland borders, the Devium apps, the login screen."""
+    import look_studio
+    look_studio.remember("Accent colour")
     old_a, old_b = current_accent()
     os.makedirs(CONFIG, exist_ok=True)
     with open(os.path.join(CONFIG, "accent"), "w") as f:
@@ -83,6 +85,7 @@ def apply_accent(a, b, login_screen=True, parent=None):
     if KDE and shutil.which("plasma-apply-colorscheme"):
         subprocess.run(["plasma-apply-colorscheme", "--accent-color", a],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        look_studio.tell_apps()
         subprocess.Popen(["python3", "/usr/lib/devium/devium_dock.py", "refresh"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     conf = os.path.join(HOME, ".config/hypr/hyprland.conf")
@@ -106,6 +109,7 @@ def apply_accent(a, b, login_screen=True, parent=None):
     if XFCE:
         subprocess.run(["xfconf-query", "-c", "xsettings", "-p", "/Gtk/ColorPalette", "-n", "-t", "string",
                         "-s", f"selected_bg_color:{a}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    look_studio.refresh_accent()      # window buttons, pointer and terminal colours that use the accent
     if login_screen and os.path.isdir("/usr/share/sddm/themes/devium"):
         subprocess.run(["pkexec", "/usr/lib/devium/devium-helper", "sddm-accent", a, b],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -141,12 +145,12 @@ def reset_desktop(parent):
     files = []
     if KDE:
         files = ["plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc", "kdeglobals", "kwinrc",
-                 "plasmarc", "kglobalshortcutsrc", "devium/dock.js", "devium/dock-launchers",
+                 "plasmarc", "kglobalshortcutsrc", "devium/studio.json", "devium/dock.js", "devium/dock-launchers",
                  "devium/dock-style.json", "devium/accent"]
     elif HYPR:
-        files = ["hypr", "waybar", "fuzzel", "mako", "kitty", "devium/accent"]
+        files = ["hypr", "waybar", "fuzzel", "mako", "kitty", "devium/accent", "devium/studio.json"]
     elif XFCE:
-        files = ["xfce4", "devium/accent"]
+        files = ["xfce4", "devium/accent", "devium/studio.json"]
     for f in files:
         src = os.path.join(cfg, f)
         if os.path.exists(src):
@@ -182,9 +186,11 @@ def reset_desktop(parent):
 
 DEVIUM_WIDGETS = [   # plugin id, name, what it shows
     ("org.devium.clock", "Clock", "Big clock, date and a greeting"),
+    ("org.devium.calendar", "Calendar", "This month, with today in your accent colour"),
     ("org.devium.weather", "Weather", "Now and the next 5 days"),
     ("org.devium.sea", "Sea conditions", "Waves, swell, water temperature, wind and tide"),
     ("org.devium.system", "System", "CPU, memory and disk rings, temperature, battery"),
+    ("org.devium.battery", "Battery", "How full the battery is"),
     ("org.devium.focus", "Focus timer", "25 minutes of focus, then a 5 minute break"),
     ("org.devium.projects", "Git projects", "Your repos: branch, changes, ahead/behind"),
     ("org.devium.servers", "Dev servers", "What's running on which port"),
@@ -418,6 +424,8 @@ def icon_colour_card(page):
 
     def changed(_i):
         os.makedirs(CONFIG, exist_ok=True)
+        import look_studio
+        look_studio.remember("App icon colour")
         with open(ICON_COLOUR_FILE, "w") as f:
             f.write(box.currentData() + "\n")
         subprocess.run(["python3", "/usr/lib/devium/devium_icons.py", "all"], timeout=120,
@@ -595,6 +603,10 @@ def make_look_page(win):
                   w, row(button(T("Pick any colour…"), custom, icon="color-picker"),
                          button(T("Match my wallpaper"), from_wallpaper, icon="preferences-desktop-wallpaper"), login),
                   page.current, page.done_note))
+    page.add(card(label(T("Make it yours"), "h2"),
+                  label(T("Day and night looks, your own window buttons, pointer, fonts, folder colours, sounds, terminal colours, "
+                          "login screen, boot screen and more. With undo."), "subtitle"),
+                  row(button(T("Open Make it yours"), lambda: win.go("yours"), True, "preferences-desktop-theme"))))
     icon_colour_card(page)
     slideshow_card(page)
     share_look_card(page)

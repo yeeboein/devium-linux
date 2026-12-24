@@ -17,6 +17,7 @@ POLICY = "/etc/firefox/policies/policies.json"
 
 # (name, icon, [commands to try in order, first one that exists wins]); KDE first, then Xfce, then anything small
 TILES = [
+    ("Look and customise", "preferences-desktop-theme", None),
     ("Screen", "preferences-desktop-display", [["kcmshell6", "kcm_kscreen"], ["xfce4-display-settings"], ["nwg-displays"], ["wdisplays"], ["arandr"]]),
     ("Sound", "audio-volume-high", [["kcmshell6", "kcm_pulseaudio"], ["pavucontrol"]]),
     ("Wi-Fi and network", "network-wireless", [["kcmshell6", "kcm_networkmanagement"], ["nm-connection-editor"]]),
@@ -33,7 +34,7 @@ TILES = [
     ("Printers", "printer", None),        # goes to Devium Tools > Printers and scanners
     ("Drivers", "preferences-system-hardware", None),
 ]
-GO = {"Printers": "printers", "Drivers": "drivers"}
+GO = {"Look and customise": "yours", "Printers": "printers", "Drivers": "drivers"}
 
 
 def first(cmds):

@@ -3,6 +3,7 @@
 
   devium_icons.py all        both of the below (what Devium runs after you change the accent colour, and at login)
   devium_icons.py accent     the Devium app icons use your accent colour (Devium Tools > Look) instead of the blue
+  devium_icons.py apps       the icons you changed yourself (Devium Tools > Make it yours > App icons)
   devium_icons.py webapps [-v]  websites installed as apps (Brave, Chrome, Chromium... "Install as app") get their
                              favicon on the Devium gradient (or just the favicon, or left alone: Devium Tools > Look).
                              -v says what it found and wrote
@@ -52,6 +53,115 @@ def icon_colours():
     return accent()
 
 
+def studio(key, default):
+    """What was picked in Devium Tools > Make it yours."""
+    try:
+        v = json.load(open(os.path.join(CONFIG, "devium", "studio.json"))).get(key)
+        return v if isinstance(v, type(default)) else default
+    except (OSError, ValueError, AttributeError):
+        return default
+
+
+# the edge of a squircle (a superellipse) in the 64 x 64 icon
+SQUIRCLE = ("M32 4C10.5 4 4 10.5 4 32S10.5 60 32 60 60 53.5 60 32 53.5 4 32 4z")
+TILE = re.compile(r'<rect x="4" y="4" width="56" height="56" rx="14" ry="14" fill="url\(#g\)"/>'
+                  r'<rect x="4.5" y="4.5" width="55" height="55" rx="13.5" ry="13.5"([^>]*)/>')
+
+
+def shaped(svg, shape):
+    """A Devium icon with another tile: circle, squircle, square, or none (just the logo, in the gradient)."""
+    m = TILE.search(svg)
+    if not m or shape not in ("circle", "squircle", "square", "none"):
+        return svg
+    edge = m[1]
+    if shape == "circle":
+        new = f'<circle cx="32" cy="32" r="28" fill="url(#g)"/><circle cx="32" cy="32" r="27.5"{edge}/>'
+    elif shape == "squircle":
+        new = f'<path d="{SQUIRCLE}" fill="url(#g)"/><path d="{SQUIRCLE}"{edge}/>'
+    elif shape == "square":
+        new = f'<rect x="4" y="4" width="56" height="56" rx="3" fill="url(#g)"/><rect x="4.5" y="4.5" width="55" height="55" rx="2.5"{edge}/>'
+    else:
+        # no tile: the white logo takes the gradient and grows, so it can be seen on light and dark
+        rest = svg[m.end():].replace("#9fb4dc", "#__w__").replace("#ffffff", "url(#g)").replace("#__w__", "#ffffff")
+        end = rest.rindex("</svg>")
+        return (svg[:m.start()] + '<g transform="translate(32 32) scale(1.42) translate(-32 -32)">' + rest[:end] + "</g></svg>\n")
+    return svg[:m.start()] + new + svg[m.end():]
+
+
+def symbol_colour(a, b):
+    """The little symbols on white folders: between your two colours, darker if that would be too pale to see."""
+    mid = [(int(a[i:i + 2], 16) + int(b[i:i + 2], 16)) // 2 for i in (1, 3, 5)]
+    light = (mid[0] * 299 + mid[1] * 587 + mid[2] * 114) / 1000
+    return "#" + "".join(f"{int(v * min(1, 175 / max(light, 1))):02x}" for v in mid)
+
+
+def coloured(svg, a, b):
+    if (a.lower(), b.lower()) != DEFAULT:
+        svg = svg.replace("#9fb4dc", symbol_colour(a, b))
+    svg = re.sub(r'(<stop offset="0" stop-color=")#[0-9a-fA-F]{6}', r"\g<1>" + a, svg)
+    return re.sub(r'(<stop offset="1" stop-color=")#[0-9a-fA-F]{6}', r"\g<1>" + b, svg)
+
+
+# ----------------------------------------------------------------------------- folders
+FOLDERS = [   # what it is called, the icon it uses
+    ("documents", "Documents", "folder-documents"), ("downloads", "Downloads", "folder-download"),
+    ("pictures", "Pictures", "folder-pictures"), ("music", "Music", "folder-music"), ("videos", "Videos", "folder-videos"),
+    ("desktop", "Desktop", "user-desktop"), ("home", "Home", "user-home"), ("projects", "Projects", "folder-projects"),
+    ("games", "Games", "folder-games"), ("other", "Every other folder", "folder"),
+]
+FOLDER_COLOURS = {   # the ones in the right-click menu
+    "red": ("#e0626f", "#e88a95"), "orange": ("#e89a5f", "#efbd8a"), "yellow": ("#e6c35c", "#efd78a"), "green": ("#5fa777", "#8fc9a0"),
+    "blue": ("#5f8fd8", "#8fb4e8"), "purple": ("#9a7fd8", "#c0a4ec"), "pink": ("#e08ab4", "#eab0d0"), "grey": ("#8c96a3", "#b0b8c2"),
+}
+
+
+def second(a):
+    """A lighter partner for one colour."""
+    return "#" + "".join(f"{min(255, int(int(a[i:i + 2], 16) * .78 + 56)):02x}" for i in (1, 3, 5))
+
+
+OWN_FOLDERS = os.path.join(DATA, "devium", "folders")
+
+
+def folder_picture(a, b):
+    """A plain folder in this colour, for one single folder (its .directory file points here)."""
+    try:
+        svg = open(os.path.join(SYS_ICONS, "Devium", "scalable", "places", "folder.svg")).read()
+    except OSError:
+        return ""
+    path = os.path.join(OWN_FOLDERS, f"{a[1:]}-{b[1:]}.svg")
+    os.makedirs(OWN_FOLDERS, exist_ok=True)
+    with open(path, "w") as f:
+        f.write(shaped(coloured(svg, a, b), studio("shape", "")))
+    return path
+
+
+def colour_folder(folder, a=None, b=None):
+    """One folder in its own colour (Dolphin shows it). No colour: back to normal."""
+    path = os.path.join(folder, ".directory")
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        lines = []
+    lines = [l for l in lines if not l.startswith("Icon=")]
+    if a:
+        if "[Desktop Entry]" not in lines:
+            lines.append("[Desktop Entry]")
+        lines.insert(lines.index("[Desktop Entry]") + 1, "Icon=" + folder_picture(a, b or a))
+    if [l for l in lines if l.strip() and l != "[Desktop Entry]"]:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    elif os.path.exists(path):
+        os.remove(path)
+
+
+def redraw_own_folders():
+    for f in glob.glob(os.path.join(OWN_FOLDERS, "*-*.svg")):
+        m = re.fullmatch(r"([0-9a-f]{6})-([0-9a-f]{6})\.svg", os.path.basename(f))
+        if m:
+            folder_picture("#" + m[1], "#" + m[2])
+
+
 def user_theme(name):
     return os.path.join(DATA, "icons", name)
 
@@ -84,11 +194,16 @@ def reset_managed(name):
 def recolour_themes():
     """Copy each Devium icon theme into your folder with the accent colours in the gradient (undo: the Devium blue)."""
     a, b = icon_colours()
+    shape = studio("shape", "")
+    folders = {icon: studio("folders", {}).get(key) for key, _name, icon in FOLDERS}
+    places = os.path.join(SYS_ICONS, "Devium", "scalable", "places")      # some names are links to another folder's icon
+    folders = {os.path.basename(os.path.realpath(os.path.join(places, k + ".svg")))[:-4]: v for k, v in folders.items() if v}
+    redraw_own_folders()
     for name in THEMES:
         if not reset_managed(name):
             continue
         src = os.path.join(SYS_ICONS, name)
-        if not os.path.isdir(src) or (a, b) == DEFAULT:
+        if not os.path.isdir(src) or (a, b) == DEFAULT and not shape and not folders:
             continue
         dst = user_theme(name)
         os.makedirs(dst, exist_ok=True)
@@ -102,8 +217,8 @@ def recolour_themes():
                 text = open(path, encoding="utf-8").read()
             except OSError:
                 continue
-            new = re.sub(r'(<stop offset="0" stop-color=")#[0-9a-fA-F]{6}', r"\g<1>" + a, text)
-            new = re.sub(r'(<stop offset="1" stop-color=")#[0-9a-fA-F]{6}', r"\g<1>" + b, new)
+            own = folders.get(os.path.basename(path)[:-4]) if os.path.basename(os.path.dirname(path)) == "places" else None
+            new = shaped(coloured(text, *(own or (a, b))), shape)
             if new != text:
                 open(path, "w", encoding="utf-8").write(new)
         open(os.path.join(dst, MARK), "w").close()
@@ -219,10 +334,14 @@ def tile(favicon_path, a, b):
             t = (x + y) / (2 * (S - 1))
             px[x, y] = tuple(int(ca[i] * (1 - t) + cb[i] * t) for i in range(3)) + (255,)
     mask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((16, 16, 240, 240), 56, fill=255)
+    shape = studio("shape", "")
+    if shape == "none":
+        return plain(favicon_path)
+    corner = {"circle": 112, "squircle": 84, "square": 12}.get(shape, 56)
+    ImageDraw.Draw(mask).rounded_rectangle((16, 16, 240, 240), corner, fill=255)
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     out.paste(grad, (0, 0), mask)
-    ImageDraw.Draw(out).rounded_rectangle((18, 18, 238, 238), 54, outline=(255, 255, 255, 64), width=2)
+    ImageDraw.Draw(out).rounded_rectangle((18, 18, 238, 238), max(corner - 2, 2), outline=(255, 255, 255, 64), width=2)
     fav = open_favicon(favicon_path)
     k = 124 / max(fav.size)
     fav = fav.resize((max(1, int(fav.width * k)), max(1, int(fav.height * k))), Image.LANCZOS)
@@ -332,6 +451,128 @@ def web_icons(verbose=False):
         json.dump(state, f)
 
 
+# ----------------------------------------------------------------------------- icons you picked for an app yourself
+APP_ICONS = os.path.join(CONFIG, "devium", "app-icons.json")      # {"firefox.desktop": {"picture" or "emoji", "tile"}}
+APP_ART = os.path.join(DATA, "devium", "app-icons")
+USER_APPS = os.path.join(DATA, "applications")
+OLD_ICON = "X-Devium-Icon"          # the icon the app had
+COPIED = "X-Devium-Copied"          # the file is our copy of the system's: delete it to undo
+
+
+def app_dirs():
+    dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    extra = [os.path.join(DATA, "flatpak/exports/share"), "/var/lib/flatpak/exports/share"]
+    return [os.path.join(d, "applications") for d in extra + dirs if d]
+
+
+def app_file(app):
+    """The app's own launcher file, not the copy we made."""
+    mine = os.path.join(USER_APPS, app)
+    if os.path.isfile(mine) and f"\n{COPIED}=" not in read_text(mine):
+        return mine
+    return next((p for d in app_dirs() if os.path.isfile(p := os.path.join(d, app))), None)
+
+
+def read_text(path):
+    try:
+        return open(path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return ""
+
+
+def app_choices():
+    try:
+        v = json.load(open(APP_ICONS))
+        return {k: c for k, c in v.items() if re.fullmatch(r"[\w.+@ -]+\.desktop", k) and isinstance(c, dict)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def emoji_picture(text, path):
+    """An emoji as a 256 x 256 picture."""
+    from PyQt6.QtCore import QRectF, Qt
+    from PyQt6.QtGui import QFont, QGuiApplication, QImage, QPainter
+    if not QGuiApplication.instance():
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        emoji_picture.app = QGuiApplication(["devium-icons"])
+    img = QImage(256, 256, QImage.Format.Format_ARGB32_Premultiplied)
+    img.fill(0)
+    p = QPainter(img)
+    f = QFont("Noto Color Emoji")
+    f.setPixelSize(190)
+    p.setFont(f)
+    p.drawText(QRectF(0, 0, 256, 256), Qt.AlignmentFlag.AlignCenter, text)
+    p.end()
+    img.save(path)
+
+
+def app_picture(app, c):
+    """Draw the icon for one app and return the file, or None if its picture can't be used."""
+    os.makedirs(APP_ART, exist_ok=True)
+    source = c.get("picture", "")
+    if c.get("emoji"):
+        source = os.path.join(APP_ART, hashlib.sha1(c["emoji"].encode()).hexdigest()[:12] + "-emoji.png")
+        emoji_picture(c["emoji"], source)
+    if not os.path.isfile(source):
+        return None
+    try:
+        img = tile(source, *icon_colours()) if c.get("tile") else plain(source)
+    except Exception:
+        return None
+    # the name changes with the picture, so the desktop never shows an old copy
+    path = os.path.join(APP_ART, f"{app[:-8]}-{hashlib.sha1(img.tobytes()).hexdigest()[:8]}.png")
+    if not os.path.exists(path):
+        img.save(path)
+    for old in glob.glob(os.path.join(APP_ART, glob.escape(app[:-8]) + "-????????.png")):
+        if old != path:
+            os.remove(old)
+    return path
+
+
+def undo_app(app):
+    """Put one app's own icon back."""
+    mine = os.path.join(USER_APPS, app)
+    text = read_text(mine)
+    if f"\n{COPIED}=" in text:
+        os.remove(mine)
+    elif m := re.search(rf"^{OLD_ICON}=(.*)\n?", text, re.M):
+        text = text.replace(m[0], "", 1)
+        with open(mine, "w", encoding="utf-8") as f:
+            f.write(re.sub(r"^Icon=.*$", lambda _m: "Icon=" + m[1], text, count=1, flags=re.M))
+
+
+def app_icons():
+    """Give the apps in app-icons.json their icon. The launcher is copied again every time, so app updates still count."""
+    choices = app_choices()
+    for path in glob.glob(os.path.join(USER_APPS, "*.desktop")):
+        app = os.path.basename(path)
+        if app not in choices and f"\n{OLD_ICON}=" in read_text(path):
+            undo_app(app)
+    for app, c in choices.items():
+        undo_app(app)
+        source = app_file(app)
+        picture = app_picture(app, c) if source else None
+        if not picture:
+            continue
+        text = read_text(source)
+        icon = re.search(r"^Icon=(.*)$", text, re.M)
+        extra = f"{OLD_ICON}={icon[1] if icon else ''}\n"
+        mine = os.path.join(USER_APPS, app)
+        if source != mine:
+            extra += f"{COPIED}=1\n"
+        text = re.sub(r"^Icon=.*\n?", "", text, flags=re.M) if not icon else re.sub(r"^Icon=.*$", lambda _m: "Icon=" + picture, text, count=1, flags=re.M)
+        if not icon:
+            extra += f"Icon={picture}\n"
+        text = text.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + extra, 1)
+        os.makedirs(USER_APPS, exist_ok=True)
+        with open(mine, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(mine, 0o755 if os.access(source, os.X_OK) else 0o644)
+    for cmd in (["update-desktop-database", "-q", USER_APPS], ["kbuildsycoca6"]):
+        if shutil.which(cmd[0]):
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+
+
 def tell_desktop():
     """Ask KDE (and anything that listens) to look at the icons again."""
     subprocess.run(["dbus-send", "--session", "--type=signal", "/KGlobalSettings",
@@ -344,11 +585,27 @@ def main():
     if what in ("-h", "--help"):
         print(__doc__)
         return 0
+    if what == "folder" and len(sys.argv) > 3:      # folder COLOUR|normal FOLDER...  (right-click a folder in Dolphin)
+        a = sys.argv[2]
+        if a not in ("normal", *FOLDER_COLOURS) and not re.fullmatch(r"#[0-9a-fA-F]{6}", a):
+            print("Use a colour like #e0626f, or normal.")
+            return 1
+        pair = (None, None) if a == "normal" else FOLDER_COLOURS.get(a) or (a, second(a))
+        for folder in sys.argv[3:]:
+            if os.path.isdir(folder):
+                try:
+                    colour_folder(folder, *pair)
+                except OSError:
+                    print("You can't change that folder.")
+                    return 1
+        return 0
     if what in ("all", "accent"):
         recolour_themes()
     if what in ("all", "webapps"):
         web_icons("-v" in sys.argv or "--verbose" in sys.argv)
-    if what in ("all", "accent", "webapps"):
+    if what == "apps" or what == "all" and (app_choices() or os.path.isdir(APP_ART)):
+        app_icons()
+    if what in ("all", "accent", "webapps", "apps"):
         try:
             tell_desktop()
         except (OSError, subprocess.TimeoutExpired):

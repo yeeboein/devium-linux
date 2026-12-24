@@ -237,6 +237,8 @@ strip_live_repo() {
 }
 
 package_setup() {
+    # .pkg, .ipa and .webloc files (devium-open-app)
+    command -v update-mime-database >/dev/null && update-mime-database /usr/share/mime 2>/dev/null
     # the dock theme new KDE users start with (Dark glass; the other styles are made when you pick one: devium-dock)
     if command -v plasmashell >/dev/null; then
         mkdir -p /usr/share/plasma/desktoptheme
@@ -249,6 +251,10 @@ package_setup() {
     for k in audio video image text; do
         rm -f /usr/share/icons/Devium{,-Dark}/scalable/mimetypes/$k-x-generic.svg
     done
+    # the boot screen picked in Devium Tools > Make it yours survives updates
+    if [[ -s /var/lib/devium/boot-theme && -d /usr/share/plymouth/themes/$(head -1 /var/lib/devium/boot-theme) ]]; then
+        sed -i "s/^Theme=.*/Theme=$(head -1 /var/lib/devium/boot-theme)/" /etc/plymouth/plymouthd.conf 2>/dev/null
+    fi
     # About Devium is for the live USB only (an update used to copy it onto installed systems)
     [[ -d /run/archiso ]] || rm -f /usr/share/applications/devium-about.desktop
     # 1.0: home screen pages are gone (devium-firstrun takes them off the desktop)

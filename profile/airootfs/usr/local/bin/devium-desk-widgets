@@ -20,7 +20,8 @@ CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.c
 QS_SHELL = "/usr/share/devium/desk-widgets"
 TYPES = {"clock": "ClockWidget", "weather": "WeatherWidget", "sea": "SeaWidget", "system": "SystemWidget",
          "focus": "FocusWidget", "projects": "ProjectsWidget", "servers": "ServersWidget", "links": "LinksWidget",
-         "photo": "PhotoWidget", "nowplaying": "NowPlayingWidget"}
+         "photo": "PhotoWidget", "nowplaying": "NowPlayingWidget",
+         "calendar": "CalendarWidget", "battery": "BatteryWidget"}
 
 
 def load():

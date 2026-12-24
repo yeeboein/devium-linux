@@ -78,6 +78,8 @@ cmd "devium-tools phone"              "Phone link: files, notifications, clipboa
 cmd "devium-tools"                    "App Manager, speed, battery, privacy, help"
 cmd "nurse  (or devium nurse)"        "Task manager in the terminal: RAM, storage, CPU, and which app uses the most"
 cmd "devium-dock / devium-dock 3"     "See the dock styles and use one (KDE)"
+cmd "devium-open-app FILE"            "Open a Windows, Android, Mac or iPhone file (.exe .apk .dmg .ipa)"
+cmd "devium-look"                     "Undo a change to how Devium looks, or share your look as a code"
 cmd "devium"                          "Every Devium command in one place (devium nurse, devium update ...)"
 cmd "devium-ram"                      "What is using your memory"
 cmd "linux-magnify --settings"        "Linux Magnify settings (if installed)"

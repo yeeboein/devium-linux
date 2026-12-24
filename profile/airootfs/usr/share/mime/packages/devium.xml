@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-devium-mac-package">
+    <comment>Mac installer</comment>
+    <magic priority="80"><match type="string" offset="0" value="xar!"/></magic>
+    <glob pattern="*.pkg" weight="80"/>
+  </mime-type>
+  <mime-type type="application/x-devium-ipa">
+    <comment>iPhone app</comment>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.ipa" weight="80"/>
+  </mime-type>
+  <mime-type type="application/x-devium-webloc">
+    <comment>Mac web link</comment>
+    <glob pattern="*.webloc" weight="80"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows, Android and Mac files
+Comment=Open .exe, .msi, .apk, .dmg, .pkg and .ipa files
+Exec=devium-open-app %f
+Icon=devium
+Terminal=false
+Categories=Utility;
+Keywords=exe;msi;apk;dmg;pkg;ipa;wine;windows;android;mac;
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-msdos-program;application/x-ms-shortcut;application/vnd.android.package-archive;application/x-apple-diskimage;application/x-devium-mac-package;application/x-devium-ipa;application/x-devium-webloc;

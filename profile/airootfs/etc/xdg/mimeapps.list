@@ -1,0 +1,12 @@
+[Default Applications]
+application/vnd.microsoft.portable-executable=devium-open-app.desktop
+application/x-ms-dos-executable=devium-open-app.desktop
+application/x-msdownload=devium-open-app.desktop
+application/x-msi=devium-open-app.desktop
+application/x-msdos-program=devium-open-app.desktop
+application/x-ms-shortcut=devium-open-app.desktop
+application/vnd.android.package-archive=devium-open-app.desktop
+application/x-apple-diskimage=devium-open-app.desktop
+application/x-devium-mac-package=devium-open-app.desktop
+application/x-devium-ipa=devium-open-app.desktop
+application/x-devium-webloc=devium-open-app.desktop

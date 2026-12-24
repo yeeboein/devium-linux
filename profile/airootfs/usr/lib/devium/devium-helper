@@ -28,6 +28,8 @@
 #   devium-helper move-install FILE  reinstall apps from a Backup / Move to a new PC file
 #   devium-helper sddm-accent A B    give the login screen the accent colour you picked
 #   devium-helper login-wallpaper PICTURE|default   the login screen picture (devium-wallpaper uses this)
+#   devium-helper login-style KEY=VALUE...|default   the login screen's clock, layout and greeting (Make it yours)
+#   devium-helper boot-style STYLE BACKGROUND A B [LOGO] | boot-style devium   the boot screen (Make it yours)
 #   devium-helper devpack ID...      install developer tools from Devium Tools > Developer
 #   devium-helper local-https USER   install mkcert and trust its local certificate authority (https://localhost)
 #   devium-helper guest on|off       add or remove the Guest account (wiped every time it logs out)
@@ -862,11 +864,70 @@ EOF
         a="${2:-}"; b="${3:-$2}"
         [[ $a =~ ^#[0-9a-fA-F]{6}$ && $b =~ ^#[0-9a-fA-F]{6}$ ]] || { echo "usage: sddm-accent #rrggbb #rrggbb"; exit 1; }
         [[ -d /usr/share/sddm/themes/devium ]] || exit 0
-        # keep the login picture if the user chose one (it lives in the same file)
-        bg=$(sed -n 's/^background=//p' /usr/share/sddm/themes/devium/theme.conf.user 2>/dev/null | head -1)
-        printf '[General]\naccent=%s\naccent2=%s\n' "$a" "$b" > /usr/share/sddm/themes/devium/theme.conf.user
-        [[ -n $bg ]] && printf 'background=%s\n' "$bg" >> /usr/share/sddm/themes/devium/theme.conf.user
+        # the login picture, clock and layout live in the same file: only the two colours change
+        conf=/usr/share/sddm/themes/devium/theme.conf.user
+        touch "$conf"
+        sed -i '/^accent2\?=/d' "$conf"
+        grep -q '^\[General\]' "$conf" || sed -i '1i [General]' "$conf"
+        [[ -s $conf ]] || echo '[General]' > "$conf"
+        printf 'accent=%s\naccent2=%s\n' "$a" "$b" >> "$conf"
         echo "The login screen now uses $a."
+        ;;
+    login-style)
+        # Clock, hours, layout, logo and greeting of the login screen. Every value is checked: this file is read by the
+        # login screen, before anybody has signed in.
+        shift
+        declare -A want=()
+        if [[ ${1:-} != default ]]; then
+            for kv in "$@"; do
+                k="${kv%%=*}"; v="${kv#*=}"
+                case "$k" in
+                    clock)   [[ $v =~ ^(big|thin|stacked|small|none)$ ]] ;;
+                    hours)   [[ $v =~ ^(12|24)$ ]] ;;
+                    place)   [[ $v =~ ^(middle|left|right)$ ]] ;;
+                    logo)    [[ $v =~ ^(on|off)$ ]] ;;
+                    welcome) v=$(printf '%s' "$v" | tr -d '\000-\037"\\<>;=%' | cut -c1-120 | iconv -c -f UTF-8 -t UTF-8 2>/dev/null); true ;;
+                    *) false ;;
+                esac || { echo "login-style: can't use $k"; exit 1; }
+                want[$k]="$v"
+            done
+        fi
+        conf=/usr/share/sddm/themes/devium/theme.conf.user
+        if [[ -d ${conf%/*} ]]; then
+            [[ -s $conf ]] || echo '[General]' > "$conf"
+            sed -i -E '/^(clock|hours|place|logo|welcome)=/d' "$conf"
+            for k in "${!want[@]}"; do
+                [[ -n ${want[$k]} ]] && printf '%s="%s"\n' "$k" "${want[$k]}" >> "$conf"
+            done
+            chmod 644 "$conf"
+        fi
+        conf=/etc/lightdm/lightdm-gtk-greeter.conf      # Xfce: what its login screen can do
+        if [[ -f $conf ]]; then
+            case "${want[place]:-middle}" in left) x='22%' ;; right) x='78%' ;; *) x='50%' ;; esac
+            [[ ${want[hours]:-24} == 12 ]] && fmt='%I:%M %p   %a %d %b' || fmt='%H:%M   %a %d %b'
+            mid='~clock;~spacer;'; [[ ${want[clock]:-big} == none ]] && mid=''
+            sed -i -e "s|^position=.*|position=$x,center 50%,center|" -e "s|^clock-format=.*|clock-format=$fmt|" \
+                -e "s|^indicators=.*|indicators=~host;~spacer;${mid}~session;~power|" "$conf"
+        fi
+        echo "The login screen is set. You see it the next time you log out."
+        ;;
+    android-setup)
+        # Android for .apk files: plain Android (VANILLA), without Google's apps. Downloaded once, about 1 GB.
+        command -v waydroid >/dev/null || { echo "Waydroid isn't installed"; exit 1; }
+        step "Downloading Android"
+        waydroid init -s VANILLA || exit 1
+        systemctl enable --now waydroid-container || exit 1
+        ;;
+    boot-style)
+        shift
+        command -v plymouth >/dev/null || { echo "This computer has no boot screen (plymouth isn't installed)."; exit 1; }
+        logo="${5:-}"
+        if [[ -n $logo ]]; then
+            [[ -f $logo && ! -L $logo ]] || { echo "not a picture file"; exit 1; }
+            [[ -z ${PKEXEC_UID:-} || $(stat -c %u "$logo") == "$PKEXEC_UID" ]] || { echo "that file isn't yours"; exit 1; }
+            (( $(stat -c %s "$logo") < 20000000 )) || { echo "that picture is too big"; exit 1; }
+        fi
+        python3 -I /usr/lib/devium/boot_screen.py "$@" || exit 1
         ;;
     login-wallpaper)
         # The picture for the login screen (SDDM on KDE and Hyprland, LightDM on Xfce).

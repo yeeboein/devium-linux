@@ -63,10 +63,10 @@ def clean(s):
     """A style from a file, with every value checked. None if it can't be one."""
     try:
         out = S(re.sub(r"[^a-z0-9-]", "", str(s["id"]).lower())[:40], str(s["name"]).strip()[:30],
-                str(s.get("desc", ""))[:80], s["colour"], min(max(int(s["corners"]), 0), 100), s["layout"],
+                str(s.get("desc", ""))[:80], str(s["colour"]), min(max(int(s["corners"]), 0), 100), str(s["layout"]),
                 min(max(int(s["size"]), 40), 96), bool(s.get("magnify")),
                 None if s.get("glass") is None else min(max(int(s["glass"]), 0), 90))
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return None
     ok = out["id"] and out["name"] and out["colour"] in COLOURS and out["layout"] in LAYOUTS
     return out if ok else None
@@ -83,6 +83,30 @@ def save_mine(styles):
     os.makedirs(CONFIG, exist_ok=True)
     with open(MINE, "w") as f:
         json.dump(styles, f, indent=1)
+
+
+EXTRAS = {"marks": "dot", "spacing": 2, "start": ""}      # Devium Tools > Make it yours > Dock extras
+MARKS = {"dot": "A dot", "line": "A line", "glow": "A glow", "none": "Nothing"}
+
+
+def clean_extras(v):
+    """Dock extras with every value checked, or None when they are the normal ones."""
+    out = dict(EXTRAS)
+    if str(v.get("marks")) in MARKS:
+        out["marks"] = v["marks"]
+    if isinstance(v.get("spacing"), int) and not isinstance(v["spacing"], bool):
+        out["spacing"] = min(max(v["spacing"], 0), 8)
+    if isinstance(v.get("start"), str) and v["start"].startswith("/") and os.path.isfile(v["start"]):
+        out["start"] = v["start"]
+    return out if out != EXTRAS else None
+
+
+def extras():
+    try:
+        v = json.load(open(os.path.join(CONFIG, "studio.json"))).get("dock_extras")
+    except (OSError, ValueError, AttributeError):
+        v = None
+    return clean_extras(v) or dict(EXTRAS) if isinstance(v, dict) else dict(EXTRAS)
 
 
 def new_id(name):
@@ -118,7 +142,7 @@ def current():
             except OSError:
                 continue
             if m:
-                return find("dark-glass") if m[1] == "devium-dock" else ORIGINAL
+                return find("dark-glass") if m[1].startswith("devium-dock") else ORIGINAL
         return ORIGINAL
     return find(s.get("id", "")) or clean(s) or ORIGINAL
 
@@ -236,7 +260,8 @@ def panel_svg(style, solid):
 
 
 def tasks_svg(style):
-    """Open apps get a dot under the icon, the one in front a longer dot, like on a Mac."""
+    """Open apps get a dot under the icon, the one in front a longer dot, like on a Mac (or the marks you picked)."""
+    marks = extras()["marks"]
     k = look(style)
     ink = "#ffffff" if k["dark"] else "#1b2026"
     size = style["size"]
@@ -245,6 +270,13 @@ def tasks_svg(style):
     # state: (dot width, dot opacity, background opacity)
     states = {"normal": (5, .75, 0), "minimized": (5, .35, 0), "focus": (14, 1, 0), "hover": (0, 0, .12),
               "attention": (14, 1, .22), "progress": (0, 0, .25)}
+    if marks == "line":
+        wide = round(mid * 0.8)
+        states.update(normal=(round(mid * 0.45), .6, 0), minimized=(round(mid * 0.45), .3, 0), focus=(wide, 1, 0), attention=(wide, 1, .22))
+    elif marks == "glow":
+        states.update(normal=(0, 0, .10), minimized=(0, 0, .05), focus=(0, 0, .26), hover=(0, 0, .18), attention=(0, 0, .45))
+    elif marks == "none":
+        states.update(normal=(0, 0, 0), minimized=(0, 0, 0), focus=(0, 0, 0), attention=(0, 0, .30))
     x = 0
     for side in ("", "north", "west", "east"):
         for state, (dot, seen, back) in states.items():
@@ -293,7 +325,16 @@ def colours_file(dark):
     except OSError:
         return None
     rgb = ",".join(str(int(accent()[i:i + 2], 16)) for i in (1, 3, 5))
-    return re.sub(r"^(DecorationFocus|DecorationHover)=.*", rf"\1={rgb}", text, flags=re.M)
+    text = re.sub(r"^(DecorationFocus|DecorationHover)=.*", rf"\1={rgb}", text, flags=re.M)
+    r, g, b = map(int, rgb.split(","))
+    light = r * 299 + g * 587 + b * 114
+    if light < 60000:      # a black accent can't be seen on dark widgets: they keep Devium's blue
+        return text
+    ink = "27,32,38" if light > 120000 else "255,255,255"
+    def selection(m):
+        t = re.sub(r"^(BackgroundNormal|BackgroundAlternate)=.*", rf"\1={rgb}", m[0], flags=re.M)
+        return re.sub(r"^ForegroundNormal=.*", f"ForegroundNormal={ink}", t, flags=re.M)
+    return re.sub(r"^\[Colors:Selection\]\n(?:[^\[\n].*\n|\n)*", selection, text, flags=re.M)      # the widgets' highlight
 
 
 def build_theme(style, folder=THEMES):
@@ -321,7 +362,9 @@ def build_theme(style, folder=THEMES):
 
 # ----------------------------------------------------------------- the layout
 def start_logo(style):
-    """The Devium logo: dark on light glass, white on everything else."""
+    """The Devium logo: dark on light glass, white on everything else. Or your own picture."""
+    if extras()["start"]:
+        return extras()["start"]
     light = style["colour"] and not look(style)["dark"]
     return f"/usr/share/devium/start-button{'-dark' if light else ''}.png"
 
@@ -340,7 +383,7 @@ def layout_js(style, launchers="", hiding=None, archpill=False, force_pins=False
     k = look(style) if style["colour"] else None
     v = {"launchers": ",".join(first) or "applications:org.kde.konsole.desktop", "after": after, "keep": not force_pins,
          "gap": layout == "islands", "pill": layout == "mac" and not archpill, "hiding": hiding,
-         "size": style["size"], "pillSize": PILL, "logo": start_logo(style),
+         "size": style["size"], "pillSize": PILL, "logo": start_logo(style), "spacing": extras()["spacing"],
          "island": {"fill": k["fill"], "alpha": max(k["alpha"], 0.8), "line": k["line"], "lineAlpha": k["line_alpha"],
                     "corners": style["corners"]} if k else None}
     return "var V = " + json.dumps(v) + ";" + r"""
@@ -387,7 +430,7 @@ if (V.gap) gap();
 var t = dock.addWidget('org.kde.plasma.icontasks');
 t.currentConfigGroup = ['General'];
 t.writeConfig('launchers', V.launchers);
-t.writeConfig('iconSpacing', '2');
+t.writeConfig('iconSpacing', V.spacing);
 t.reloadConfig();
 extra.forEach(function(x) { dock.addWidget(x); });
 V.after.forEach(function(x) { if (x == 'org.devium.dockgap') gap(); else dock.addWidget(x); });
@@ -462,6 +505,8 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
     if not shutil.which("plasmashell"):
         print("The dock styles are for the KDE Plasma edition.", file=sys.stderr)
         return False
+    import look_studio
+    look_studio.remember("Dock")
     if archpill is None:
         archpill = os.path.exists(os.path.join(CONFIG, "archpill-wanted"))
     magnify_on = os.path.exists(MAGNIFY) and any(os.path.exists(os.path.join(os.path.dirname(CONFIG), "autostart", f))
@@ -497,6 +542,19 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
         style_magnify(style, archpill)
         run([MAGNIFY, "--enable"])
     return True
+
+
+def apply_extras():
+    """Dock extras changed: new marks, spacing and start button on the dock you have."""
+    if not shutil.which("plasmashell"):
+        return
+    refresh()
+    v = json.dumps({"logo": start_logo(current()), "spacing": extras()["spacing"]})
+    plasma(f"var V = {v};" + """panels().forEach(function(p) {
+        if (!p.widgets('org.kde.plasma.icontasks').length) return;
+        p.widgets('org.kde.plasma.icontasks').forEach(function(w) { w.currentConfigGroup = ['General']; w.writeConfig('iconSpacing', V.spacing); w.reloadConfig(); });
+        p.widgets('org.kde.plasma.kickoff').forEach(function(w) { w.currentConfigGroup = ['General']; w.writeConfig('icon', V.logo); w.reloadConfig(); });
+    });""")
 
 
 def refresh():

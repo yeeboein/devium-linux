@@ -67,12 +67,23 @@ def keep_copy(kind, src):
     if min(im.size) < 400:
         raise SystemExit("That picture is very small and would look blurry. Pick one that's at least 1280 wide.")
     os.makedirs(STORE, exist_ok=True)
-    for old in os.listdir(STORE):
-        if old.startswith(kind + "."):
-            os.remove(os.path.join(STORE, old))
+    # the name changes with the picture (some desktops keep showing the old one otherwise); the last few are kept so the
+    # change can be undone and day and night looks keep their picture
+    import hashlib
+    looks = "".join(open(f).read() for f in (os.path.join(CONFIG, "daynight.json"),) if os.path.exists(f))
+    mine = sorted((os.path.join(STORE, f) for f in os.listdir(STORE) if f.startswith(kind + "-")), key=os.path.getmtime)
+    for old in mine[:-8]:
+        if old not in looks:
+            os.remove(old)
     has_alpha = im.mode in ("RGBA", "LA", "P") and "transparency" in getattr(im, "info", {}) or im.mode in ("RGBA", "LA")
     ext = "png" if has_alpha else "jpg"
-    out = os.path.join(STORE, f"{kind}.{ext}")
+    out = os.path.join(STORE, f"{kind}-{hashlib.sha1(open(src, 'rb').read()).hexdigest()[:10]}.{ext}")
+    if os.path.abspath(src) == out:      # one we already have (undo, day and night looks)
+        os.utime(out)
+        return out
+    if os.path.dirname(os.path.abspath(src)) == STORE and os.path.basename(src).startswith(kind + "-"):
+        os.utime(src)
+        return os.path.abspath(src)
     if max(im.size) > 3840:
         im.thumbnail((3840, 3840))
     if ext == "jpg":
@@ -312,10 +323,6 @@ def main():
     state = load()
     if a[1] == "default":
         copy = None
-        if os.path.isdir(STORE):          # forget our stored copy of the old choice
-            for old in os.listdir(STORE):
-                if old.startswith(cmd + "."):
-                    os.remove(os.path.join(STORE, old))
     else:
         src = os.path.expanduser(a[1])
         if not os.path.isfile(src):
@@ -323,6 +330,9 @@ def main():
             return 1
         copy = keep_copy(cmd, src)
     if cmd == "home":
+        sys.path.insert(0, "/usr/lib/devium")
+        import look_studio
+        look_studio.remember("Wallpaper")
         ok = set_home(copy)
     elif cmd == "lock":
         ok = set_lock(copy)

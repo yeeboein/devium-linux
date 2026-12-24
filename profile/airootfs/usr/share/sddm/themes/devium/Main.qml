@@ -18,6 +18,13 @@ Rectangle {
     // arrows and icons on the accent colour: dark on a light accent, white on a dark one (Black accent)
     readonly property color onAccent: (0.2126 * accent.r + 0.7152 * accent.g + 0.0722 * accent.b) > 0.5 ? "#1b2026" : "#ffffff"
     readonly property color ink: "#eef2f7"
+    // Devium Tools > Make it yours > Login screen (theme.conf.user)
+    readonly property string clockStyle: config.clock || "big"          // big, thin, stacked, small, none
+    readonly property bool twelveHour: config.hours === "12"
+    readonly property string place: config.place || "middle"            // middle, left, right
+    readonly property bool showLogo: config.logo !== "off"
+    readonly property string welcome: config.welcome || ""
+    function middleX(w) { return place === "left" ? width * 0.27 - w / 2 : place === "right" ? width * 0.73 - w / 2 : (width - w) / 2 }
     readonly property color soft: "#c4ccd6"
     readonly property color dim: "#8a96a4"
     property int sessionIndex: (sessionModel && sessionModel.lastIndex >= 0) ? sessionModel.lastIndex : 0
@@ -110,7 +117,7 @@ Rectangle {
     Row {
         anchors { left: parent.left; top: parent.top; margins: 36 }
         spacing: 14
-        opacity: root.started ? 1 : 0
+        opacity: root.started && root.showLogo ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 800 } }
         Image { source: "logo-white.png"; width: 40; height: 40; fillMode: Image.PreserveAspectFit; smooth: true }
         Text {
@@ -124,9 +131,13 @@ Rectangle {
     // ---- big clock: in the middle while resting, moves up when the card appears
     Column {
         id: clock
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.awake ? parent.height * 0.12 : parent.height * 0.30
-        scale: root.awake ? 0.78 : 1.0
+        readonly property bool stacked: root.clockStyle === "stacked"
+        visible: root.clockStyle !== "none"
+        x: root.middleX(width)
+        // the stacked clock is twice as tall, so it gets smaller to leave room for the card
+        y: root.awake ? parent.height * (stacked ? 0.03 : 0.12) : parent.height * (stacked ? 0.20 : 0.30)
+        transformOrigin: stacked ? Item.Top : Item.Center
+        scale: root.awake ? (stacked ? Math.min(0.62, root.height * 0.33 / Math.max(1, height)) : 0.78) : 1.0
         opacity: root.started ? 1 : 0
         spacing: 0
         Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
@@ -136,7 +147,11 @@ Rectangle {
             id: timeText
             anchors.horizontalCenter: parent.horizontalCenter
             color: root.ink
-            font.family: "Noto Sans"; font.pixelSize: 144; font.weight: Font.Bold
+            horizontalAlignment: Text.AlignHCenter
+            lineHeight: clock.stacked ? 0.82 : 1.0
+            font.family: "Noto Sans"
+            font.pixelSize: root.clockStyle === "small" ? 64 : clock.stacked ? 170 : 144
+            font.weight: root.clockStyle === "thin" ? Font.ExtraLight : clock.stacked ? Font.Black : Font.Bold
             style: Text.Raised; styleColor: "#40000000"
         }
         Text {
@@ -150,7 +165,8 @@ Rectangle {
             interval: 1000; running: true; repeat: true; triggeredOnStart: true
             onTriggered: {
                 var now = new Date()
-                timeText.text = Qt.formatTime(now, "hh:mm")
+                var h = root.twelveHour ? String(now.getHours() % 12 || 12) : Qt.formatTime(now, "hh")
+                timeText.text = h + (clock.stacked ? "\n" : ":") + Qt.formatTime(now, "mm")
                 dateText.text = Qt.formatDate(now, "dddd d MMMM")
             }
         }
@@ -160,7 +176,7 @@ Rectangle {
     Rectangle {
         id: hint
         property real pulse: 1.0
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: root.middleX(width)
         y: parent.height * 0.80
         width: hintText.implicitWidth + 40; height: 40; radius: 20
         color: "#b0222830"
@@ -185,7 +201,7 @@ Rectangle {
         id: cardBox
         width: 420
         height: card.height
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: root.middleX(width)
         y: root.awake ? parent.height * 0.40 : parent.height * 0.46
         opacity: root.awake ? 1 : 0
         visible: opacity > 0.01
@@ -286,7 +302,7 @@ Rectangle {
                         spacing: 2
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.greeting() + ","
+                            text: root.welcome || root.greeting() + ","
                             color: root.dim
                             font.family: "Noto Sans"; font.pixelSize: 15
                         }

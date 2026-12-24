@@ -1,0 +1,51 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=red;orange;yellow;green;blue;purple;pink;grey;normal;
+X-KDE-Submenu=Folder colour
+Icon=color-picker
+
+[Desktop Action red]
+Name=Red
+Icon=folder-red
+Exec=python3 /usr/lib/devium/devium_icons.py folder red %F
+
+[Desktop Action orange]
+Name=Orange
+Icon=folder-orange
+Exec=python3 /usr/lib/devium/devium_icons.py folder orange %F
+
+[Desktop Action yellow]
+Name=Yellow
+Icon=folder-yellow
+Exec=python3 /usr/lib/devium/devium_icons.py folder yellow %F
+
+[Desktop Action green]
+Name=Green
+Icon=folder-green
+Exec=python3 /usr/lib/devium/devium_icons.py folder green %F
+
+[Desktop Action blue]
+Name=Blue
+Icon=folder-blue
+Exec=python3 /usr/lib/devium/devium_icons.py folder blue %F
+
+[Desktop Action purple]
+Name=Purple
+Icon=folder-purple
+Exec=python3 /usr/lib/devium/devium_icons.py folder purple %F
+
+[Desktop Action pink]
+Name=Pink
+Icon=folder-pink
+Exec=python3 /usr/lib/devium/devium_icons.py folder pink %F
+
+[Desktop Action grey]
+Name=Grey
+Icon=folder-grey
+Exec=python3 /usr/lib/devium/devium_icons.py folder grey %F
+
+[Desktop Action normal]
+Name=Back to normal
+Icon=edit-undo
+Exec=python3 /usr/lib/devium/devium_icons.py folder normal %F

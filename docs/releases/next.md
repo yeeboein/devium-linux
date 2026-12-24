@@ -23,6 +23,23 @@
 - **Fixed:** small icons near the clock stayed white on a light desktop.
 - **fastfetch matches your accent colour:** pick a colour in Devium Tools > Look and the Devium logo and labels in
   `fastfetch` use it too, the next time you run it. Very dark colours are lightened so you can still read them.
+- **Make it yours: a new page in Devium Tools with 15 ways to change how Devium looks.** All of it is optional and off until
+  you use it, and Undo takes back every change to your desktop:
+  - **Day and night looks:** one look by day, another by night, switched at the times you choose.
+  - **Look codes:** your whole look as a short code to send to a friend. Nothing goes to the internet.
+  - **Two-colour accent, icon shape** (rounded, circle, squircle, square, none) **and your own picture or emoji for any app.**
+  - **Folder colours:** per kind of folder, or right-click one folder in the file manager on KDE.
+  - **Your own window buttons and rounder corners.** On Hyprland only the corners change.
+  - **Pointers, fonts, terminal colours and sound packs**, including your own sounds.
+  - **Dock extras:** the marks under open apps, the space between icons and your own start button (KDE).
+  - **Login screen maker** and four more **boot animations**, also with your own logo.
+- **Two new desktop widgets:** a calendar and your battery.
+- **Open Windows programs:** double-click an .exe or .msi. Devium installs Wine the first time, after asking, and keeps the
+  program away from your own files unless you allow it. Programs and games with anti-cheat mostly don't work.
+- **Open Android apps (test):** double-click an .apk. It needs Waydroid, which Devium offers to install, a Wayland desktop
+  (KDE or Hyprland), 4 GB of memory and about 3 GB of space. Many phone apps won't run on a PC processor.
+- **Mac and iPhone files:** .dmg, .pkg and .ipa open like a folder. The apps in them can't run on Linux.
+- **Fixed (KDE):** open apps kept the accent colour from before until you opened them again, and desktop widgets stayed blue.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so
