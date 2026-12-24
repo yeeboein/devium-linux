@@ -20,10 +20,12 @@ say "$(uname -r), $(nproc) processors"; mem; grep binder /proc/filesystems
 ufw --force enable >/dev/null; ufw status | head -3
 open 'print("binder:", o.binder(), "kind:", repr(o.android_kind()), "memory: %.1f" % o.memory_gb(), "free: %.1f" % o.free_gb())'
 pacman -Sy >/dev/null
+command -v waydroid >/dev/null && say 'waydroid was already there'
 used() { df -m / | awk 'END{print $3}'; }
 before=$(used); s=$SECONDS
 bash $H "android-$kind" 2>&1 | grep -v 'Downloading.*\[\|^\[Down\|%' | tail -25
 [[ -e /etc/devium/android-$kind ]]; check $? "android-$kind set up in $((SECONDS-s)) s, takes $(( $(used)-before )) MB"
+command -v waydroid >/dev/null || { say "WRONG no Android, the rest makes no sense"; exit; }
 du -sm /var/lib/waydroid/images/* 2>/dev/null; ufw status | tail -8
 
 as weston --backend=headless --width=1280 --height=720 --socket=wayland-1 --idle-time=0 >/tmp/weston 2>&1 &

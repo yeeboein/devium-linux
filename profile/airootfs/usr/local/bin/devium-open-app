@@ -62,23 +62,29 @@ def boxed(safe):
 
 
 def busy(prefix):
-    """Is a Windows program (or Wine's own background part) still running on this drive C?"""
+    """Is a Windows program still running on this drive C? The process number of Wine's background part, or 0."""
     try:
         st = os.stat(prefix)
     except OSError:
-        return False
+        return 0
     mine = f"/server-{st.st_dev:x}-{st.st_ino:x}"
     for proc in glob.glob("/proc/[0-9]*/cwd"):
         try:
             if os.readlink(proc).endswith(mine):
-                return True
+                return int(proc.split("/")[2])
         except OSError:      # somebody else's program, or it just closed
             pass
-    return False
+    return 0
 
 
-def ready(safe, net):
-    """Programs on one drive C share Wine's background part, so one without internet can't run next to one with it.
+def sees(pid, path):
+    """Can the Windows part that is already running open this file? It has its own view of the disk (see wine_command)."""
+    return not path or os.path.exists(f"/proc/{pid}/root{os.path.abspath(path)}")
+
+
+def ready(safe, net, path=None):
+    """Programs on one drive C share Wine's background part, so one without internet can't run next to one with it,
+    and a program in a folder that part can't see has to wait too (only the first time: after that wine_command shows it).
     Waits a moment for the last one to finish. False: another program is still open."""
     if not boxed(safe):
         return True
@@ -88,7 +94,8 @@ def ready(safe, net):
     except OSError:
         last = ""
     for _ in range(24):
-        if last == word or not busy(PREFIX):
+        pid = busy(PREFIX)
+        if not pid or (last == word and sees(pid, path)):
             os.makedirs(os.path.dirname(NET), exist_ok=True)
             with open(NET, "w") as f:
                 f.write(word)
@@ -98,7 +105,8 @@ def ready(safe, net):
 
 
 def wine_command(path, safe, net):
-    """The command that runs one Windows file. safe: it only sees its own drive C and its own folder. No path: only make drive C."""
+    """The command that runs one Windows file. safe: it only sees its own drive C and the programs you added, none of your
+    other files. No path: only make drive C."""
     path = os.path.abspath(path) if path else ""
     run = ["wine", "start", "/wait", "/unix", path] if path else ["wineboot", "-i"]
     if not boxed(safe):
@@ -117,12 +125,16 @@ def wine_command(path, safe, net):
     for keep in (os.path.join(HOME, ".Xauthority"),):
         if os.path.exists(keep):
             box += ["--ro-bind", keep, keep]
-    if path.startswith(PREFIX + "/"):
-        pass
-    elif folder in COMMON:      # just this one file, not everything else in Downloads
-        box += ["--ro-bind", path, path]
-    else:                       # an unpacked game or program: its folder
-        box += ["--bind", folder, folder]
+    # The programs you added too: they share Wine's background part, so what the first one can't see, the next can't open.
+    others = [v["path"] for v in saved().values() if v.get("safe", True) and os.path.exists(v["path"])]
+    for file in dict.fromkeys([*others, path]):
+        place = os.path.dirname(file)
+        if file.startswith((PREFIX + "/", OPEN + "/")):
+            continue
+        if place in COMMON:     # just this one file, not everything else in Downloads
+            box += ["--ro-bind", file, file]
+        else:                   # an unpacked game or program: its folder
+            box += ["--bind", place, place]
     if not net:
         box.append("--unshare-net")
     return box + ["--die-with-parent", "--chdir", folder if folder not in COMMON else PREFIX] + run
@@ -378,9 +390,9 @@ def start_app(aid):
         return None
     v, began = saved().get(aid, {}), time.time()
     safe, net = drive(path) != OPEN and v.get("safe", True), v.get("net", True)
-    if not ready(safe, net):
+    if not ready(safe, net, path):
         subprocess.run(["notify-send", "-a", "Devium", "-i", "wine", "Close your other Windows programs first",
-                        "One with internet and one without can't be open together."])
+                        "This one can't start next to the ones that are open now."])
         return 1
     code = subprocess.run(wine_command(path, safe, net), env=wine_env(safe)).returncode
     if path.endswith(".lnk"):      # Wine doesn't wait for these: the program is still open
@@ -679,7 +691,7 @@ def window(path):
                                    "1 GB. Some programs and games, mostly those with anti-cheat, don't work."),
                                  *b, ("Install Wine", lambda: self.install(T("Installing Wine"), lambda: self.windows(f), "wine", "wine-mono", "wine-gecko"),
                                       not b), ("Cancel", self.close, False))
-            safe = QCheckBox(T("Keep my files away from it (it only sees its own folder)"))
+            safe = QCheckBox(T("Keep my files away from it (it only sees the programs you added)"))
             safe.setChecked(True)
             safe.setVisible(shutil.which("bwrap") is not None)
             net = QCheckBox(T("Let it use the internet"))
@@ -716,8 +728,8 @@ def window(path):
                       *([("Put it on my desktop", put, True)] if desktop_folder() and entries else []), ("Close", self.close, False))
 
         def start(self, f, safe, net):
-            if not ready(safe, net):
-                return self.page(T("Close your other Windows programs first"), T("A program with internet and one without can't be open together."),
+            if not ready(safe, net, f):
+                return self.page(T("Close your other Windows programs first"), T("This one can't start next to the ones that are open now."),
                                  ("Try again", lambda: self.start(f, safe, net), True), ("Close", self.close, False))
             prefix = PREFIX if boxed(safe) else OPEN
             os.makedirs(prefix, exist_ok=True)

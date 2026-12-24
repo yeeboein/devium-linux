@@ -46,9 +46,9 @@ class Card(QWidget):
 class DockPicker(QWidget):
     """Every dock style as a picture. picked = the id of the chosen one; changed(style) is called on a new pick."""
 
-    def __init__(self, picked, magnify=True, changed=None):
+    def __init__(self, picked, changed=None):
         super().__init__()
-        self.picked, self.magnify, self.changed = picked, magnify, changed or (lambda s: None)
+        self.picked, self.changed = picked, changed or (lambda s: None)
         l = QVBoxLayout(self)
         l.setContentsMargins(0, 0, 0, 0)
         self.grid = QGridLayout()
@@ -77,7 +77,7 @@ class DockPicker(QWidget):
         for c in self.cards:
             self.grid.removeWidget(c)
             c.deleteLater()
-        shown = [(i, s) for i, s in enumerate(dd.everything(), 1) if self.magnify or not s["magnify"]] + [(0, dd.ORIGINAL)]
+        shown = [(i, s) for i, s in enumerate(dd.everything(), 1)] + [(0, dd.ORIGINAL)]
         if self.picked not in [s["id"] for _, s in shown]:
             self.picked = "original"
         self.cards = [Card(i, s, self.choose) for i, s in shown]
@@ -90,8 +90,6 @@ class DockPicker(QWidget):
             c.mark(c.style_["id"] == self.picked, dd.accent())
         s = self.style_now()
         text = f"{s['name']}: {s['desc'] or dd.LAYOUTS[s['layout']]}."
-        if s["magnify"]:
-            text += " Uses Linux Magnify (about 90 MB, and a bit more memory than the other docks)."
         self.desc.setText(text)
         self.delete.setVisible(s["id"].startswith("my-"))
 
@@ -101,7 +99,7 @@ class DockPicker(QWidget):
         self.changed(self.style_now())
 
     def make(self):
-        d = MakeDock(self.style_now(), self.magnify, self)
+        d = MakeDock(self.style_now(), self)
         if d.exec():
             s = d.value()
             s["id"] = dd.new_id(s["name"])
@@ -121,7 +119,7 @@ class DockPicker(QWidget):
 
 
 class MakeDock(QDialog):
-    def __init__(self, start, magnify, parent=None):
+    def __init__(self, start, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Make your own dock")
         l = QVBoxLayout(self)
@@ -144,8 +142,7 @@ class MakeDock(QDialog):
         self.glass = self.slider(0, 90, glass)
         self.size = self.slider(40, 96, start["size"] or 64)
         self.magnify = QCheckBox("Icons grow under the mouse")
-        self.magnify.setChecked(magnify and start["magnify"])
-        self.magnify.setVisible(magnify)
+        self.magnify.setChecked(start["magnify"])
         for text, w in (("Name", self.name), ("Colour", self.colour), ("What's in it", self.layout_),
                         ("Round corners", self.corners), ("See-through", self.glass), ("Size", self.size), ("", self.magnify)):
             form.addRow(text, w)

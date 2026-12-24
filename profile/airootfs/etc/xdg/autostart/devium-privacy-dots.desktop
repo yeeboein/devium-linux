@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Microphone and camera dots
+Comment=A dot and a message when an app uses your microphone or camera
+Exec=/usr/lib/devium/unless-safe /usr/lib/devium/devium-privacy-dots
+Icon=devium
+NoDisplay=true
+OnlyShowIn=KDE;XFCE;
+X-KDE-autostart-phase=2

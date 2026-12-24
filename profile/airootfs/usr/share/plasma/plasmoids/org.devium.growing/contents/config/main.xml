@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="room" type="Int"><default>20</default></entry>
+    <entry name="grow" type="Int"><default>20</default></entry>
+  </group>
+</kcfg>

@@ -8,12 +8,21 @@
 
 ## New since gamma2 (in the next release)
 - **A new dock, rounded like on a Mac (KDE Plasma):** a rounded glass dock with a trash can at the end and small dots
-  under open apps. Wi-Fi, sound and the clock move to a small pill at the top right.
+  under open apps. Wi-Fi, sound and the clock sit at the end of it. Rather have them in a small pill at the top, or in
+  ArchPill? Pick it in Devium Configure > Look and feel, or in Devium Tools > Make it yours > Dock extras.
 - **Pick your dock:** Devium Configure > Look and feel has 12 docks to choose from: Classic Mac, Capsule, Dark glass,
   Islands, Magnify, All in one, Accent capsule, Ink, Clear, Mini, Light islands and Magnify dark. The dock from before
   is there too, and if you already use Devium, yours stays until you pick another. Your pinned apps are always kept.
 - **Make your own dock:** choose the colour, how round, how see-through, how big and what's in it, and save it.
   In the terminal: `devium-dock` shows them all and `devium-dock 3` uses one.
+- **The growing dock is built in now:** with Magnify, icons grow out of the dock under your mouse and the app's name rides on
+  top. Linux Magnify is no longer a separate download; if you have it, run Configure once and it is swapped for you.
+- **No bin on the taskbar if you don't want one:** Dock extras, Devium Configure or `devium-dock bin off`.
+- **Microphone and camera dots:** when an app uses your microphone you get a message, and the taskbar grows a little with an
+  orange dot; a green dot for the camera. Point at it to see which app. It listens to nothing and saves nothing, and you can
+  switch it off in Devium Tools > Background apps.
+- **Back to base KDE, Xfce or Hyprland with one button** (Devium Tools > Make it yours): takes every Devium look and feature
+  off your desktop. Your files and apps stay, and the same button brings your Devium desktop back as it was.
 - **`nurse`: a task manager in the terminal.** It shows RAM, storage, CPU, temperature and battery, says in plain words how
   the computer is doing and which app uses the most RAM, and lists every app and background program. Close one with K.
 - **`devium` command:** `devium nurse`, `devium update`, `devium dock`... type `devium` to see them.
@@ -36,8 +45,12 @@
 - **Two new desktop widgets:** a calendar and your battery.
 - **Open Windows programs:** double-click an .exe or .msi. Devium installs Wine the first time, after asking, and keeps the
   program away from your own files unless you allow it. Programs and games with anti-cheat mostly don't work.
-- **Open Android apps (test):** double-click an .apk. It needs Waydroid, which Devium offers to install, a Wayland desktop
-  (KDE or Hyprland), 4 GB of memory and about 3 GB of space. Many phone apps won't run on a PC processor.
+- **Windows programs like normal apps:** "Add to my apps" puts an .exe, also one made with Python, in your app menu and on
+  your desktop with its own icon. Programs with an installer get there by themselves.
+  Several can be open at the same time.
+- **Open Android apps (test):** double-click an .apk. Pick plain Android, which is private, or **Android with the Google Play
+  Store**, in Devium Configure > Windows and Android apps. It needs 4 GB of memory (8 GB is better). Many phone apps won't
+  run on a PC processor. On Xfce, Android opens in its own window.
 - **Mac and iPhone files:** .dmg, .pkg and .ipa open like a folder. The apps in them can't run on Linux.
 - **Fixed (KDE):** open apps kept the accent colour from before until you opened them again, and desktop widgets stayed blue.
 

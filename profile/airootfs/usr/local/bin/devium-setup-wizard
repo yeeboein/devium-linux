@@ -99,9 +99,8 @@ def available_packages(names):
     return set(re.findall(r"^Name\s*:\s*(\S+)", r.stdout, re.M))
 
 
-# Snapshot of the look taken just before Linux Magnify is turned on (restored when it's uninstalled)
+# Older versions could install Linux Magnify; this is the look from before it (put back when it goes)
 SNAP = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium", "before-magnify")
-SNAP_FILES = ["plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc", "kdeglobals", "plasmarc", "kwinrc"]
 
 
 def current_scheme():
@@ -241,7 +240,6 @@ class Wizard(QWidget):
 
         # Hide items whose repo packages don't exist (e.g. renamed upstream).
         all_pkgs = {p for page in cat.PAGES for it in page["items"] for p in it.get("pacman", [])}
-        all_pkgs |= set(cat.MAGNIFY["pacman"])
         self.avail = available_packages(all_pkgs) or all_pkgs   # offline: show everything
 
         root = QHBoxLayout(self)
@@ -529,9 +527,6 @@ class Wizard(QWidget):
                 places.addButton(b)
                 b.setStyleSheet("padding: 5px;")
                 clock_box.layout().addWidget(b)
-            clock_note = label("The growing dock (Magnify) has no room for a clock, so it always gets the pill or ArchPill.", "subtitle")
-            clock_note.setContentsMargins(30, 0, 0, 4)
-            clock_box.layout().addWidget(clock_note)
 
         def archpill_toggled(on):
             if on:
@@ -539,23 +534,14 @@ class Wizard(QWidget):
             qsbox.setEnabled(not on)    # ArchPill needs it, so it can't be unticked while ArchPill is on
         ap.toggled.connect(archpill_toggled)
         archpill_toggled(ap.isChecked())
-        mag = QCheckBox(f"Magnify dock   ({fmt_mb(cat.MAGNIFY['mb'])})")
-        mag.setToolTip("Linux Magnify: a dock that works like the macOS dock. Icons grow smoothly under your mouse, "
-                       "a dot shows open apps, icons bounce when apps start. It replaces the Devium dock while "
-                       "it runs (and copies its pinned apps), and has its own settings app.")
-        mag.setChecked(self.reconfig and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify")))
-        mag.toggled.connect(self.update_total)
-        # Ticking Linux Magnify also ticks ArchPill (they go well together); ArchPill can still be unticked
-        # (not when a growing dock style is picked below: that one keeps its own clock and Wi-Fi pill)
-        self.dock_ticks_magnify = False
-        mag.toggled.connect(lambda on: on and not self.dock_ticks_magnify and ap.isVisibleTo(inner) and ap.setChecked(True))
-        self.inputs["magnify"] = mag
         dock = QCheckBox("Hide the dock when a window covers it")
         dock.setChecked(True)
         self.inputs["dock-hide"] = dock
+        trash = QCheckBox("Show the bin on the taskbar")
+        trash.setChecked(devium_dock.has_bin(devium_dock.current()) if KDE and self.reconfig else True)
+        self.inputs["dock-bin"] = trash
         # Only show what works on this desktop:
         #  - ArchPill (Quickshell) needs a Wayland desktop such as KDE Plasma; on X11 / Xfce it's unreliable
-        #  - Linux Magnify needs its files on the ISO and its packages in the repos
         #  - the dock options are for the KDE dock
         wayland = os.environ.get("XDG_SESSION_TYPE", "wayland") == "wayland"
         shown = []
@@ -567,23 +553,13 @@ class Wizard(QWidget):
             if KDE and not on_top.isChecked():
                 on_bar.setChecked(True)
             qsbox.setChecked(False)
-        if os.path.isdir("/opt/linux-magnify") and set(cat.MAGNIFY["pacman"]) <= self.avail:
-            shown.append(mag)
-        else:
-            mag.setChecked(False)
         if KDE:
-            shown.append(dock)
-            clock_note.setVisible(mag in shown)
+            shown += [dock, trash]
         for b in shown:
             b.setStyleSheet("padding: 5px;")
             l.addWidget(b)
             if b is qsbox:
                 hint = label("Needed for ArchPill (ticked automatically when ArchPill is on)", "subtitle")
-                hint.setContentsMargins(30, 0, 0, 4)
-                l.addWidget(hint)
-            if b is mag:
-                hint = label("Like the macOS dock: icons grow under your mouse.\n"
-                             "Replaces the Devium dock and keeps your pinned apps.", "subtitle")
                 hint.setContentsMargins(30, 0, 0, 4)
                 l.addWidget(hint)
 
@@ -599,15 +575,15 @@ class Wizard(QWidget):
         if KDE:
             from dock_picker import DockPicker
 
-            def dock_changed(style):
-                if style["magnify"] or self.dock_ticks_magnify:
-                    self.dock_ticks_magnify = style["magnify"]
-                    mag.setChecked(style["magnify"])
+            def dock_changed(style):      # each style comes with a bin or without; your own choice wins
+                if not self.bin_chosen:
+                    trash.setChecked(devium_dock.has_bin(style))
+            self.bin_chosen = devium_dock.extras()["bin"] is not None
+            trash.clicked.connect(lambda: setattr(self, "bin_chosen", True))
             now = devium_dock.current()["id"] if self.reconfig else "dark-glass"
-            self.dock_ticks_magnify = bool((devium_dock.find(now) or {}).get("magnify")) and mag.isChecked()
             l.addWidget(label("Dock", "h2"))
             l.addWidget(label("Pick a look for your dock, or make your own. Your pinned apps stay.", "subtitle"))
-            self.dock_picker = DockPicker(now, mag in shown, dock_changed)
+            self.dock_picker = DockPicker(now, dock_changed)
             l.addWidget(self.dock_picker)
             no_dock = label("Base KDE uses KDE's own panel. Pick a Devium theme above to use these docks.", "subtitle")
             l.addWidget(no_dock)
@@ -696,6 +672,9 @@ class Wizard(QWidget):
         search.textChanged.connect(filter_)
         none_btn.clicked.connect(lambda: [b.setChecked(False) for b in self.tweak_boxes.values()])
         ol.addWidget(scroll(inner), 1)
+        if self.reconfig:
+            import base_dialog
+            ol.addWidget(base_dialog.Box(self))
         self.update_tweak_count()
         return outer
 
@@ -874,11 +853,7 @@ class Wizard(QWidget):
         if (self.checked("quickshell") or self.checked("archpill")) and not installed("quickshell"):
             pac += cat.ARCHPILL["pacman"]
             mb += cat.ARCHPILL["mb"]
-        if self.checked("magnify") and not all(installed(x) for x in cat.MAGNIFY["pacman"]):
-            pac += cat.MAGNIFY["pacman"]
-            mb += cat.MAGNIFY["mb"]
-        magnify_gone = (self.reconfig and not self.checked("magnify")
-                        and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify")))
+        magnify_gone = self.reconfig and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify"))
         # Unticked things that were installed: remove them (never Devium's base packages,
         # never packages another ticked item still needs)
         keep = base_packages() | {x for it in items for x in it.get("pacman", [])}
@@ -1021,6 +996,7 @@ class Wizard(QWidget):
         if self.reconfig:      # so all of it can be undone in one step
             lines.append("devium-look remember 'Devium Configure'")
         lines.append("export DEVIUM_LOOK_BUSY=1")
+        lines.append("python3 /usr/lib/devium/devium_base.py again")
         chosen = {it["id"]: it for it in p["items"]}
         # default browser / file manager / terminal
         for it in p["items"]:
@@ -1190,7 +1166,8 @@ class Wizard(QWidget):
         if styled:
             dock_cmd = (f"python3 /usr/lib/devium/devium_dock.py {q(self.dock_picker.picked)} --hiding={'dodge' if hiding == 'dodgewindows' else 'none'} "
                         f"--archpill={'on' if self.checked('archpill') else 'off'} "
-                        f"--pill={'on' if self.checked('top-pill') or self.checked('magnify') else 'off'}"
+                        f"--pill={'on' if self.checked('top-pill') else 'off'} "
+                        f"--bin={'on' if self.checked('dock-bin') else 'off'}"
                         + ("" if self.reconfig else f" --pins={q(','.join(launchers))}"))
             lines.append(dock_cmd)
             lines.append(restart_panel)
@@ -1203,26 +1180,9 @@ class Wizard(QWidget):
                          " ".join(f"{k}={'on' if v else 'off'}" for k, v in sorted(ch.items())))
         # ArchPill
         lines += devium_dock.archpill_script(self.checked("archpill"))
-        # Linux Magnify last, so it copies the finished dock (pinned apps, start icon, hide setting)
-        if self.checked("magnify"):
-            # as its README says: install.sh (yes to autostart), then --enable. On Plasma that backs up and
-            # removes the Plasma panel, copies the pinned apps and menu icon, and makes Meta open its menu.
-            lines.append("if [ -d /opt/linux-magnify ]; then rm -rf ~/.cache/linux-magnify-src && "
-                         "cp -r /opt/linux-magnify ~/.cache/linux-magnify-src && "
-                         "(cd ~/.cache/linux-magnify-src && ./install.sh --yes); fi")
-            # Snapshot the look first (dock, panels, colours, icons, theme, window style), so uninstalling
-            # Linux Magnify later puts back exactly what they had. Only once: re-enabling keeps the original.
-            if KDE:
-                lines.append(f"if [ ! -d {q(SNAP)} ]; then mkdir -p {q(SNAP)} && for f in {' '.join(SNAP_FILES)}; do "
-                             "[ -f ~/.config/$f ] && cp -a ~/.config/$f " + q(SNAP) + "/; done; fi")
-            lines.append("if [ -x ~/.local/bin/linux-magnify ]; then ~/.local/bin/linux-magnify --disable >/dev/null 2>&1; "
-                         + ("python3 /usr/lib/devium/devium_dock.py magnify-style; " if styled else "") +
-                         "~/.local/bin/linux-magnify --enable; fi")
-            if HYPR:
-                lines.append("grep -q '^exec-once = linux-magnify' ~/.config/hypr/hyprland.conf 2>/dev/null || "
-                             "printf '\\n# Linux Magnify dock\\nexec-once = linux-magnify\\n' >> ~/.config/hypr/hyprland.conf")
-        elif self.reconfig and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify")):
-            # unticked: turn it off (brings the Devium dock back, gives the Meta key back), then remove all of it
+        # Linux Magnify from an older version: the Devium dock grows by itself now
+        if self.reconfig and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify")):
+            # turn it off (brings the Devium dock back, gives the Meta key back), then remove all of it
             lines.append("~/.local/bin/linux-magnify --disable >/dev/null 2>&1; sleep 2")
             if HYPR:
                 lines.append("sed -i '/^# Linux Magnify dock$/d; /^exec-once = linux-magnify$/d' ~/.config/hypr/hyprland.conf 2>/dev/null")

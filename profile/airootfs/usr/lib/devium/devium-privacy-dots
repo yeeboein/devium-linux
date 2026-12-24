@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Shows when an app uses your microphone or camera: a notification, and a dot on the taskbar (orange: mic, green: camera).
+
+It sleeps until the sound system or the camera says something changed, listens to nothing itself and saves nothing.
+What is in use now is a set of empty files in $XDG_RUNTIME_DIR/devium-privacy/ ("mic Firefox"), which the taskbar shows.
+
+  devium-privacy-dots            for KDE and Xfce (starts at login; switch it off in Devium Tools > Background apps)
+  devium-privacy-dots --waybar   the same, and prints the dots for Hyprland's bar
+"""
+import ctypes
+import fcntl
+import glob
+import json
+import os
+import re
+import selectors
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import time
+
+FOLDER = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "devium-privacy")
+WAYBAR, TRAY = "--waybar" in sys.argv, "--tray" in sys.argv
+# programs that only show how loud it is, or pass the sound on to the app that really listens
+QUIET = re.compile(r"peak detect|pavucontrol|plasmashell|plasma pa|org\.kde\.|kded|easyeffects|wireplumber|volume control", re.I)
+PIPES = {"pipewire", "wireplumber", "pipewire-media-session"}
+IN_CREATE, IN_DELETE, IN_OPEN, IN_CLOSE = 0x100, 0x200, 0x20, 0x18
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from devium_i18n import T
+except ImportError:
+    def T(text):
+        return text
+
+
+def ask(*cmd):
+    try:
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=6, env={**os.environ, "LC_ALL": "C.UTF-8"})
+        return json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+
+
+def tidy(name):
+    name = re.sub(r"[/\x00-\x1f]", " ", str(name)).strip()[:40]
+    return name[:1].upper() + name[1:] if name else T("An app")
+
+
+def mic_users():
+    users = set()
+    streams = ask("pactl", "-f", "json", "list", "source-outputs")
+    if not streams:
+        return users
+    # a "monitor" is the sound that plays, not the microphone
+    monitors = {s.get("index") for s in ask("pactl", "-f", "json", "list", "sources")
+                if s.get("monitor_source") or str(s.get("name", "")).endswith(".monitor")}
+    for s in streams:
+        p = s.get("properties") or {}
+        who = p.get("application.name") or p.get("node.name") or p.get("application.process.binary") or ""
+        if (s.get("corked") or s.get("source") in monitors or p.get("stream.monitor") == "true" or p.get("node.passive") == "true"
+                or QUIET.search(" ".join(str(p.get(k, "")) for k in ("application.name", "application.id", "media.name", "node.name")))):
+            continue
+        users.add(tidy(who))
+    return users
+
+
+def camera_users(opened):
+    """Who has a camera open. opened: how many times it is open, also by programs we may not look into."""
+    users, piped = set(), False
+    for link in glob.glob("/proc/[0-9]*/fd/*"):
+        try:
+            if not re.match(r"/dev/video\d+$", os.readlink(link)):
+                continue
+            name = open(f"/proc/{link.split('/')[2]}/comm").read().strip()
+        except OSError:
+            continue
+        if name in PIPES:
+            piped = True
+        else:
+            users.add(tidy(name))
+    if piped:      # the app gets the picture through PipeWire: ask who
+        for o in ask("pw-dump"):
+            info = o.get("info") or {}
+            p = info.get("props") or {}
+            if p.get("media.class") == "Stream/Input/Video" and info.get("state") == "running":
+                users.add(tidy(p.get("application.name") or p.get("node.name") or ""))
+    if not users and opened > 0 and not piped:
+        users.add(SYSTEM)
+    return users
+
+
+SYSTEM = "System"      # for example myFace, which runs as the system
+
+
+class Dots:
+    def __init__(self):
+        os.makedirs(FOLDER, mode=0o700, exist_ok=True)
+        for f in os.listdir(FOLDER):
+            if f != ".lock":
+                os.remove(os.path.join(FOLDER, f))
+        self.now, self.told, self.tray = {"mic": set(), "camera": set()}, {}, None
+
+    def set(self, kind, users):
+        before = self.now[kind]
+        if users == before:
+            return
+        self.now[kind] = users
+        for u in before - users:
+            try:
+                os.remove(os.path.join(FOLDER, f"{kind} {u}"))
+            except OSError:
+                pass
+        for u in users - before:
+            open(os.path.join(FOLDER, f"{kind} {u}"), "w").close()
+            self.tell(kind, u)
+        if WAYBAR:
+            bar(self.now)
+        elif "XFCE" in os.environ.get("XDG_CURRENT_DESKTOP", "").upper():
+            busy = any(self.now.values())
+            if busy and (self.tray is None or self.tray.poll() is not None):
+                self.tray = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--tray"])
+            elif not busy and self.tray:
+                self.tray.terminate()
+                self.tray.wait()
+                self.tray = None
+
+    def tell(self, kind, who):
+        if who == SYSTEM or time.monotonic() - self.told.get((kind, who), -99) < 60 or not shutil.which("notify-send"):
+            return      # an app that keeps switching it on and off is told about once a minute
+        self.told[kind, who] = time.monotonic()
+        title = T("Your microphone is on") if kind == "mic" else T("Your camera is on")
+        subprocess.Popen(["notify-send", "-a", "Devium", "-t", "5000", "-i", "audio-input-microphone" if kind == "mic" else "camera-web",
+                          title, T("{app} is using it.").replace("{app}", who)], stderr=subprocess.DEVNULL)
+
+
+def words(now):
+    return "\n".join(f"{T('Microphone') if k == 'mic' else T('Camera')}: {', '.join(sorted(v))}" for k, v in now.items() if v)
+
+
+def bar(now):
+    dots = [f"<span color='{c}'>●</span>" for k, c in (("mic", "#ff9f0a"), ("camera", "#30d158")) if now[k]]
+    tip = words(now).replace("&", "&amp;").replace("<", "&lt;")
+    print(json.dumps({"text": " ".join(dots), "tooltip": tip, "class": "on" if dots else "off"}), flush=True)
+
+
+def on_disk():
+    now = {"mic": set(), "camera": set()}
+    for f in os.listdir(FOLDER):
+        kind, _, who = f.partition(" ")
+        if kind in now:
+            now[kind].add(who)
+    return now
+
+
+def tray():
+    """The dots in Xfce's tray. Only runs while something is in use."""
+    from PyQt6.QtCore import QFileSystemWatcher, QRectF, Qt
+    from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+    from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    app = QApplication(["devium-privacy-dots"])
+    icon, watch = QSystemTrayIcon(), QFileSystemWatcher([FOLDER])
+
+    def draw():
+        now = on_disk()
+        on = [c for k, c in (("mic", "#ff9f0a"), ("camera", "#30d158")) if now[k]]
+        pix = QPixmap(64, 64)
+        pix.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        for i, c in enumerate(on):
+            p.setBrush(QColor(c))
+            p.drawEllipse(QRectF(20 if len(on) == 1 else 4 + i * 32, 20, 24, 24))
+        p.end()
+        icon.setIcon(QIcon(pix))
+        icon.setToolTip(words(now))
+    watch.directoryChanged.connect(draw)
+    draw()
+    icon.show()
+    return app.exec()
+
+
+class Cameras:
+    """Tells when a camera is opened, closed, plugged in or taken out."""
+
+    def __init__(self):
+        self.libc = ctypes.CDLL(None, use_errno=True)
+        self.fd = self.libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+        self.watch, self.opened = {}, {}
+        self.libc.inotify_add_watch(self.fd, b"/dev", IN_CREATE | IN_DELETE)
+        self.find()
+
+    def find(self):
+        for dev in glob.glob("/dev/video[0-9]*"):
+            if dev not in self.watch.values():
+                w = self.libc.inotify_add_watch(self.fd, dev.encode(), IN_OPEN | IN_CLOSE)
+                if w >= 0:
+                    self.watch[w] = dev
+
+    def read(self):
+        """Something happened with a camera? (Not with another thing in /dev.)"""
+        try:
+            data = os.read(self.fd, 65536)
+        except BlockingIOError:
+            return False
+        at, ours = 0, False
+        while at < len(data):
+            w, mask, _c, n = struct.unpack_from("iIII", data, at)
+            name = data[at + 16:at + 16 + n].rstrip(b"\0")
+            at += 16 + n
+            if w in self.watch:
+                ours = True
+                self.opened[w] = max(0, self.opened.get(w, 0) + (1 if mask & IN_OPEN else -1 if mask & IN_CLOSE else 0))
+                if mask & 0x8000:      # taken out
+                    self.watch.pop(w)
+                    self.opened.pop(w, None)
+            elif name.startswith(b"video"):
+                ours = True
+                self.find()
+        return ours
+
+
+def main():
+    if TRAY:
+        return tray()
+    os.makedirs(FOLDER, mode=0o700, exist_ok=True)
+    lock = open(os.path.join(FOLDER, ".lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        if not WAYBAR:
+            return 0
+        last = None      # a second screen has its own bar: show what the first one finds
+        while True:
+            now = on_disk()
+            if now != last:
+                bar(now)
+                last = now
+            time.sleep(1)
+    signal.signal(signal.SIGTERM, lambda *_a: sys.exit(0))
+    dots, cameras, pick = Dots(), Cameras(), selectors.DefaultSelector()
+    if WAYBAR:
+        bar(dots.now)
+    pick.register(cameras.fd, selectors.EVENT_READ, "camera")
+    sound, again, check = None, 0, {"mic": 0.0, "camera": 0.0}      # when to look (0: nothing to look at)
+    try:
+        while True:
+            clock = time.monotonic()
+            if sound is None and clock >= again and shutil.which("pactl"):
+                sound = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                         env={**os.environ, "LC_ALL": "C.UTF-8"})
+                os.set_blocking(sound.stdout.fileno(), False)
+                pick.register(sound.stdout, selectors.EVENT_READ, "mic")
+                check["mic"] = clock + .4
+            waits = [t - clock for t in check.values() if t] + ([again - clock] if sound is None and shutil.which("pactl") else [])
+            for key, _m in pick.select(max(0, min(waits)) if waits else None):
+                if key.data == "camera":
+                    if cameras.read():      # a moment later: programs open a camera shortly just to see what it can do
+                        check["camera"] = time.monotonic() + .7
+                    continue
+                text = sound.stdout.read()
+                if text and b"source-output" in text:
+                    check["mic"] = check["mic"] or time.monotonic() + .4
+                elif not text:      # the sound system restarted
+                    pick.unregister(sound.stdout)
+                    sound.kill()
+                    sound.wait()
+                    sound, again = None, time.monotonic() + 5
+                    dots.set("mic", set())
+            clock = time.monotonic()
+            if check["mic"] and clock >= check["mic"]:
+                check["mic"] = 0.0
+                dots.set("mic", mic_users())
+            if check["camera"] and clock >= check["camera"]:
+                check["camera"] = 0.0
+                dots.set("camera", camera_users(sum(cameras.opened.values())))
+    finally:
+        if sound:
+            sound.kill()
+        for k in dots.now:
+            dots.set(k, set())
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)

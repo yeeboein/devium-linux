@@ -33,6 +33,7 @@ clock.writeConfig("dateDisplayFormat", "2");      // the date below the time
 clock.writeConfig("autoFontAndSize", false);
 clock.writeConfig("fontSize", 11);
 clock.writeConfig("fontWeight", 600);
+dock.addWidget("org.devium.privacy");      // the orange and green dots while the microphone or camera is on
 
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {

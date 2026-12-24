@@ -35,5 +35,4 @@ Devium Configure install Noto Color Emoji (OFL), Twemoji (CC-BY 4.0) or JoyPixel
 you accept when picking it). Devium does not ship Apple's emoji font.
 
 ## Devium's own projects that ship with it
-[ArchPill](https://github.com/yeeboein/archpill), [KDElite](https://github.com/yeeboein/kdelite) and
-[Linux Magnify](https://github.com/yeeboein/linux-magnify).
+[ArchPill](https://github.com/yeeboein/archpill) and [KDElite](https://github.com/yeeboein/kdelite).

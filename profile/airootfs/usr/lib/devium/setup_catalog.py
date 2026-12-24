@@ -416,9 +416,5 @@ SHELLS = [
 ARCHPILL = {"id": "archpill", "mb": 60, "pacman": ["quickshell", "qt6-svg", "qt6-declarative", "upower",
                                                    "brightnessctl", "libnotify"]}
 
-# Linux Magnify (https://github.com/yeeboein/linux-magnify): what its README asks for on Arch.
-# Quickshell gives it the start menu and the settings app.
-MAGNIFY = {"id": "magnify", "mb": 90, "pacman": ["git", "python", "gtk4", "gtk4-layer-shell", "python-gobject",
-                                                 "python-cairo", "python-xlib", "libnotify", "quickshell"],
-           # removed again when Linux Magnify is unticked (if nothing else needs them)
-           "own": ["gtk4-layer-shell", "python-xlib"]}
+# Older Devium versions could install Linux Magnify. Devium's own dock does that now, so Configure removes it with these.
+MAGNIFY = {"own": ["gtk4-layer-shell", "python-xlib"]}

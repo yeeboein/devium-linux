@@ -62,6 +62,7 @@ file_permissions=(
   ["/usr/local/bin/snip"]="0:0:755"
   ["/usr/lib/devium/support-dev"]="0:0:755"
   ["/usr/lib/devium/crash-catcher"]="0:0:755"
+  ["/usr/lib/devium/devium-privacy-dots"]="0:0:755"
   ["/usr/lib/devium/guest-reset"]="0:0:755"
   ["/usr/lib/devium/git-hooks/pre-commit"]="0:0:755"
   ["/usr/lib/devium/git-hooks/commit-msg"]="0:0:755"

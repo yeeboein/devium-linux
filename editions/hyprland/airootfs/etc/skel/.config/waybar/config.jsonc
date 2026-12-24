@@ -10,7 +10,7 @@
     "spacing": 6,
     "modules-left": ["image#start", "hyprland/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["tray", "pulseaudio", "network", "battery", "custom/tools"],
+    "modules-right": ["custom/privacy", "tray", "pulseaudio", "network", "battery", "custom/tools"],
 
     "image#start": {
         "path": "/usr/share/devium/start-button.png",
@@ -43,6 +43,11 @@
         "format": "{icon} {capacity}%",
         "format-charging": "󰂄 {capacity}%",
         "format-icons": ["󰂎", "󰁻", "󰁽", "󰁿", "󰂁", "󰁹"]
+    },
+    "custom/privacy": {
+        "exec": "/usr/lib/devium/devium-privacy-dots --waybar",
+        "return-type": "json",
+        "restart-interval": 30
     },
     "custom/tools": {
         "format": "󰒓",

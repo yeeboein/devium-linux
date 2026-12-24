@@ -736,6 +736,10 @@ class Dock(Dialog):
             del places["archpill"]
         self.where = picker(places, self.bar)
         self.fields(("Clock, Wi-Fi and sound:", self.where))
+        self.bin = QCheckBox(T("Show the bin on the taskbar"))
+        self.bin.setChecked(dd.has_bin(dd.current()))
+        self.usual_bin = dd.current()["layout"] == "mac"
+        self.add(self.bin)
         self.pic = QLabel()
         self.pic.setFixedSize(56, 56)
         self.back = X.button(T("Use the Devium logo"), lambda: self.logo(""), icon="edit-undo")
@@ -765,7 +769,8 @@ class Dock(Dialog):
             self.logo(mine)
 
     def go(self):
-        v = json.dumps({"marks": self.marks.currentData(), "spacing": self.space.value(), "start": self.start})
+        v = json.dumps({"marks": self.marks.currentData(), "spacing": self.space.value(), "start": self.start,
+                        "bin": None if self.bin.isChecked() == self.usual_bin else self.bin.isChecked()})
         where = self.where.currentData()
         if where == self.bar:
             return self.work([STUDIO, "set", "dock_extras", v])
@@ -1130,6 +1135,8 @@ def make_page(win):
                     X.row(X.button(T("Accent colours and wallpapers"), lambda: win.go("look"), icon="preferences-desktop-color"),
                           X.button(T("Tweaks"), lambda: ui.launch("devium-setup-wizard", "--customise"), icon="preferences-desktop-theme"),
                           X.button(T("Pick a dock"), lambda: ui.launch("devium-setup-wizard"), icon="user-desktop"))))
+    import base_dialog
+    page.add(X.card(base_dialog.Box(page, on_show)))
     page.finish()
     return page
 

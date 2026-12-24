@@ -94,7 +94,7 @@ A calm blue-grey theme in light and dark, a floating dock with the start button 
 pack: every app in the same soft gradient with its logo in white.
 
 Want more? Turn on **ArchPill**, a little pill at the top of the screen for music, volume and notifications,
-or **Linux Magnify**, a dock whose icons grow under your mouse. Both are optional.
+or the **Magnify** dock, whose icons grow under your mouse. Both are optional.
 
 ---
 
@@ -120,7 +120,7 @@ or **Linux Magnify**, a dock whose icons grow under your mouse. Both are optiona
 3. Icons – Beautiful by default.
 4. ArchPill – Optional.
 5. Terminal – support fix. Solved.
-6. Linux Magnify – Optional.
+6. The Magnify dock – Optional.
 
 ---
 

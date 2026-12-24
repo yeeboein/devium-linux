@@ -28,12 +28,12 @@ ESSENTIAL = re.compile(r"^(devium-firstrun|devium-setup-wizard|polkit|.*polkit.*
 # Friendlier words for common background apps
 NICE = {
     "devium-crash-catcher": ("Crash catcher", "Offers to send a report when an app crashes"),
+    "devium-privacy-dots": ("Microphone and camera dots", "A dot and a message when an app uses your microphone or camera"),
     "devium-snap-assist": ("Snap Assist", "Pick a window for the other half when you snap one to the side"),
     "devium-desk-widgets": ("Devium widgets", "Widgets on the desktop (Xfce and Hyprland)"),
     "org.kde.discover.notifier": ("Update notifications (Discover)", "Pop-ups about app updates (Devium Updates does this too)"),
     "org.kde.kdeconnect.daemon": ("Phone link (KDE Connect)", "Lets your phone connect to this computer"),
     "archpill": ("ArchPill", "The pill at the top of the screen"),
-    "linux-magnify": ("Linux Magnify", "The magnifying dock"),
     "baloo_file": ("File search indexing", "Indexes files so search is instant (uses memory and disk)"),
     "org.kde.yakuake": ("Yakuake", "Drop-down terminal"),
 }
@@ -131,7 +131,6 @@ def autostart_entries():
         on = e.get("Hidden", "false").lower() != "true" and e.get("X-GNOME-Autostart-enabled", "true").lower() != "false"
         out.append({"id": fid, "name": name, "desc": desc, "on": on, "exec": e.get("Exec", ""),
                     "user_path": os.path.join(USER_AUTOSTART, fid + ".desktop"), "src": f})
-    # ArchPill and Linux Magnify may start another way (their own autostart names)
     return out
 
 

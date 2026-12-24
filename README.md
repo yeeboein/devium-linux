@@ -59,7 +59,8 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
   or type `> command` to run something.
 - **[ArchPill](https://github.com/yeeboein/archpill)** if you want it: a little pill at the top of the
   screen with the time, music, volume and battery, and a control centre when you click it.
-- **Linux Magnify** if you want a macOS-style dock where the icons grow under your mouse.
+- **A dock that grows under your mouse**, like on a Mac, with the app's name on top. Built in: pick "Magnify" in Devium
+  Configure > Look and feel.
 - **`support`** in the terminal lists about 100 useful commands. `support fix` checks for common
   problems and fixes what it can, and `support learn` teaches you the terminal in 10 short lessons.
 - **`devium-new-project`** starts a Python, web, Node, Flask, Rust, Go, C, C++, Java or Discord bot
@@ -156,8 +157,8 @@ Devium is built on [Arch Linux](https://archlinux.org), [KDE Plasma](https://kde
 [Calamares](https://calamares.io) and a lot of other open source work. Icons use shapes from
 [Simple Icons](https://simpleicons.org) and KDE's Breeze.
 
-My other projects that ship with it: [ArchPill](https://github.com/yeeboein/archpill),
-[KDElite](https://github.com/yeeboein/kdelite) and [Linux Magnify](https://github.com/yeeboein/linux-magnify).
+My other projects that ship with it: [ArchPill](https://github.com/yeeboein/archpill) and
+[KDElite](https://github.com/yeeboein/kdelite).
 
 Made by [Yeeboein](https://github.com/yeeboein).
 

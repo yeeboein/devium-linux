@@ -25,6 +25,9 @@ if grep -qw 'devium.safe=1' /proc/cmdline 2>/dev/null; then
     exit 0
 fi
 
+# --- Base desktop ("Remove all Devium Customise features" in Devium Tools): nothing of Devium's look comes back by itself
+[[ -f $STATE/base-desktop ]] && exit 0
+
 # --- Dock safety net: if the dock's pinned apps went missing (e.g. after a hard reboot), restore them
 if [[ ! -d /run/archiso && -s $STATE/dock-launchers ]] && command -v qdbus6 >/dev/null; then
     (
@@ -179,6 +182,21 @@ if [[ -f $STATE/studio.json || -f $STATE/daynight.json ]]; then (sleep 4; devium
 
 # --- 1.0: once the first setup is done, Devium Configure lives in Devium Tools (hidden from the menu); every login, cheap
 sh /usr/lib/devium/hide-configure 2>/dev/null
+
+# --- gamma3: the microphone and camera dots go on the dock or bar you already have (once)
+if [[ ! -f $STATE/privacy-dots ]]; then
+    if command -v plasmashell >/dev/null && [[ -s $STATE/dock.js || ! -f $STATE/setup-done ]]; then
+        (sleep 14; qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "panels().forEach(function(p){
+            if (p.widgets('org.kde.plasma.icontasks').length && !p.widgets('org.devium.privacy').length) p.addWidget('org.devium.privacy'); });" \
+            >/dev/null 2>&1 && touch "$STATE/privacy-dots") &
+    else
+        wb="${XDG_CONFIG_HOME:-$HOME/.config}/waybar/config.jsonc"
+        if [[ -f $wb ]] && ! grep -q 'custom/privacy' "$wb" && grep -q '"modules-right": \["tray"' "$wb"; then
+            sed -i 's|"modules-right": \["tray"|"modules-right": ["custom/privacy", "tray"|; 0,/^    "custom\/tools": {/s||    "custom/privacy": { "exec": "/usr/lib/devium/devium-privacy-dots --waybar", "return-type": "json", "restart-interval": 30 },\n&|' "$wb"
+        fi
+        touch "$STATE/privacy-dots"
+    fi
+fi
 
 # --- 1.0: Meta+Shift+G turns glass mode off (and back on) (KDE; new users get it from /etc/skel)
 if command -v plasmashell >/dev/null && command -v kwriteconfig6 >/dev/null && [[ ! -f $STATE/glass-key ]]; then

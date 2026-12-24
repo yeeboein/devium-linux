@@ -31,7 +31,7 @@ def make(safe, net):
     return prefix
 
 
-def start(name, file, safe, net):
+def start(name, file, safe, net, leave=False):
     """Added, put on the desktop, started from its desktop icon."""
     prefix = make(safe, net)
     aid = o.add(DOWN + file, safe, net)
@@ -55,20 +55,31 @@ def start(name, file, safe, net):
     check(f"{name}: runs (safe={safe}, internet={net})", bool(result), f"{took:.1f} s | {result} | {wm}")
     check(f"{name}: files kept away={safe}", ("Documents: no" in result) == safe)
     check(f"{name}: internet={net}", ("internet: yes" in result) == net)
-    subprocess.run(["xdotool", "key", "Return" if "console" in name else "alt+F4"])
+    if leave:
+        return aid, p
+    close(name, p)
+    return aid
+
+
+def close(name, p):
+    if "console" in name:
+        subprocess.run(["xdotool", "key", "Return"])
+    else:      # click it first, or the key goes to the pretend desktop
+        subprocess.run("xdotool search --name '^My Python app$' windowactivate --sync key --clearmodifiers alt+F4", shell=True, timeout=10)
     try:
         p.wait(12)
     except subprocess.TimeoutExpired:
         check(f"{name}: closes", False)
         p.kill()
-    return aid
 
 
 start("console", "My console app.exe", True, True)
 start("console", "My console app.exe", True, False)
 start("window", "My window app.exe", True, True)
 start("window", "My window app.exe", False, True)
+_, first = start("window", "My window app.exe", True, True, True)      # two at once, the second from its own folder
 aid = start("folder", "My folder app/My folder app.exe", True, True)
+close("window", first)
 o.forget(aid)
 check("folder: gone from menu and desktop, its files stay", not os.path.exists(os.path.join(o.MENU, o.launcher(aid))) and
       not os.path.exists(os.path.expanduser("~/Desktop/" + o.launcher(aid))) and os.path.exists(DOWN + "My folder app/My folder app.exe"))

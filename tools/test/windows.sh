@@ -1,7 +1,7 @@
 #!/bin/bash
 # Opens real Windows programs with devium-open-app on Arch Linux (in a container, with a pretend screen).
-pacman -Syu --noconfirm --needed wine wine-mono wine-gecko bubblewrap python-pyqt6 xorg-server-xvfb xdotool imagemagick \
-    openbox xorg-xprop glib2 desktop-file-utils ttf-dejavu 7zip icoutils >/dev/null 2>&1 || echo "PACKAGES FAILED"
+pacman -Syu --noconfirm --needed wine wine-mono wine-gecko bubblewrap python-pyqt6 python-pillow xorg-server-xvfb xdotool imagemagick \
+    openbox xorg-xprop glib2 desktop-file-utils ttf-dejavu 7zip >/dev/null 2>/tmp/err || { cat /tmp/err; exit 1; }
 wine --version; df -h / | tail -1
 ln -s /repo/profile/airootfs/usr/lib/devium /usr/lib/devium
 ln -s /repo/profile/airootfs/usr/local/bin/devium-open-app /usr/local/bin/devium-open-app

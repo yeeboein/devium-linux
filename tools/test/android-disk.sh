@@ -4,6 +4,8 @@ set -e
 pacman -Sy --noconfirm --needed arch-install-scripts e2fsprogs >/dev/null 2>&1
 mkdir /new
 pacstrap -c /new base linux mkinitcpio weston dbus python-pyqt6 ufw unzip ttf-dejavu >/tmp/log 2>&1 || { tail -20 /tmp/log; exit 1; }
+[[ -e /new/etc/pacman.conf ]] || sed '/^NoExtract/d' /etc/pacman.conf > /new/etc/pacman.conf      # this container's pacman leaves some files out
+cp /etc/pacman.d/mirrorlist /new/etc/pacman.d/mirrorlist
 cp -r /repo/profile/airootfs/usr/lib/devium /new/usr/lib/devium
 install -m755 /repo/profile/airootfs/usr/local/bin/devium-open-app /new/usr/local/bin/
 install -m755 /repo/tools/test/android.sh /new/usr/local/bin/android-test
