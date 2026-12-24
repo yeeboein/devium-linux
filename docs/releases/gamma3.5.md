@@ -1,17 +1,29 @@
-# Devium gamma3
+# Devium gamma3.5
 
-Make Devium look the way you want, and open Windows and Android apps. Four downloads: **KDE Plasma**, **Xfce**, **Hyprland**
+Make Devium look the way you want, open Windows and Android apps, and type on the screen. Four downloads: **KDE Plasma**, **Xfce**, **Hyprland**
 and **Devium for Mac (Beta)** for Intel MacBooks.
 
 ## Updating
 From beta19 or later, press **Update Devium** in Devium Tools > Devium updates (or run
-`pkexec /usr/lib/devium/devium-helper refresh gamma3` in a terminal), then log out and back in.
+`pkexec /usr/lib/devium/devium-helper refresh gamma3.5` in a terminal), then log out and back in.
 
 ## Minimum
 A 64-bit Intel or AMD computer with 2 cores, 4 GB of memory and a 10 GB SSD or hard drive. Android apps need 6 GB more disk
 space and are nicer with 8 GB of memory.
 
 ## New
+- **On-screen keyboard (optional):** turn it on in Devium Configure > Linux tools or Devium Tools > On-screen keyboard. It opens
+  when you tap a text field, and a button on the taskbar (on Xfce: in the app menu) shows or hides it. It works on the login screen
+  too, but not on Hyprland's lock screen. Nothing you type is saved or sent anywhere, and turning it off puts your settings back.
+- **Microsoft Surface laptops:** the built-in keyboard loads right at the start, so you can type a disk password. For touch and pen
+  there is a button in Devium Tools > Drivers: it adds the signed linux-surface kernel and keeps your normal one in the boot menu.
+  Secure Boot has to be off.
+- **Fixed (Devium Configure):** if Arch had dropped one of the packages you picked, none of your picks were installed. Now only that
+  one is skipped, and you're told.
+- **Fixed:** cbonsai and the Twemoji, OpenMoji and JoyPixels emoji install again, and Devium has its own controller rules, because
+  Arch no longer has the package it used.
+- **Devium for Mac:** the Broadcom Wi-Fi driver for older MacBooks comes from a new package, because Arch dropped the old one. The fan
+  control app is gone from Arch too, so the Mac controls its fans by itself.
 - **Fits on a 10 GB drive:** the installer takes drives sold as 10 GB now, and old update files no longer pile up on small
   drives. You keep about 3.5 GB with KDE and 4.5 GB with Xfce.
 - **A new dock, rounded like on a Mac (KDE Plasma):** a rounded glass dock with a trash can at the end and small dots
@@ -67,6 +79,7 @@ space and are nicer with 8 GB of memory.
 - **Fixed:** ArchPill starts when you switch it on in Devium Configure or Devium Tools.
 
 ## Good to know
-- Not tested on real hardware yet: a real camera with the dots, signing in to Google in the Play Store, and ArchPill switching.
+- There is no separate gamma3: everything planned for it is in here.
+- Not tested on real hardware yet: a Microsoft Surface, a touchscreen, a real camera with the dots, signing in to Google in the Play Store, and ArchPill switching.
 - Google decides which computers may use the Play Store: Devium shows you the ID to register the first time. The Play Store
   version sends data to Google, plain Android doesn't.
