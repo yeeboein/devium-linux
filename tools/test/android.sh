@@ -43,6 +43,7 @@ fi
 sleep 25
 as waydroid app list > /tmp/apps; grep -A1 "^Name" /tmp/apps | paste - - - | cut -c1-110
 grep -q org.fdroid.fdroid /tmp/apps; check $? "the .apk is installed"
+w=$SECONDS; for i in $(seq 90); do compgen -G "/home/t/.local/share/applications/waydroid.org.fdroid*" >/dev/null && break; sleep 1; done; say "menu entry after another $((SECONDS-w)) s"
 ls /home/t/.local/share/applications; grep -h "^Name=F-Droid" /home/t/.local/share/applications/*.desktop; check $? "it has a menu entry"
 ls -la /home/t/.local/share/applications/waydroid.org.fdroid.fdroid.desktop && grep -E '^(Exec|Icon)' /home/t/.local/share/applications/waydroid.org.fdroid.fdroid.desktop
 shot() { waydroid shell -- sh -c 'screencap -p' > "/out/$1.png" 2>/dev/null; ls -la "/out/$1.png"; }
