@@ -214,6 +214,7 @@ INDEX = """[Icon Theme]
 Name={name}
 Comment=Devium app icons: the Devium gradient with each app's logo in white
 Inherits={inherits}
+FollowsColorScheme=true
 Example=devium
 Directories=scalable/apps,scalable/places,scalable/mimetypes
 

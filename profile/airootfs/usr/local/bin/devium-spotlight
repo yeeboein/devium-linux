@@ -731,7 +731,7 @@ class Spotlight(QWidget):
                     self.add(*it)
                 for f in find_files(q):
                     self.add(os.path.basename(f), f.replace(HOME, "~", 1),
-                             "folder" if os.path.isdir(f) else "text-x-generic", ("open", f),
+                             "folder" if os.path.isdir(f) else "text-plain", ("open", f),
                              T("Folder") if os.path.isdir(f) else T("File"))
                 # the web: a site shortcut ("yt cats"), an address ("github.com"), or a normal web search
                 word, _, rest = raw.strip().partition(" ")

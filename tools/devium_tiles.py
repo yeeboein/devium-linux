@@ -1,6 +1,7 @@
 """Shapes drawn from scratch for the Devium icon theme, in the same style as the app icons: a rounded square
 in the Devium gradient with a white shape on it. Folders and files have their symbol cut into the shape.
 Used by tools/make-folder-icons.py (folders, files, trash) and tools/make-icons.py (Dolphin, file managers)."""
+import os
 TOP, BOTTOM = "#8fb4d8", "#b4b8e0"
 CUT = "#9fb4dc"        # the symbol is "cut out" of the white shape in the tile's own colour
 
@@ -56,7 +57,7 @@ FOLDER_NAMES = {
 }
 
 FILE_NAMES = {   # freedesktop mimetype icon names
-    "text": ["text-x-generic", "text-plain", "application-x-zerosize", "unknown", "application-octet-stream",
+    "text": ["devium-file-text", "text-plain", "application-x-zerosize", "unknown", "application-octet-stream",
              "text-markdown", "text-x-readme"],
     "documents": ["x-office-document", "application-vnd.oasis.opendocument.text", "application-msword",
                   "application-vnd.openxmlformats-officedocument.wordprocessingml.document", "application-rtf"],
@@ -65,9 +66,9 @@ FILE_NAMES = {   # freedesktop mimetype icon names
               "application-vnd.ms-excel", "application-vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
     "slides": ["x-office-presentation", "application-vnd.oasis.opendocument.presentation",
                "application-vnd.ms-powerpoint", "application-vnd.openxmlformats-officedocument.presentationml.presentation"],
-    "pictures": ["image-x-generic", "image-png", "image-jpeg", "image-gif", "image-webp", "image-svg+xml", "image-bmp"],
-    "videos": ["video-x-generic", "video-mp4", "video-x-matroska", "video-webm", "video-quicktime"],
-    "music": ["audio-x-generic", "audio-mpeg", "audio-flac", "audio-ogg", "audio-x-wav", "audio-mp4"],
+    "pictures": ["devium-file-image", "image-png", "image-jpeg", "image-gif", "image-webp", "image-svg+xml", "image-bmp"],
+    "videos": ["devium-file-video", "video-mp4", "video-x-matroska", "video-webm", "video-quicktime"],
+    "music": ["devium-file-audio", "audio-mpeg", "audio-flac", "audio-ogg", "audio-x-wav", "audio-mp4"],
     "zip": ["package-x-generic", "application-zip", "application-x-tar", "application-x-compressed-tar",
             "application-x-7z-compressed", "application-x-rar", "application-gzip", "application-x-xz-compressed-tar",
             "application-x-zstd-compressed-tar"],
@@ -80,6 +81,21 @@ FILE_NAMES = {   # freedesktop mimetype icon names
                 "application-vnd.flatpak.ref", "application-x-appimage"],
     "font": ["font-x-generic", "application-x-font-ttf", "font-ttf", "font-otf", "application-x-font-otf"],
 }
+
+
+def _every_type():
+    """Name every audio, video, image and text type (tools/file-types.txt, from shared-mime-info) instead of having
+    audio-x-generic and friends: KDE would use those for anything it can't find here that starts the same way, so the
+    volume icon (audio-volume-high) became a music file."""
+    kinds = {"audio": "music", "video": "videos", "image": "pictures", "text": "text"}
+    done = {n for names in FILE_NAMES.values() for n in names}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "file-types.txt")) as f:
+        for name in f.read().split():
+            if name not in done and not name.endswith("-x-generic"):
+                FILE_NAMES[kinds[name.split("-")[0]]].append(name)
+
+
+_every_type()
 
 
 def _symbol(kind, color, scale, tx, ty, width=2.4):

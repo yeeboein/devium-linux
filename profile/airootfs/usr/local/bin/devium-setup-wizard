@@ -1077,14 +1077,12 @@ class Wizard(QWidget):
             for f in (dock_file, devium_dock.STATE):
                 if os.path.exists(f):
                     os.remove(f)
-        # Remember the pinned apps (the login check puts them back if they ever go missing), then restart
-        # the panel cleanly so Plasma writes the new dock to disk now, not only at logout.
+        # Remember the pinned apps (the login check puts them back if they ever go missing). Further down the panel is
+        # restarted cleanly, so Plasma writes the new dock to disk now, not only at logout.
         restart_panel = ("sleep 2; systemctl --user restart plasma-plasmashell.service 2>/dev/null || "
                          "(kquitapp6 plasmashell; sleep 1; setsid kstart plasmashell >/dev/null 2>&1 &); sleep 4")
         if not styled:
             lines.append(f"mkdir -p {q(CONFIG)} && printf '%s\\n' {q(','.join(launchers))} > {q(os.path.join(CONFIG, 'dock-launchers'))}")
-        if KDE and not styled:
-            lines.append(restart_panel)
         # theme (the Devium themes come with the big floating dock; Base KDE gets KDE's normal panel)
         light = self.checked("theme-light")
         if self.checked("style-kde"):
@@ -1143,6 +1141,9 @@ class Wizard(QWidget):
         else:
             lines.append(f"/usr/lib/plasma-changeicons {icon_theme} 2>/dev/null || "
                          f"kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme {icon_theme}")
+        # Base KDE: restart the panel now that the theme and icons are switched, so it doesn't keep the old ones
+        if KDE and not styled:
+            lines.append(restart_panel)
         # KDE Lite / Full KDE (KDElite only changes your own settings and can be undone)
         if self.checked("kde-lite"):
             lines.append(f"bash {KDELITE} apply")

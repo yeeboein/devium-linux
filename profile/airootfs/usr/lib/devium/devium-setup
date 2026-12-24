@@ -245,6 +245,10 @@ package_setup() {
     # things earlier versions had that are gone now (an update copies new files but doesn't delete old ones)
     rm -f /etc/xdg/autostart/devium-loading.desktop /usr/local/bin/devium-loading
     rm -f /etc/xdg/fastfetch/{medium,compact,stacked}{,-norev}.jsonc /usr/share/devium/fastfetch-logo-small.txt
+    # KDE used these for the volume icon and other icons that start the same way (each file type has its own name now)
+    for k in audio video image text; do
+        rm -f /usr/share/icons/Devium{,-Dark}/scalable/mimetypes/$k-x-generic.svg
+    done
     # About Devium is for the live USB only (an update used to copy it onto installed systems)
     [[ -d /run/archiso ]] || rm -f /usr/share/applications/devium-about.desktop
     # 1.0: home screen pages are gone (devium-firstrun takes them off the desktop)

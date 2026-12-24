@@ -221,12 +221,7 @@ DEVELOPERS = [
     # name, role, picture, link
     ("Yeeboein", "Owner", "/usr/share/devium/credits/yeeboein.png", "https://github.com/yeeboein"),
 ]
-CREDITS = [
-    ("ArchPill", "Dynamic-Island-style pill", "https://github.com/yeeboein/archpill"),
-    ("KDElite", "Lighter KDE Plasma", "https://github.com/yeeboein/kdelite"),
-    ("Arch Linux", "The base system", "https://archlinux.org"),
-    ("KDE Plasma", "The desktop", "https://kde.org/plasma-desktop"),
-]
+WEBSITE = "https://yeeboein.com"
 
 
 def round_pixmap(path, size):
@@ -250,7 +245,7 @@ def round_pixmap(path, size):
 
 
 def developers_widget():
-    """Cards for each developer, then credits for the projects Devium is built on."""
+    """Cards for each developer, then "Made with love" and the website. (Credits for other projects: CREDITS.md)"""
     w = QWidget()
     col = QVBoxLayout(w)
     col.setContentsMargins(0, 0, 0, 0)
@@ -275,14 +270,11 @@ def developers_widget():
         txt.linkActivated.connect(lambda url: open_link(url, w))
         row.addWidget(txt, 1)
         col.addWidget(card)
-    c = QLabel(T("Built with"))
-    c.setObjectName("h2")
-    col.addWidget(c)
-    links = QLabel("<br>".join(f"<a href='{u}' style='color:{ACCENT}'>{n}</a> &nbsp;—&nbsp; {T(d)}"
-                               for n, d, u in CREDITS))
-    links.linkActivated.connect(lambda url: open_link(url, w))
-    links.setMinimumHeight(links.sizeHint().height() + 8)
-    col.addWidget(links)
+    love = QLabel(f"{T('Made with love')}<br><a href='{WEBSITE}' style='color:{ACCENT}'>Yeeboein.com</a>")
+    love.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    love.linkActivated.connect(lambda url: open_link(url, w))
+    col.addSpacing(6)
+    col.addWidget(love)
     return w
 
 

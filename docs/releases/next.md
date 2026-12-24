@@ -18,6 +18,8 @@
   the computer is doing and which app uses the most RAM, and lists every app and background program. Close one with K.
 - **`devium` command:** `devium nurse`, `devium update`, `devium dock`... type `devium` to see them.
 - **Running Configure again keeps your pinned apps** (it used to put back just the terminal).
+- **Fixed:** the sound icon in the KDE panel was a music file; it is a speaker again.
+- **About Devium** on the live USB now ends with "Made with love" and Yeeboein.com.
 - **Fixed:** small icons near the clock stayed white on a light desktop.
 - **fastfetch matches your accent colour:** pick a colour in Devium Tools > Look and the Devium logo and labels in
   `fastfetch` use it too, the next time you run it. Very dark colours are lightened so you can still read them.
