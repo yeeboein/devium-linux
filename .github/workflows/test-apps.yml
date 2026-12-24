@@ -1,0 +1,39 @@
+name: Test apps from other systems
+
+# Runs real Windows and Android apps the way devium-open-app does. Started by hand; it doesn't build an ISO.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/test-apps.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    name: What Arch offers
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 15
+    steps:
+      - name: Packages and kernels
+        run: |
+          pacman -Sy --noconfirm >/dev/null
+          for p in waydroid python-gbinder libgbinder libglibutil wine wine-mono wine-gecko icoutils cage weston 7zip; do
+            pacman -Si $p 2>/dev/null | awk -v p=$p '/^Repository/{r=$3} /^Version/{v=$3} /^Download Size/{d=$4$5} /^Installed Size/{print p, r, v, d, $4$5; f=1} END{if(!f) print p, "NOT IN ARCH"}'
+          done
+          pacman -Sw --noconfirm --cachedir /tmp/k linux linux-zen linux-lts >/dev/null 2>&1
+          pacman -S --noconfirm --needed zstd kmod git >/dev/null 2>&1
+          for k in linux linux-zen linux-lts; do
+            f=$(ls /tmp/k/$k-[0-9]*.pkg.tar.zst | head -1); mkdir -p /tmp/x/$k; tar -xf $f -C /tmp/x/$k
+            m=$(ls -d /tmp/x/$k/usr/lib/modules/*); echo "== $k $(basename $m)"
+            find $m -name '*binder*'; grep -a binder $m/modules.builtin || echo "no built-in binder"
+            pacman -Sw --noconfirm --cachedir /tmp/h $k-headers >/dev/null 2>&1
+            tar -xOf $(ls /tmp/h/$k-headers-*.pkg.tar.zst | head -1) --wildcards '*/build/.config' 2>/dev/null | grep -E 'BINDER|CONFIG_ANDROID' || true
+          done
+      - name: The AUR recipe
+        run: |
+          for p in waydroid python-gbinder libgbinder libglibutil waydroid-image-gapps; do
+            git clone -q --depth 1 https://aur.archlinux.org/$p.git /tmp/a/$p && echo "== $p" && grep -E '^\s*(pkgname|pkgver|depends|makedepends|optdepends|install)|^\s+[^#]*:' /tmp/a/$p/.SRCINFO | head -40 || echo "$p: no AUR"
+          done
