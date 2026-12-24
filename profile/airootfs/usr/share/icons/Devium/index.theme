@@ -2,6 +2,7 @@
 Name=Devium
 Comment=Devium app icons: the Devium gradient with each app's logo in white
 Inherits=breeze,Papirus,Adwaita,hicolor
+FollowsColorScheme=true
 Example=devium
 Directories=scalable/apps,scalable/places,scalable/mimetypes
 

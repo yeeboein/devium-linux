@@ -7,6 +7,18 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma2 (in the next release)
+- **A new dock, rounded like on a Mac (KDE Plasma):** a rounded glass dock with a trash can at the end and small dots
+  under open apps. Wi-Fi, sound and the clock move to a small pill at the top right.
+- **Pick your dock:** Devium Configure > Look and feel has 12 docks to choose from: Classic Mac, Capsule, Dark glass,
+  Islands, Magnify, All in one, Accent capsule, Ink, Clear, Mini, Light islands and Magnify dark. The dock from before
+  is there too, and if you already use Devium, yours stays until you pick another. Your pinned apps are always kept.
+- **Make your own dock:** choose the colour, how round, how see-through, how big and what's in it, and save it.
+  In the terminal: `devium-dock` shows them all and `devium-dock 3` uses one.
+- **`nurse`: a task manager in the terminal.** It shows RAM, storage, CPU, temperature and battery, says in plain words how
+  the computer is doing and which app uses the most RAM, and lists every app and background program. Close one with K.
+- **`devium` command:** `devium nurse`, `devium update`, `devium dock`... type `devium` to see them.
+- **Running Configure again keeps your pinned apps** (it used to put back just the terminal).
+- **Fixed:** small icons near the clock stayed white on a light desktop.
 - **fastfetch matches your accent colour:** pick a colour in Devium Tools > Look and the Devium logo and labels in
   `fastfetch` use it too, the next time you run it. Very dark colours are lightened so you can still read them.
 

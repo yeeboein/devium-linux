@@ -8,7 +8,7 @@ Theme=Devium-Dark
 widgetStyle=Breeze
 
 [plasmarc][Theme]
-name=breeze-dark
+name=devium-dock
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors

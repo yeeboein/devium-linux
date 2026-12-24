@@ -237,6 +237,11 @@ strip_live_repo() {
 }
 
 package_setup() {
+    # the dock theme new KDE users start with (Dark glass; the other styles are made when you pick one: devium-dock)
+    if command -v plasmashell >/dev/null; then
+        mkdir -p /usr/share/plasma/desktoptheme
+        python3 /usr/lib/devium/devium_dock.py system-theme /usr/share/plasma/desktoptheme || true
+    fi
     # things earlier versions had that are gone now (an update copies new files but doesn't delete old ones)
     rm -f /etc/xdg/autostart/devium-loading.desktop /usr/local/bin/devium-loading
     rm -f /etc/xdg/fastfetch/{medium,compact,stacked}{,-norev}.jsonc /usr/share/devium/fastfetch-logo-small.txt
@@ -369,6 +374,7 @@ case "${1:-}" in
             --exclude=./usr/share/applications/devium-about.desktop \
             -cf - . | tar -C / --no-same-owner -xf -
         chmod 755 /usr/local/bin/devium-* /usr/local/bin/support /usr/local/bin/snip /usr/local/bin/fastfetch \
+            /usr/local/bin/devium /usr/local/bin/nurse \
             /usr/lib/devium/devium-* /usr/lib/devium/support-* /usr/lib/devium/crash-catcher \
             /usr/lib/devium/guest-reset /usr/lib/devium/widget-data /usr/lib/devium/patch-lockscreen /usr/lib/devium/notify-inhibit /usr/lib/devium/git-hooks/* 2>/dev/null
         package_setup

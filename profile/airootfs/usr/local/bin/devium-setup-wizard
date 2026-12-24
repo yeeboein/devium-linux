@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFrame, QHBo
 import devium_ui as ui
 import setup_catalog as cat
 import look_tweaks as looks
+import devium_dock
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium")
 DONE_MARKER = os.path.join(CONFIG, "setup-done")
@@ -402,7 +403,7 @@ class Wizard(QWidget):
             l.addWidget(live)
         if not shutil.which("pacman") or subprocess.run(
                 ["sh", "-c", "curl -fsI -m 6 https://archlinux.org >/dev/null"]).returncode != 0:
-            warn = label("No internet connection. Connect to Wi-Fi (network icon in the dock) "
+            warn = label("No internet connection. Connect to Wi-Fi (the network icon next to the clock) "
                          "before installing your picks.")
             warn.setStyleSheet("color: #f59e0b;")
             warn.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -523,7 +524,9 @@ class Wizard(QWidget):
         mag.setChecked(self.reconfig and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify")))
         mag.toggled.connect(self.update_total)
         # Ticking Linux Magnify also ticks ArchPill (they go well together); ArchPill can still be unticked
-        mag.toggled.connect(lambda on: on and ap.isVisibleTo(inner) and ap.setChecked(True))
+        # (not when a growing dock style is picked below: that one keeps its own clock and Wi-Fi pill)
+        self.dock_ticks_magnify = False
+        mag.toggled.connect(lambda on: on and not self.dock_ticks_magnify and ap.isVisibleTo(inner) and ap.setChecked(True))
         self.inputs["magnify"] = mag
         dock = QCheckBox("Hide the dock when a window covers it")
         dock.setChecked(True)
@@ -566,6 +569,28 @@ class Wizard(QWidget):
                 "style-devium" if scheme.startswith("Devium") else "style-kde") if self.reconfig else "style-devium")
         l.addWidget(label("The Devium fastfetch logo looks the same with every theme.", "subtitle"))
         l.addWidget(self.theme_previews())
+        self.dock_picker = None
+        if KDE:
+            from dock_picker import DockPicker
+
+            def dock_changed(style):
+                if style["magnify"] or self.dock_ticks_magnify:
+                    self.dock_ticks_magnify = style["magnify"]
+                    mag.setChecked(style["magnify"])
+            now = devium_dock.current()["id"] if self.reconfig else "dark-glass"
+            self.dock_ticks_magnify = bool((devium_dock.find(now) or {}).get("magnify")) and mag.isChecked()
+            l.addWidget(label("Dock", "h2"))
+            l.addWidget(label("Pick a look for your dock, or make your own. Your pinned apps stay.", "subtitle"))
+            self.dock_picker = DockPicker(now, mag in shown, dock_changed)
+            l.addWidget(self.dock_picker)
+            no_dock = label("Base KDE uses KDE's own panel. Pick a Devium theme above to use these docks.", "subtitle")
+            l.addWidget(no_dock)
+
+            def base_kde(on):
+                self.dock_picker.setVisible(not on)
+                no_dock.setVisible(on)
+            self.inputs["style-kde"].toggled.connect(base_kde)
+            base_kde(self.checked("style-kde"))
         l.addStretch(1)
         return scroll(inner)
 
@@ -880,6 +905,8 @@ class Wizard(QWidget):
                 f"{p['shell']['name']} shell",
                 "ArchPill on" if self.checked("archpill") else "ArchPill off",
                 "Quickshell" if self.checked("quickshell") else "no Quickshell"]
+        if self.dock_picker and not self.checked("style-kde"):
+            look.append(f"{self.dock_picker.style_now()['name']} dock")
         n_tweaks = sum(1 for v in self.tweak_changes().values() if v)
         if n_tweaks:
             look.append(f"{n_tweaks} look tweak{'s' if n_tweaks != 1 else ''}")
@@ -1038,24 +1065,26 @@ class Wizard(QWidget):
               "t.writeConfig('launchers','" + ",".join(launchers) + "'); t.writeConfig('iconSpacing','2');"
               " t.reloadConfig();"
               + "".join(f"p.addWidget('{w}');" for w in right) + " });")
-        lines.append(f"(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript {q(js)} "
-                     f"|| qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript {q(js)}) >/dev/null 2>&1")
+        styled = KDE and not self.checked("style-kde")      # the Devium themes: devium-dock builds the dock (further down)
+        if not styled:
+            lines.append(f"(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript {q(js)} "
+                         f"|| qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript {q(js)}) >/dev/null 2>&1")
         # Remember the dock layout: at login, if the start button ever ends up behind the apps again
         # (e.g. after a hard reboot), the same script puts it back in front.
         os.makedirs(CONFIG, exist_ok=True)
         dock_file = os.path.join(CONFIG, "dock.js")
         if self.checked("style-kde"):
-            if os.path.exists(dock_file):
-                os.remove(dock_file)
-        else:
-            with open(dock_file, "w") as fh:
-                fh.write(js)
+            for f in (dock_file, devium_dock.STATE):
+                if os.path.exists(f):
+                    os.remove(f)
         # Remember the pinned apps (the login check puts them back if they ever go missing), then restart
         # the panel cleanly so Plasma writes the new dock to disk now, not only at logout.
-        lines.append(f"mkdir -p {q(CONFIG)} && printf '%s\\n' {q(','.join(launchers))} > {q(os.path.join(CONFIG, 'dock-launchers'))}")
-        if KDE:
-            lines.append("sleep 2; systemctl --user restart plasma-plasmashell.service 2>/dev/null || "
+        restart_panel = ("sleep 2; systemctl --user restart plasma-plasmashell.service 2>/dev/null || "
                          "(kquitapp6 plasmashell; sleep 1; setsid kstart plasmashell >/dev/null 2>&1 &); sleep 4")
+        if not styled:
+            lines.append(f"mkdir -p {q(CONFIG)} && printf '%s\\n' {q(','.join(launchers))} > {q(os.path.join(CONFIG, 'dock-launchers'))}")
+        if KDE and not styled:
+            lines.append(restart_panel)
         # theme (the Devium themes come with the big floating dock; Base KDE gets KDE's normal panel)
         light = self.checked("theme-light")
         if self.checked("style-kde"):
@@ -1125,6 +1154,15 @@ class Wizard(QWidget):
                 lines.append("kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled true")
                 lines.append("qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1; true")
         lines.append(f"mkdir -p {q(CONFIG)} && touch {q(os.path.join(CONFIG, 'shell-chosen'))}")
+        # The dock style, after the theme (it brings its own) and before the tweaks (which can still change the dock).
+        # The first setup pins the chosen terminal; later runs keep the apps you pinned.
+        dock_cmd = ""
+        if styled:
+            dock_cmd = (f"python3 /usr/lib/devium/devium_dock.py {q(self.dock_picker.picked)} --hiding={'dodge' if hiding == 'dodgewindows' else 'none'} "
+                        f"--archpill={'on' if self.checked('archpill') else 'off'}"
+                        + ("" if self.reconfig else f" --pins={q(','.join(launchers))}"))
+            lines.append(dock_cmd)
+            lines.append(restart_panel)
         # Customise: look tweaks, after the theme so they win (e.g. macOS-style buttons)
         ch = self.tweak_changes()
         if self.checked("konsole-glass"):   # Terminal page: "Konsole (see-through)"
@@ -1172,6 +1210,7 @@ class Wizard(QWidget):
                 lines.append(f"if [ ! -d {q(SNAP)} ]; then mkdir -p {q(SNAP)} && for f in {' '.join(SNAP_FILES)}; do "
                              "[ -f ~/.config/$f ] && cp -a ~/.config/$f " + q(SNAP) + "/; done; fi")
             lines.append("if [ -x ~/.local/bin/linux-magnify ]; then ~/.local/bin/linux-magnify --disable >/dev/null 2>&1; "
+                         + ("python3 /usr/lib/devium/devium_dock.py magnify-style; " if styled else "") +
                          "~/.local/bin/linux-magnify --enable; fi")
             if HYPR:
                 lines.append("grep -q '^exec-once = linux-magnify' ~/.config/hypr/hyprland.conf 2>/dev/null || "
@@ -1194,6 +1233,8 @@ class Wizard(QWidget):
                 lines.append("systemctl --user start plasma-plasmashell.service 2>/dev/null || "
                              "(setsid kstart plasmashell >/dev/null 2>&1 &)")
                 lines.append("qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1; true")
+                if dock_cmd:      # that also put the old dock back: the picked one again
+                    lines.append("sleep 4; " + dock_cmd)
         lines.append(f"mkdir -p {q(CONFIG)} && touch {q(DONE_MARKER)}")
         lines.append("sh /usr/lib/devium/hide-configure")   # Configure now lives in Devium Tools
         return "\n".join(lines)

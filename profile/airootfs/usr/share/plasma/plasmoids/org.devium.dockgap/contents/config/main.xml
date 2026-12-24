@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="fill" type="String"><default>#14171e</default></entry>
+    <entry name="alpha" type="Double"><default>0.8</default></entry>
+    <entry name="line" type="String"><default>#ffffff</default></entry>
+    <entry name="lineAlpha" type="Double"><default>0.18</default></entry>
+    <entry name="corners" type="Int"><default>100</default></entry>
+  </group>
+</kcfg>

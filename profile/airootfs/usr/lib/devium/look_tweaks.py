@@ -348,18 +348,21 @@ T("switcher-all", "windows", "Alt+Tab shows every workspace", "Switch to windows
 
 # ---------------------------------------------------------------------------- dock and desktop
 T("dock-left", "desktop", "Dock on the left", "The dock stands on the left side of the screen",
-  kde_js=("panels().forEach(function(p){ if (p.location=='bottom' || p.location=='top') p.location='left'; });",
-          "panels().forEach(function(p){ if (p.location=='left') p.location='bottom'; });"), group="dock-pos")
+  kde_js=("panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location!='left') p.location='left'; });",
+          "panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location=='left') p.location='bottom'; });"), group="dock-pos")
 T("dock-top", "desktop", "Dock at the top", "The dock sits along the top of the screen",
-  kde_js=("panels().forEach(function(p){ if (p.location=='bottom' || p.location=='left') p.location='top'; });",
-          "panels().forEach(function(p){ if (p.location=='top' && p.widgets('org.kde.plasma.appmenu').length==0) p.location='bottom'; });"),
+  kde_js=("panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location!='top') p.location='top'; });",
+          "panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location=='top') p.location='bottom'; });"),
   group="dock-pos")
 T("mac-top-bar", "desktop", "macOS-style top bar", "A thin bar at the top with the app's menus, the clock and the tray",
   kde_js=("var have=false; panels().forEach(function(p){ if (p.widgets('org.kde.plasma.appmenu').length) have=true; });"
           "if (!have) { var p = new Panel; p.location='top'; p.height=Math.round(gridUnit*1.6);"
           "p.addWidget('org.kde.plasma.kickoff'); p.addWidget('org.kde.plasma.appmenu');"
           "p.addWidget('org.kde.plasma.panelspacer'); p.addWidget('org.kde.plasma.systemtray');"
-          "p.addWidget('org.kde.plasma.digitalclock'); }",
+          "p.addWidget('org.kde.plasma.digitalclock');"
+          # the dock styles' small clock pill would be a second clock
+          "panels().forEach(function(o){ if (o.location=='top' && o.widgets().length && o.widgets().every(function(w){"
+          "return w.type=='org.kde.plasma.systemtray' || w.type=='org.kde.plasma.digitalclock'; })) o.remove(); }); }",
           "panels().forEach(function(p){ if (p.location=='top' && p.widgets('org.kde.plasma.appmenu').length) p.remove(); });"))
 T("dock-this-desktop", "desktop", "Dock shows only this workspace's windows", "Windows on other workspaces don't appear in the dock",
   kde_js=("panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('showOnlyCurrentDesktop', true); }); });",

@@ -83,6 +83,8 @@ def apply_accent(a, b, login_screen=True, parent=None):
     if KDE and shutil.which("plasma-apply-colorscheme"):
         subprocess.run(["plasma-apply-colorscheme", "--accent-color", a],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["python3", "/usr/lib/devium/devium_dock.py", "refresh"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     conf = os.path.join(HOME, ".config/hypr/hyprland.conf")
     if os.path.exists(conf):
         text = open(conf).read()
@@ -139,7 +141,8 @@ def reset_desktop(parent):
     files = []
     if KDE:
         files = ["plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc", "kdeglobals", "kwinrc",
-                 "plasmarc", "kglobalshortcutsrc", "devium/dock.js", "devium/dock-launchers", "devium/accent"]
+                 "plasmarc", "kglobalshortcutsrc", "devium/dock.js", "devium/dock-launchers",
+                 "devium/dock-style.json", "devium/accent"]
     elif HYPR:
         files = ["hypr", "waybar", "fuzzel", "mako", "kitty", "devium/accent"]
     elif XFCE:

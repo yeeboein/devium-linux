@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""nurse - a check-up for your computer: a task manager in the terminal.
+
+  nurse              live view: RAM, storage, CPU, temperature, battery, and every app with what it uses
+  nurse once         print it one time and stop (also what you get with  nurse > file)
+  nurse --sort cpu   start sorted by CPU instead of RAM (or: name)
+
+"devium nurse" is the same. Keys in the live view:
+  up / down   choose an app              s   sort by RAM, CPU or name
+  k           close the chosen app       b   show all, only apps, or only background
+  q           quit
+
+RAM counts memory shared between programs only once, so the numbers add up. Programs of other users
+(the system) are listed too, but can't be closed from here.
+"""
+import glob
+import os
+import re
+import shutil
+import signal
+import sys
+import time
+
+PAGE = os.sysconf("SC_PAGE_SIZE")
+HZ = os.sysconf("SC_CLK_TCK")
+CPUS = os.cpu_count() or 1
+ME = os.getuid()
+GB = 1024 ** 3
+# closing one of these would end the session or the desktop
+KEEP = {"systemd", "kwin_wayland", "kwin_x11", "Hyprland", "xfce4-session", "startplasma-wayland", "startplasma-x11",
+        "plasma_session", "ksmserver", "dbus-daemon", "dbus-broker", "dbus-broker-launch", "sddm-helper", "Xorg", "Xwayland",
+        "xfwm4", "(sd-pam)", "pipewire", "wireplumber", "pipewire-pulse", "plasmashell", "ksecretd", "login"}
+NICE = {"plasmashell": "Desktop and dock", "kwin_wayland": "Window manager", "kwin_x11": "Window manager",
+        "Xwayland": "Support for older apps (Xwayland)", "pipewire": "Sound", "wireplumber": "Sound control",
+        "baloo_file": "File search", "packagekitd": "Software service", "NetworkManager": "Network",
+        "waybar": "Top bar", "xfwm4": "Window manager", "quickshell": "ArchPill", "qs": "ArchPill"}
+SCRIPTS = {"python", "bash", "sh", "node", "perl", "ruby", "electron", "java"}
+
+
+def read(path, default=""):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+def human(b):
+    if b >= GB:
+        return f"{b / GB:.1f} GB"
+    return f"{b / 1024 ** 2:.0f} MB" if b >= 1024 ** 2 else f"{b / 1024:.0f} KB"
+
+
+# ----------------------------------------------------------------- which program is it
+def desktop_names():
+    """{program: app name} from the app menu, so "code" shows as "Visual Studio Code"."""
+    out = {}
+    dirs = [os.path.expanduser("~/.local/share")] + os.environ.get(
+        "XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") + ["/var/lib/flatpak/exports/share"]
+    for d in dict.fromkeys(dirs):
+        for f in glob.glob(os.path.join(d, "applications", "*.desktop")):
+            entry = read(f).split("\n[", 1)[0]
+            if re.search(r"^(NoDisplay|Hidden)=true", entry, re.M):
+                continue
+            name, cmd = re.search(r"^Name=(.+)", entry, re.M), re.search(r"^Exec=(.+)", entry, re.M)
+            if not name or not cmd:
+                continue
+            words = [w.strip('"') for w in cmd[1].split() if "=" not in w and w != "env"]
+            # a line with more than the program and a %u is a special action (python3 thing.py, brave --app=...)
+            if words and len([w for w in words[1:] if not w.startswith("%") and w != "--"]) == 0:
+                out.setdefault(os.path.basename(words[0]), name[1].strip())
+            fid = os.path.basename(f)[:-8]
+            out.setdefault("id:" + fid, name[1].strip())
+    return out
+
+
+NAMES = {}
+
+
+def identify(pid):
+    """(program, shown name, is it an app you opened?)"""
+    exe = ""
+    try:
+        exe = os.path.basename(os.readlink(f"/proc/{pid}/exe")).replace(" (deleted)", "")
+    except OSError:
+        pass
+    comm = read(f"/proc/{pid}/comm").strip()
+    prog = exe or comm
+    if re.sub(r"[\d.]+$", "", prog) in SCRIPTS:      # show the script, not "python3.13"
+        for arg in read(f"/proc/{pid}/cmdline").split("\0")[1:]:
+            if arg and not arg.startswith("-"):
+                if "/" in arg or arg.endswith((".py", ".sh", ".js")):
+                    prog = os.path.basename(arg)
+                break
+    cg = read(f"/proc/{pid}/cgroup").strip().rsplit("/", 1)[-1]
+    unit = re.sub(r"\\x([0-9a-f]{2})", lambda m: chr(int(m[1], 16)), cg)
+    is_app, shown = False, None
+    m = re.match(r"app-(?:flatpak-)?(.+?)(?:-\d+\.scope|@([0-9a-f]+|autostart)\.service)$", unit)
+    if m and m[2] != "autostart":
+        fid = m[1]
+        shown = NAMES.get("id:" + fid) or NAMES.get("id:" + re.sub(r"^(gnome|KDE|Hyprland|xfce)-", "", fid))
+        is_app = True
+        if prog in ("bash", "zsh", "fish", "sh") or (NAMES.get(prog) and NAMES[prog] != shown):
+            shown = NAMES.get(prog)      # something started from inside that app (a terminal)
+    if not is_app and prog in NAMES and prog not in NICE:
+        is_app = True
+    return prog, shown or NAMES.get(prog) or NICE.get(prog) or prog, is_app and prog not in NICE and prog not in ("bash", "zsh", "fish", "sh")
+
+
+# ----------------------------------------------------------------- numbers
+class Nurse:
+    def __init__(self):
+        self.who, self.cpu_old, self.mem = {}, {}, {}
+        self.when = time.monotonic()
+        self.stat_old = self.cpu_stat()
+
+    @staticmethod
+    def cpu_stat():
+        v = [int(x) for x in read("/proc/stat").split("\n", 1)[0].split()[1:9]] or [0] * 8
+        return sum(v), v[3] + v[4]
+
+    def memory(self, pid, rss, shared):
+        """Fair share of memory. The exact number is slow to read, so small programs and others' use an estimate."""
+        old = self.mem.get(pid)
+        if old and abs(old[0] - rss) < 2 * 1024 ** 2:
+            return old[1]
+        val = max(rss - shared, 0)
+        if rss > 12 * 1024 ** 2:
+            m = re.search(r"^Pss:\s+(\d+)", read(f"/proc/{pid}/smaps_rollup"), re.M)
+            if m:
+                val = int(m[1]) * 1024
+        self.mem[pid] = (rss, val)
+        return val
+
+    def apps(self):
+        """Every program, its processes added together."""
+        now = time.monotonic()
+        span, self.when = max(now - self.when, 0.05), now
+        cpu_new, out, alive = {}, {}, set()
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            stat = read(f"/proc/{pid}/stat")
+            statm = read(f"/proc/{pid}/statm").split()
+            if not stat or len(statm) < 3 or statm[1] == "0":     # gone, or part of the kernel
+                continue
+            f = stat[stat.rindex(")") + 2:].split()
+            key = (pid, f[19])      # pid + start time: a reused pid is a new program
+            alive.add(key)
+            cpu_new[key] = int(f[11]) + int(f[12])
+            if key not in self.who:
+                try:
+                    uid = os.stat(f"/proc/{pid}").st_uid
+                except OSError:
+                    continue
+                self.mem.pop(pid, None)
+                self.who[key] = identify(pid) + (uid,)
+            prog, shown, is_app, uid = self.who[key]
+            rss, shared = int(statm[1]) * PAGE, int(statm[2]) * PAGE
+            a = out.setdefault((shown, uid), {"name": shown, "prog": prog, "uid": uid, "app": False,
+                                             "ram": 0, "cpu": 0.0, "pids": []})
+            a["app"] |= is_app
+            a["ram"] += self.memory(pid, rss, shared)
+            a["cpu"] += max(cpu_new[key] - self.cpu_old.get(key, cpu_new[key]), 0) / HZ / span * 100 / CPUS
+            a["pids"].append(key)
+        self.cpu_old = cpu_new
+        self.who = {k: v for k, v in self.who.items() if k in alive}
+        pids = {k[0] for k in alive}
+        self.mem = {k: v for k, v in self.mem.items() if k in pids}
+        return list(out.values())
+
+    def vitals(self):
+        m = {k: int(v.split()[0]) * 1024 for k, v in
+             (l.split(":", 1) for l in read("/proc/meminfo").splitlines() if ":" in l)}
+        total, idle = self.cpu_stat()
+        dt, di = total - self.stat_old[0], idle - self.stat_old[1]
+        self.stat_old = (total, idle)
+        v = {"ram": m["MemTotal"] - m["MemAvailable"], "ram_all": m["MemTotal"],
+             "swap": m.get("SwapTotal", 0) - m.get("SwapFree", 0), "swap_all": m.get("SwapTotal", 0),
+             "cpu": 100 * (1 - di / dt) if dt > 0 else 0.0, "disks": disks(), "temp": temperature(),
+             "battery": battery(), "up": float(read("/proc/uptime", "0").split()[0])}
+        return v
+
+
+def disks():
+    out, seen = [], set()
+    for line in read("/proc/mounts").splitlines():
+        dev, where, kind, options = line.split()[:4]
+        if "ro" in options.split(",") or kind in ("squashfs", "iso9660", "fuse.portal"):
+            continue      # read-only things (the Devium USB, app images) are always "full"
+        where = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), where)
+        if not (dev.startswith("/dev/") or where == "/") or dev.startswith("/dev/loop") or dev in seen \
+                or where.startswith(("/boot", "/efi", "/etc/")):
+            continue
+        try:
+            d = shutil.disk_usage(where)
+        except OSError:
+            continue
+        if d.total > GB:
+            seen.add(dev)
+            label = "Storage" if where == "/" else os.path.basename(where) or where
+            out.append((label, d.total - d.free, d.total))
+    return sorted(out, key=lambda x: x[0] != "Storage")[:4]
+
+
+def temperature():
+    best = None
+    for d in glob.glob("/sys/class/hwmon/hwmon*"):
+        if read(d + "/name").strip() in ("coretemp", "k10temp", "zenpower", "cpu_thermal"):
+            for f in glob.glob(d + "/temp*_input"):
+                t = read(f).strip()
+                if t.lstrip("-").isdigit():
+                    best = max(best or 0, int(t) / 1000)
+    return best
+
+
+def battery():
+    for d in sorted(glob.glob("/sys/class/power_supply/*")):
+        if read(d + "/type").strip() == "Battery" and read(d + "/scope").strip() != "Device":
+            c = read(d + "/capacity").strip()
+            if c.isdigit():
+                return int(c), read(d + "/status").strip()
+    return None
+
+
+def verdict(v, apps):
+    """One plain sentence, the most important thing first: (how bad 0-2, text)"""
+    top = max(apps, key=lambda a: a["ram"], default=None)
+    ram = v["ram"] / v["ram_all"]
+    for name, used, total in v["disks"]:
+        if used / total > 0.95:
+            return 2, f"{name} is almost full ({human(total - used)} left). Update Manager can clean up for you."
+    if ram > 0.9:
+        return 2, f"RAM is almost full. Closing {top['name']} would free the most ({human(top['ram'])})." if top else ""
+    if v["temp"] and v["temp"] > 90:
+        return 2, f"Running very hot ({v['temp']:.0f}°C). Check that the fan and vents are clear."
+    if v["cpu"] > 90:
+        busy = max(apps, key=lambda a: a["cpu"])
+        return 1, f"Working hard. {busy['name']} is using the most ({busy['cpu']:.0f}% of the CPU)."
+    if ram > 0.75:
+        return 1, f"Getting busy. {top['name']} is using the most RAM ({human(top['ram'])})."
+    return 0, f"Healthy. {top['name']} is using the most RAM ({human(top['ram'])})." if top else "Healthy."
+
+
+def ordered(apps, sort, show):
+    if show != "all":
+        apps = [a for a in apps if a["app"] == (show == "apps")]
+    key = {"ram": lambda a: (-a["ram"], a["name"]), "cpu": lambda a: (-round(a["cpu"], 1), -a["ram"]),
+           "name": lambda a: a["name"].lower()}[sort]
+    return sorted(apps, key=key)
+
+
+def gauges(v):
+    """(label, share 0-1, text)"""
+    rows = [("RAM", v["ram"] / v["ram_all"], f"{human(v['ram'])} of {human(v['ram_all'])}")]
+    if v["swap_all"]:
+        rows.append(("Extra RAM", v["swap"] / v["swap_all"], f"{human(v['swap'])} of {human(v['swap_all'])} (swap)"))
+    rows.append(("CPU", v["cpu"] / 100, f"{v['cpu']:.0f}%" + (f", {v['temp']:.0f}°C" if v["temp"] else "")))
+    for label, used, total in v["disks"]:
+        rows.append((label[:10], used / total, f"{human(used)} of {human(total)} ({human(total - used)} free)"))
+    return rows
+
+
+def footer(v):
+    h, m = int(v["up"] // 3600), int(v["up"] % 3600 // 60)
+    out = f"On for {h // 24}d {h % 24}h" if h >= 24 else f"On for {h}h {m}m"
+    if v["battery"]:
+        out += f"   Battery {v['battery'][0]}% ({v['battery'][1].lower()})"
+    return out
+
+
+def line(a, width):
+    kind = "app" if a["app"] else "background" if a["uid"] == ME else "system"
+    n = f" ({len(a['pids'])})" if len(a["pids"]) > 1 else ""
+    room = max(width - 38, 8)
+    name = a["name"] if len(a["name"] + n) <= room else a["name"][:max(room - len(n) - 1, 1)] + "…"
+    return f"{name + n:<{room}} {human(a['ram']):>9} {a['cpu']:>7.1f}%  {kind:<11}"
+
+
+def bar(share, width):
+    full = round(min(max(share, 0), 1) * width)
+    return "█" * full + "░" * (width - full)
+
+
+# ----------------------------------------------------------------- one time
+def once(sort):
+    n = Nurse()
+    n.apps()
+    time.sleep(0.6)
+    apps, v = n.apps(), n.vitals()
+    tty = sys.stdout.isatty()
+    accent, bold, dim, off = (accent_code(), "\x1b[1m", "\x1b[2m", "\x1b[0m") if tty else ("",) * 4
+    width = min(shutil.get_terminal_size((90, 24)).columns - 2, 100)
+    print(f"\n  {bold}{accent}Devium Nurse{off}   {dim}{footer(v)}{off}\n")
+    for label, share, text in gauges(v):
+        print(f"  {label:<10} {accent}{bar(share, 24)}{off} {share * 100:>3.0f}%  {text}")
+    print(f"\n  {bold}{verdict(v, apps)[1]}{off}")
+    for title, show, most in (("Your apps", "apps", 15), ("In the background", "background", 15)):
+        rows = ordered(apps, sort, show)
+        if not rows:
+            continue
+        print(f"\n  {bold}{accent}{title}{off}  {dim}{human(sum(a['ram'] for a in rows))} of RAM{off}")
+        for a in rows[:most]:
+            print("  " + line(a, width - 2))
+        if len(rows) > most:
+            print(f"  {dim}and {len(rows) - most} smaller ones ({human(sum(a['ram'] for a in rows[most:]))}){off}")
+    print()
+
+
+def accent():
+    """The accent colour picked in Devium Tools > Look, made light enough to read."""
+    try:
+        sys.path.insert(0, "/usr/lib/devium")
+        import fastfetch_accent as fa
+        c = open(os.path.expanduser("~/.config/devium/accent")).read().split()[0]
+        return fa.readable(fa.rgb(c)) if fa.HEX.match(c) else (143, 180, 216)
+    except (ImportError, OSError, IndexError):
+        return 143, 180, 216
+
+
+def accent_code():
+    return "\x1b[38;2;%d;%d;%dm" % accent()
+
+
+# ----------------------------------------------------------------- live
+def close(app):
+    """Ask every process of the app to close. Returns what to tell the user."""
+    if app["uid"] != ME:
+        return f"{app['name']} belongs to the system, so nurse leaves it alone."
+    if app["prog"] in KEEP:
+        return f"{app['name']} keeps your desktop running, so nurse leaves it alone."
+    done = 0
+    for pid, start in app["pids"]:
+        stat = read(f"/proc/{pid}/stat")
+        if not stat or stat[stat.rindex(")") + 2:].split()[19] != start or int(pid) == os.getpid():
+            continue      # already gone, or that number is a different program now
+        try:
+            os.kill(int(pid), signal.SIGTERM)
+            done += 1
+        except OSError:
+            pass
+    return f"Asked {app['name']} to close." if done else f"{app['name']} could not be closed."
+
+
+def live(scr, sort):
+    import curses
+    curses.curs_set(0)
+    curses.use_default_colors()
+    colour = 4
+    if curses.COLORS >= 256:      # the nearest of the 256 standard colours (Konsole ignores requests for exact ones)
+        steps = (0, 95, 135, 175, 215, 255)
+        r, g, b = (min(range(6), key=lambda i: abs(steps[i] - x)) for x in accent())
+        colour = 16 + 36 * r + 6 * g + b
+    curses.init_pair(1, colour, -1)
+    curses.init_pair(2, curses.COLOR_YELLOW, -1)
+    curses.init_pair(3, curses.COLOR_RED, -1)
+    ac, warn = curses.color_pair(1), [curses.color_pair(1), curses.color_pair(2), curses.color_pair(3)]
+    n = Nurse()
+    n.apps()
+    time.sleep(0.3)
+    apps, v, due = n.apps(), n.vitals(), time.monotonic() + 2
+    show, chosen, top, message, asking = "all", None, 0, "", None
+
+    def put(y, x, text, style=0):
+        h, w = scr.getmaxyx()
+        if 0 <= y < h and x < w - 1:
+            try:
+                scr.addnstr(y, x, text, w - x - 1, style)
+            except curses.error:
+                pass
+
+    while True:
+        if time.monotonic() >= due and not asking:
+            apps, v, due = n.apps(), n.vitals(), time.monotonic() + 2
+        rows = ordered(apps, sort, show)
+        ids = [(a["name"], a["uid"]) for a in rows]
+        pos = ids.index(chosen) if chosen in ids else 0
+        h, w = scr.getmaxyx()
+        scr.erase()
+        put(0, 2, "Devium Nurse", ac | curses.A_BOLD)
+        put(0, 17, footer(v), curses.A_DIM)
+        y = 2
+        size = max(8, min(30, w - 60))
+        for label, share, text in gauges(v):
+            level = 2 if share > 0.9 else 1 if share > 0.75 else 0
+            put(y, 2, f"{label:<10}")
+            put(y, 13, bar(share, size), warn[level])
+            put(y, 14 + size, f"{share * 100:>3.0f}%  {text}")
+            y += 1
+        level, text = verdict(v, apps)
+        put(y + 1, 2, text, warn[level] | curses.A_BOLD)
+        y += 3
+        room = max(w - 38 - 4, 8)
+        mark = lambda k: "▾" if sort == k else " "
+        title = {"all": "Everything", "apps": "Your apps", "background": "In the background"}[show]
+        put(y, 2, f"{title + mark('name'):<{room}} {'RAM' + mark('ram'):>9} {'CPU' + mark('cpu'):>8}  Kind", curses.A_BOLD)
+        y += 1
+        space = max(h - y - 2, 1)
+        top = max(0, min(top, len(rows) - space))
+        top = pos if pos < top else pos - space + 1 if pos >= top + space else top
+        for i, a in enumerate(rows[top:top + space]):
+            style = curses.A_REVERSE if top + i == pos else 0 if a["app"] else curses.A_DIM
+            put(y + i, 2, line(a, w - 4), style)
+        if asking:
+            put(h - 1, 2, f"Close {asking['name']}? Unsaved work in it can be lost.  y = yes   n = no", warn[1] | curses.A_BOLD)
+        else:
+            put(h - 1, 2, message or "↑↓ choose   k close it   s sort   b apps/background   q quit", curses.A_DIM)
+        scr.refresh()
+        scr.timeout(max(50, int((due - time.monotonic()) * 1000)))
+        c = scr.getch()
+        if c == -1:
+            continue
+        message = ""
+        if asking:
+            if c in (ord("y"), ord("Y")):
+                message, due = close(asking), time.monotonic() + 0.7
+            if c != curses.KEY_RESIZE:
+                asking = None
+        elif c in (ord("q"), ord("Q"), 27):
+            return
+        elif c in (curses.KEY_DOWN, ord("j")):
+            pos += 1
+        elif c == curses.KEY_UP:
+            pos -= 1
+        elif c == curses.KEY_NPAGE:
+            pos += space
+        elif c == curses.KEY_PPAGE:
+            pos -= space
+        elif c == ord("s"):
+            sort = {"ram": "cpu", "cpu": "name", "name": "ram"}[sort]
+            chosen = None
+            continue
+        elif c == ord("b"):
+            show = {"all": "apps", "apps": "background", "background": "all"}[show]
+            chosen = None
+            continue
+        elif c in (ord("k"), curses.KEY_DC) and rows:
+            asking = rows[pos]
+        if rows and c in (curses.KEY_DOWN, curses.KEY_UP, curses.KEY_NPAGE, curses.KEY_PPAGE, ord("j"), ord("k")):
+            chosen = ids[max(0, min(pos, len(rows) - 1))]
+
+
+def main():
+    args = sys.argv[1:]
+    if "-h" in args or "--help" in args or "help" in args:
+        print(__doc__.strip())
+        return 0
+    sort = "ram"
+    if "--sort" in args:
+        i = args.index("--sort")
+        sort = args[i + 1].lower() if i + 1 < len(args) else ""
+        del args[i:i + 2]
+        if sort not in ("ram", "cpu", "name"):
+            print("nurse: --sort takes ram, cpu or name")
+            return 1
+    if [a for a in args if a not in ("once", "--once")]:
+        print(f"nurse: I don't know \"{args[0]}\". Try: nurse --help")
+        return 1
+    NAMES.update(desktop_names())
+    if args or not (sys.stdout.isatty() and sys.stdin.isatty()):
+        once(sort)
+        return 0
+    import curses
+    import locale
+    locale.setlocale(locale.LC_ALL, "")
+    os.environ.setdefault("ESCDELAY", "25")
+    try:
+        curses.wrapper(live, sort)
+    except KeyboardInterrupt:
+        pass
+    except curses.error:       # a terminal that can't do full-screen programs
+        once(sort)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

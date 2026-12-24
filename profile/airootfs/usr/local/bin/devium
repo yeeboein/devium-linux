@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# devium - one word for every Devium command:  devium nurse, devium update, devium dock ...
+#   devium            show what you can type
+#   devium <name>     run it (the same as devium-<name>)
+name="${1:-}"; [[ $# -gt 0 ]] && shift
+case "${name,,}" in
+    ""|help|-h|--help)
+        cat <<'T'
+devium <command>
+
+  nurse       Task manager in the terminal: RAM, storage, CPU and every app
+  dock        Pick a dock style (devium dock list)
+  tools       Open Devium Tools
+  configure   Open Devium Configure
+  update      Open Devium Updater
+  doctor      Check and repair common problems
+  support     Every helpful command
+  version     Which Devium this is
+
+Any other devium-... command works too: devium wifi is the same as devium-wifi.
+T
+        exit 0 ;;
+    nurse|support|snip|note|fastfetch) exec "${name,,}" "$@" ;;
+    configure|config|setup) exec devium-setup-wizard "$@" ;;
+    update|updates) exec devium-updater "$@" ;;
+    version|-v|--version)
+        sed -n 's/^DEVIUM_VERSION=//p' /etc/devium-release | sed 's/^beta/Beta/; s/^gamma/Gamma/; s/^/Devium /'
+        exit 0 ;;
+esac
+if [[ $name =~ ^[a-z-]+$ ]] && command -v "devium-$name" >/dev/null; then exec "devium-$name" "$@"; fi
+echo "devium: there is no \"$name\". Type devium to see what you can use." >&2
+exit 1

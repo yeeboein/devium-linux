@@ -2,6 +2,7 @@
 Name=Devium Dark
 Comment=Devium app icons: the Devium gradient with each app's logo in white
 Inherits=breeze-dark,Papirus-Dark,Adwaita,hicolor
+FollowsColorScheme=true
 Example=devium
 Directories=scalable/apps,scalable/places,scalable/mimetypes
 
