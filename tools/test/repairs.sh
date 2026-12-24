@@ -26,4 +26,6 @@ PATH=/usr/local/bin:$PATH $H find-windows | tee /tmp/fw; grep -q "Windows Boot M
 $H repair nonsense >/dev/null; [[ $? != 0 ]]; ok $? "refuses an unknown repair"
 # the check-up ends with a summary the page understands
 devium-doctor --check > /tmp/doctor 2>&1; tail -4 /tmp/doctor; grep -q "All good\|^Found " /tmp/doctor; ok $? "the check-up reaches its end"
+! grep -q "Package keys" /tmp/doctor; ok $? "no false alarm about package keys"
+touch -d "300 days ago" /usr/share/pacman/keyrings/archlinux.gpg; devium-doctor --check 2>&1 | grep "Package keys .*days old"; ok $? "old package keys are noticed"
 exit $bad

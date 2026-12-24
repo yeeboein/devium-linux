@@ -13,6 +13,7 @@
     boot menu, a wrong clock, Flathub apps, left-over packages and a slow computer.
   - **A website says to type this:** paste the command, read in plain words what it does, and let Devium do it. It only runs the kinds
     of commands it knows, and warns about dangerous ones.
+- **Fixed:** the check-up said "package keys have expired" on every computer, even a new one.
 - Checking your coding setup, Safe mode's check-up and going back from the Surface kernel are buttons now too.
 
 ## Planned

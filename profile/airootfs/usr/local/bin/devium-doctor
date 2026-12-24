@@ -179,8 +179,10 @@ elif ! getent hosts archlinux.org >/dev/null 2>&1; then
 elif ! curl -fsS -m 8 -o /dev/null https://archlinux.org 2>/dev/null; then
     bad "Internet" "connected, but websites don't load" network
 else ok "Internet" "working"; fi
-if pacman-key --list-keys 2>/dev/null | grep -q 'expired:'; then
-    bad "Package keys" "some have expired - updates may be refused" keyring
+# Arch's keyring always holds a few retired keys, so look at how old the keyring itself is
+keys_age=$(( ( $(date +%s) - $(stat -c %Y /usr/share/pacman/keyrings/archlinux.gpg 2>/dev/null || date +%s) ) / 86400 ))
+if (( keys_age > 180 )); then
+    bad "Package keys" "$keys_age days old - updates may be refused" keyring
 fi
 
 # ---------------------------------------------------------------- summary
