@@ -1,0 +1,24 @@
+name: Check packages
+
+# Every package Devium installs or offers must exist on Arch. Runs every Monday, by hand, and when a list changes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+  push:
+    branches: [main]
+    paths: [.github/workflows/check-packages.yml, tools/check-packages.sh, tools/look-at.txt, profile/packages.x86_64, 'editions/*/packages.x86_64', profile/airootfs/usr/lib/devium/setup_catalog.py]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo docker run --rm -v "$PWD:/repo" archlinux:latest bash /repo/tools/check-packages.sh
+          curl -sI -m 15 https://pkg.surfacelinux.com/arch/ | head -3; curl -s -m 15 https://pkg.surfacelinux.com/arch/ | sed 's/<[^>]*>/ /g' | grep -i "pkg.tar.zst \|\.db" | tail -25

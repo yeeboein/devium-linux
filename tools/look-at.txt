@@ -1,0 +1,16 @@
+# extra packages tools/check-packages.sh tells more about
+plasma-keyboard
+maliit-keyboard
+qt6-virtualkeyboard
+onboard
+svkbd
+wvkbd
+squeekboard
+florence
+iptsd
+linux-surface
+libwacom
+iio-sensor-proxy
+thermald
+linux
+linux-firmware-marvell
