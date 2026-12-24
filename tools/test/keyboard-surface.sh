@@ -19,11 +19,12 @@ done
 echo "Surface Laptop 4" > /tmp/dmi/product_name
 sed -i 's|/sys/class/dmi/id/product_name|/tmp/dmi/product_name|' /usr/lib/devium/devium-helper /usr/lib/devium/devium-setup
 bash /usr/lib/devium/devium-setup --surface-keys; cat /etc/mkinitcpio.conf.d/devium-surface.conf
-lsinitcpio /boot/initramfs-linux.img | grep -c 'surface_hid\|surface_aggregator'
+mkinitcpio -p linux 2>&1 | grep -i 'error\|warning'
 lsinitcpio /boot/initramfs-linux.img | grep -q 'surface_hid.ko'; ok $? "keyboard driver in the boot image"
 cp /etc/default/grub /tmp/grub.before; mkdir -p /boot/grub; touch /boot/grub/grub.cfg
 $H drivers surface > /tmp/s.log 2>&1; ok $? "Surface kernel"; tail -5 /tmp/s.log
 pacman -Q linux linux-surface iptsd; ls /boot | tr '\n' ' '; echo; grep TOP_LEVEL /etc/default/grub; cat /etc/mkinitcpio.conf.d/devium-surface.conf
+lsinitcpio /boot/initramfs-linux.img | grep -q 'pinctrl.tigerlake'; ok $? "the normal kernel keeps all of its drivers"
 lsinitcpio /boot/initramfs-linux-surface.img | grep -q 'surface_hid.ko'; ok $? "keyboard driver in the Surface kernel's boot image"
 $H surface-off > /tmp/s2.log 2>&1; ok $? "back to the normal kernel"; tail -2 /tmp/s2.log
 diff /tmp/grub.before /etc/default/grub; ok $? "boot menu settings as before"
