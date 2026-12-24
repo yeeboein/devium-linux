@@ -749,7 +749,7 @@ def archpill_script(on):
             "echo '{\"setup\": {\"done\": true}}' > ~/.config/archpill/config.json"]
 
 
-START_ARCHPILL = "pgrep -f 'qs -c archpill' >/dev/null || QS_APP_ID=archpill setsid qs -c archpill -n -d >/dev/null 2>&1"
+START_ARCHPILL = "pgrep -fx '[^ ]*qs -c archpill.*' >/dev/null || QS_APP_ID=archpill setsid qs -c archpill -n -d >/dev/null 2>&1"
 
 
 def archpill_ok():

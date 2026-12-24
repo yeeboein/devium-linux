@@ -448,10 +448,11 @@ def free_gb():
 WAIT = 'for i in $(seq 120); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 1; done\n'
 
 
+# pgrep -x: the whole command must match, or it finds the bash that is asking and Android never starts
 def android_command(then, *args):
     """Run a command in Android. On Xfce, which has no Wayland, Android gets a window of its own (cage)."""
     if os.environ.get("WAYLAND_DISPLAY"):
-        return ["bash", "-c", 'pgrep -f "waydroid session start" >/dev/null || (setsid waydroid session start >/dev/null 2>&1 &)\n' + WAIT + then, "_", *args]
+        return ["bash", "-c", 'pgrep -fx "([^ ]*python[^ ]* )?[^ ]*waydroid session start" >/dev/null || (setsid waydroid session start >/dev/null 2>&1 &)\n' + WAIT + then, "_", *args]
     return ["cage", "--", "bash", "-c", "(" + WAIT + then + "\nwaydroid show-full-ui) &\nexec waydroid session start", "_", *args]
 
 
