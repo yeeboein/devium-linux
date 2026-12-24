@@ -64,31 +64,20 @@ def studio(key, default):
 
 # the edge of a squircle (a superellipse) in the 64 x 64 icon
 SQUIRCLE = ("M32 4C10.5 4 4 10.5 4 32S10.5 60 32 60 60 53.5 60 32 53.5 4 32 4z")
-TILE = re.compile(rf'<path d="{SQUIRCLE}" fill="url\(#g\)"/><path d="{SQUIRCLE}"([^>]*)/>')
-
-
-def squircle(size):
-    """The same edge as points, for a picture this big."""
-    out = []
-    for p in ((32, 4, 10.5, 4, 4, 10.5, 4, 32), (4, 32, 4, 53.5, 10.5, 60, 32, 60), (32, 60, 53.5, 60, 60, 53.5, 60, 32),
-              (60, 32, 60, 10.5, 53.5, 4, 32, 4)):
-        for i in range(24):
-            t = i / 24
-            k = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
-            out.append(tuple(sum(k[n] * p[n * 2 + axis] for n in range(4)) * size / 64 for axis in (0, 1)))
-    return out
+TILE = re.compile(r'<rect x="4" y="4" width="56" height="56" rx="14" ry="14" fill="url\(#g\)"/>'
+                  r'<rect x="4.5" y="4.5" width="55" height="55" rx="13.5" ry="13.5"([^>]*)/>')
 
 
 def shaped(svg, shape):
-    """A Devium icon with another tile than the normal squircle: rounded, circle, square, or none (just the logo, in the gradient)."""
+    """A Devium icon with another tile: circle, squircle, square, or none (just the logo, in the gradient)."""
     m = TILE.search(svg)
-    if not m or shape not in ("rounded", "circle", "square", "none"):
+    if not m or shape not in ("circle", "squircle", "square", "none"):
         return svg
     edge = m[1]
     if shape == "circle":
         new = f'<circle cx="32" cy="32" r="28" fill="url(#g)"/><circle cx="32" cy="32" r="27.5"{edge}/>'
-    elif shape == "rounded":
-        new = f'<rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/><rect x="4.5" y="4.5" width="55" height="55" rx="13.5"{edge}/>'
+    elif shape == "squircle":
+        new = f'<path d="{SQUIRCLE}" fill="url(#g)"/><path d="{SQUIRCLE}"{edge}/>'
     elif shape == "square":
         new = f'<rect x="4" y="4" width="56" height="56" rx="3" fill="url(#g)"/><rect x="4.5" y="4.5" width="55" height="55" rx="2.5"{edge}/>'
     else:
@@ -333,7 +322,7 @@ def open_favicon(path):
 
 
 def tile(favicon_path, a, b):
-    """The Devium tile (accent gradient, squircle) with the favicon in the middle, 256 x 256."""
+    """The Devium tile (accent gradient, rounded square) with the favicon in the middle, 256 x 256."""
     from PIL import Image, ImageDraw, ImageFilter
     S = 256
     ca = tuple(int(a[i:i + 2], 16) for i in (1, 3, 5))
@@ -348,22 +337,11 @@ def tile(favicon_path, a, b):
     shape = studio("shape", "")
     if shape == "none":
         return plain(favicon_path)
-    corner = {"circle": 112, "rounded": 56, "square": 12}.get(shape)
-    if corner:
-        ImageDraw.Draw(mask).rounded_rectangle((16, 16, 240, 240), corner, fill=255)
-    else:      # drawn four times as big, so the edge is smooth
-        big = Image.new("L", (S * 4, S * 4), 0)
-        ImageDraw.Draw(big).polygon(squircle(S * 4), fill=255)
-        mask = big.resize((S, S), Image.LANCZOS)
+    corner = {"circle": 112, "squircle": 84, "square": 12}.get(shape, 56)
+    ImageDraw.Draw(mask).rounded_rectangle((16, 16, 240, 240), corner, fill=255)
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     out.paste(grad, (0, 0), mask)
-    if corner:
-        ImageDraw.Draw(out).rounded_rectangle((18, 18, 238, 238), max(corner - 2, 2), outline=(255, 255, 255, 64), width=2)
-    else:
-        points = squircle(S)
-        edge = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(edge).line(points + points[:2], fill=(255, 255, 255, 64), width=3)
-        out.alpha_composite(edge)
+    ImageDraw.Draw(out).rounded_rectangle((18, 18, 238, 238), max(corner - 2, 2), outline=(255, 255, 255, 64), width=2)
     fav = open_favicon(favicon_path)
     k = 124 / max(fav.size)
     fav = fav.resize((max(1, int(fav.width * k)), max(1, int(fav.height * k))), Image.LANCZOS)

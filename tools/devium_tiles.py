@@ -1,4 +1,4 @@
-"""Shapes drawn from scratch for the Devium icon theme, in the same style as the app icons: a squircle
+"""Shapes drawn from scratch for the Devium icon theme, in the same style as the app icons: a rounded square
 in the Devium gradient with a white shape on it. Folders and files have their symbol cut into the shape.
 Used by tools/make-folder-icons.py (folders, files, trash) and tools/make-icons.py (Dolphin, file managers)."""
 import os
@@ -116,8 +116,8 @@ def _tile(inner):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
             '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
             f'<stop offset="0" stop-color="{TOP}"/><stop offset="1" stop-color="{BOTTOM}"/></linearGradient></defs>'
-            '<path d="M32 4C10.5 4 4 10.5 4 32S10.5 60 32 60 60 53.5 60 32 53.5 4 32 4z" fill="url(#g)"/>'
-            '<path d="M32 4C10.5 4 4 10.5 4 32S10.5 60 32 60 60 53.5 60 32 53.5 4 32 4z" fill="none" stroke="#ffffff" stroke-opacity="0.25"/>'
+            '<rect x="4" y="4" width="56" height="56" rx="14" ry="14" fill="url(#g)"/>'
+            '<rect x="4.5" y="4.5" width="55" height="55" rx="13.5" ry="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.25"/>'
             f'{inner}</svg>\n')
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the Devium icon theme: every app icon is a squircle in the Devium gradient with the
+"""Make the Devium icon theme: every app icon is a rounded square in the Devium gradient with the
 app's logo in white.
 
 Glyph sources (downloaded when you run this; only the finished icons are kept in the repo):
@@ -186,7 +186,7 @@ def devium_glyph():
 
 
 def icon_svg(glyph, size, logo_png=None):
-    """64x64 squircle, Devium gradient, white glyph about half the size, soft shadow."""
+    """64x64 rounded square, Devium gradient, white glyph about half the size, soft shadow."""
     g = 34.0                       # glyph box size
     off = (64 - g) / 2
     if logo_png:
@@ -204,8 +204,8 @@ def icon_svg(glyph, size, logo_png=None):
         '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
         f'<stop offset="0" stop-color="{TOP}"/><stop offset="1" stop-color="{BOTTOM}"/>'
         '</linearGradient></defs>'
-        '<path d="M32 4C10.5 4 4 10.5 4 32S10.5 60 32 60 60 53.5 60 32 53.5 4 32 4z" fill="url(#g)"/>'
-        '<path d="M32 4C10.5 4 4 10.5 4 32S10.5 60 32 60 60 53.5 60 32 53.5 4 32 4z" fill="none" '
+        '<rect x="4" y="4" width="56" height="56" rx="14" ry="14" fill="url(#g)"/>'
+        '<rect x="4.5" y="4.5" width="55" height="55" rx="13.5" ry="13.5" fill="none" '
         'stroke="#ffffff" stroke-opacity="0.25"/>'
         f'{shadow}{art}</svg>\n')
 

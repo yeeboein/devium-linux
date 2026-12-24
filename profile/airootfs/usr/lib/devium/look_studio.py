@@ -105,7 +105,7 @@ def number(v, low, high):
 
 
 # ----------------------------------------------------------------- the parts
-SHAPES = ("squircle", "rounded", "circle", "square", "none")      # the first one is the normal shape
+SHAPES = ("rounded", "circle", "squircle", "square", "none")
 
 
 def clean_part(key, v):
