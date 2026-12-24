@@ -14,6 +14,12 @@ if [[ -z $suffix ]] && { (( $# )) || [[ -f $own || -f ${own%c} ]] || [[ ! -t 1 ]
 fi
 
 dir=/etc/xdg/fastfetch
+# the logo and labels take the accent colour picked in Devium Tools > Look
+accented() {
+    local c
+    c=$(python3 /usr/lib/devium/fastfetch_accent.py "$1" 2>/dev/null)
+    [[ -f $c ]] && echo "$c" || echo "$1"
+}
 # Always the same layout: the Devium logo on the left with your info right next to it, whatever the window size.
 # In a narrow window the config with short CPU / GPU / Memory / Disk / Packages lines is used (it is just another
 # config file: fastfetch no longer accepts per-module command-line options). Lines still longer than the window are
@@ -23,6 +29,7 @@ if [[ -t 1 ]] && command -v python3 >/dev/null; then
     cols=$(tput cols 2>/dev/null || echo 0)
     if (( cols >= 20 )); then
         (( cols < 92 )) && [[ -f $dir/config-narrow$suffix.jsonc ]] && cfg="$dir/config-narrow$suffix.jsonc"
+        cfg=$(accented "$cfg")
         out=$(mktemp) || out=""
         if [[ -n $out ]] && "$real" --pipe false -c "$cfg" "$@" > "$out" 2>/dev/null && [[ -s $out ]]; then
             python3 -c '
@@ -47,4 +54,4 @@ for line in open(sys.argv[2], encoding="utf-8", errors="replace"):
         [[ -n $out ]] && rm -f "$out"
     fi
 fi
-exec "$real" -c "$dir/config$suffix.jsonc" "$@"
+exec "$real" -c "$(accented "$dir/config$suffix.jsonc")" "$@"

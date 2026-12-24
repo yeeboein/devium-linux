@@ -7,7 +7,8 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma2 (in the next release)
-- Nothing yet.
+- **fastfetch matches your accent colour:** pick a colour in Devium Tools > Look and the Devium logo and labels in
+  `fastfetch` use it too, the next time you run it. Very dark colours are lightened so you can still read them.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so
