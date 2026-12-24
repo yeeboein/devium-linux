@@ -23,6 +23,7 @@ jobs:
           for p in waydroid python-gbinder libgbinder libglibutil wine wine-mono wine-gecko icoutils cage weston 7zip; do
             pacman -Si $p 2>/dev/null | awk -v p=$p '/^Repository/{r=$3} /^Version/{v=$3} /^Download Size/{d=$4$5} /^Installed Size/{print p, r, v, d, $4$5; f=1} END{if(!f) print p, "NOT IN ARCH"}'
           done
+          set +e; mkdir -p /tmp/k /tmp/h; chmod 777 /tmp/k /tmp/h
           pacman -Sw --noconfirm --cachedir /tmp/k linux linux-zen linux-lts >/dev/null 2>&1
           pacman -S --noconfirm --needed zstd kmod git >/dev/null 2>&1
           for k in linux linux-zen linux-lts; do
@@ -32,8 +33,25 @@ jobs:
             pacman -Sw --noconfirm --cachedir /tmp/h $k-headers >/dev/null 2>&1
             tar -xOf $(ls /tmp/h/$k-headers-*.pkg.tar.zst | head -1) --wildcards '*/build/.config' 2>/dev/null | grep -E 'BINDER|CONFIG_ANDROID' || true
           done
-      - name: The AUR recipe
+  android:
+    name: Android (${{ matrix.kind }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [VANILLA, GAPPS]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Waydroid and a screen
         run: |
-          for p in waydroid python-gbinder libgbinder libglibutil waydroid-image-gapps; do
-            git clone -q --depth 1 https://aur.archlinux.org/$p.git /tmp/a/$p && echo "== $p" && grep -E '^\s*(pkgname|pkgver|depends|makedepends|optdepends|install)|^\s+[^#]*:' /tmp/a/$p/.SRCINFO | head -40 || echo "$p: no AUR"
-          done
+          sudo apt-get update -qq
+          apt-cache policy waydroid weston cage | grep -E '^[a-z]|Candidate'
+          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || echo "no extra modules"
+          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; echo "modprobe $?"; grep binder /proc/filesystems; grep -i binder /boot/config-$(uname -r)
+          sudo apt-get install -y -qq waydroid weston cage grim >/dev/null 2>&1; waydroid --version
+          free -m; df -h / | tail -1; nproc; ls -la /dev/dri /dev/kvm || true
+      - name: Set up Android
+        run: |
+          time sudo waydroid init -s ${{ matrix.kind }} 2>&1 | tr '\r' '\n' | grep -v '^\[Down' | tail -15
+          sudo du -sm /var/lib/waydroid/images/*; sudo cat /var/lib/waydroid/waydroid.cfg | head -20
