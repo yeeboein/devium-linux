@@ -150,18 +150,37 @@ def xfce():
         run(["devium-wallpaper", "home", picture])
 
 
+# Hyprland's own sample keys, for versions that come without the sample file
+HYPR_BASE = """# Base Hyprland. Everything you can change: https://wiki.hypr.land
+monitor = , preferred, auto, auto
+$mod = SUPER
+$menu = fuzzel
+bind = $mod, Q, exec, kitty
+bind = $mod, C, killactive
+bind = $mod, M, exit
+bind = $mod, V, togglefloating
+bind = $mod, R, exec, $menu
+bind = $mod, left, movefocus, l
+bind = $mod, right, movefocus, r
+bind = $mod, up, movefocus, u
+bind = $mod, down, movefocus, d
+""" + "".join(f"bind = $mod, {n}, workspace, {n}\nbind = $mod SHIFT, {n}, movetoworkspace, {n}\n" for n in range(1, 10)) + """\
+bindm = $mod, mouse:272, movewindow
+bindm = $mod, mouse:273, resizewindow
+"""
+
+
 def hyprland():
     mine, base = os.path.join(CFG, "hypr"), "/usr/share/hypr/hyprland.conf"
-    if os.path.exists(base):
-        text = open(base).read()
-        for app in ("hyprlauncher", "wofi --show drun", "wofi", "rofi"):      # the menu it asks for may not be installed
-            if not shutil.which(app.split()[0]):
-                text = text.replace(f"$menu = {app}", "$menu = fuzzel")
-        text += "\n# The way back to the Devium desktop: SUPER + SHIFT + D\nbind = SUPER SHIFT, D, exec, devium-tools yours\n"
-        with open(os.path.join(mine, "hyprland.conf"), "w") as f:
-            f.write(text)
-    elif os.path.exists(os.path.join(mine, "hyprland.conf")):
-        os.remove(os.path.join(mine, "hyprland.conf"))      # Hyprland writes its own when there is none
+    text = open(base).read() if os.path.exists(base) else HYPR_BASE
+    for app in ("hyprlauncher", "wofi --show drun", "wofi", "rofi"):      # the menu it asks for may not be installed
+        if not shutil.which(app.split()[0]):
+            text = text.replace(f"$menu = {app}", "$menu = fuzzel")
+    text += ("\n# Added by Devium: SUPER + SHIFT + D opens the page that brings the Devium desktop back; the other line lets it ask "
+             "for your password\nbind = SUPER SHIFT, D, exec, devium-tools yours\nexec-once = systemctl --user start hyprpolkitagent\n")
+    os.makedirs(mine, exist_ok=True)
+    with open(os.path.join(mine, "hyprland.conf"), "w") as f:
+        f.write(text)
     for f in ("devium-look.conf", "hyprpaper.conf", "hypridle.conf", "hyprlock.conf"):
         if os.path.exists(os.path.join(mine, f)):
             os.remove(os.path.join(mine, f))
@@ -253,7 +272,8 @@ def back():
         subprocess.run(["sh", "-c", "\n".join(devium_dock.archpill_script(True))])
     run(["python3", os.path.join(L.LIB, "devium_icons.py"), "all"])
     os.environ[L.BUSY] = "1"
-    run(["python3", os.path.join(L.LIB, "look_tweaks.py"), "reapply"])
+    if NAME != "Hyprland":      # there all of it is in the files that were just put back
+        run(["python3", os.path.join(L.LIB, "look_tweaks.py"), "reapply"])
     L.reapply()
     shutil.rmtree(KEPT, ignore_errors=True)
     return None
