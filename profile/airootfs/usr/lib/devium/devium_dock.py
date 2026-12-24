@@ -4,6 +4,8 @@
   devium-dock                  every style, and which one is on
   devium-dock 3                use style 3 (a name works too: devium-dock "dark glass")
   devium-dock original         back to the dock Devium had before these styles
+  devium-dock pill on          the clock, Wi-Fi and sound in a small pill at the top (off: back on the taskbar)
+  devium-dock pill archpill    ArchPill instead: the clock, music, battery and notifications in one pill
   devium-dock refresh          draw the current style again (Devium runs this when the accent colour changes)
 
 A style is a small Plasma theme (made here, in your own folder) plus how the dock is laid out. Your pinned apps
@@ -15,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -27,11 +30,13 @@ SCHEMES = "/usr/share/color-schemes"
 STATE = os.path.join(CONFIG, "dock-style.json")
 MINE = os.path.join(CONFIG, "docks.json")
 MAGNIFY = os.path.join(HOME, ".local/bin/linux-magnify")
+TOP = os.path.join(CONFIG, "top-pill")                # there: the clock, Wi-Fi and sound sit in a small pill at the top
+ARCHPILL = os.path.join(CONFIG, "archpill-wanted")    # there: ArchPill shows them, and the dock has just the apps
 
 COLOURS = {"light": "Light glass", "dark": "Dark glass", "accent": "Your accent colour", "black": "Solid black",
            "clear": "Almost clear"}
-LAYOUTS = {"mac": "Apps and trash. Wi-Fi, sound and clock in a small pill at the top right",
-           "all": "Everything in the dock, clock too",
+LAYOUTS = {"mac": "Apps, trash, Wi-Fi, sound and clock",
+           "all": "Apps, Wi-Fi, sound and clock",
            "islands": "Separate pills: start, apps, clock"}
 
 
@@ -47,7 +52,7 @@ STYLES = [
     S("dark-glass", "Dark glass", "Soft corners in dark smoked glass", "dark", 65, "mac"),
     S("islands", "Islands", "Three separate pills: start, apps, clock", "dark", 100, "islands"),
     S("magnify", "Magnify", "Icons grow under your mouse, like on a Mac", "light", 65, "mac", magnify=True),
-    S("all-in-one", "All in one", "Wi-Fi, sound and clock stay in the dock", "light", 65, "all"),
+    S("all-in-one", "All in one", "Like Classic Mac, without the trash", "light", 65, "all"),
     S("accent", "Accent capsule", "A pill in your own accent colour", "accent", 100, "mac"),
     S("ink", "Ink", "Solid black pill with everything in it", "black", 100, "all"),
     S("clear", "Clear", "Almost no background, just your icons", "clear", 65, "mac"),
@@ -147,6 +152,27 @@ def current():
     return find(s.get("id", "")) or clean(s) or ORIGINAL
 
 
+def bar(style):
+    """Where the clock, Wi-Fi and sound are: "taskbar", "pill" or "archpill"."""
+    if os.path.exists(ARCHPILL):
+        return "archpill"
+    # the growing dock (Linux Magnify) replaces the taskbar and has no clock of its own, so it always gets the pill
+    return "pill" if os.path.exists(TOP) or style["magnify"] or magnify_runs() else "taskbar"
+
+
+def magnify_runs():
+    return os.path.exists(MAGNIFY) and any(os.path.exists(os.path.join(os.path.dirname(CONFIG), "autostart", f))
+                                           for f in ("magdoc.desktop", "linux-magnify.desktop"))
+
+
+def mark(path, on):
+    if on:
+        os.makedirs(CONFIG, exist_ok=True)
+        open(path, "w").close()
+    elif os.path.exists(path):
+        os.remove(path)
+
+
 # ----------------------------------------------------------------- colours
 def accent():
     try:
@@ -234,7 +260,7 @@ def svg(body):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">\n{body}\n</svg>\n'
 
 
-PILL = 34      # height of the small pill at the top right
+PILL = 34      # height of the small pill at the top right (off unless you turn it on)
 
 
 def panel_svg(style, solid):
@@ -369,20 +395,20 @@ def start_logo(style):
     return f"/usr/share/devium/start-button{'-dark' if light else ''}.png"
 
 
-def layout_js(style, launchers="", hiding=None, archpill=False, force_pins=False):
+def layout_js(style, launchers="", hiding=None, where="taskbar", force_pins=False):
     """Plasma script: rebuild the dock (and the pill at the top) for this style, keeping the pinned apps."""
     first = [x for x in launchers.split(",") if re.fullmatch(r"[\w:./@+ -]+", x)]
     layout = style["layout"]
-    tray = [] if archpill else ["org.kde.plasma.systemtray", "org.kde.plasma.digitalclock"]
+    tray = [] if where != "taskbar" else ["org.kde.plasma.systemtray", "org.kde.plasma.digitalclock"]
     if layout == "mac":
-        after = ["org.kde.plasma.marginsseparator", "org.kde.plasma.trash"]
+        after = ["org.kde.plasma.marginsseparator", "org.kde.plasma.trash"] + tray
     elif layout == "islands":
         after = ["org.devium.dockgap"] + tray if tray else []
     else:
         after = ["org.kde.plasma.marginsseparator"] + tray if tray else []
     k = look(style) if style["colour"] else None
     v = {"launchers": ",".join(first) or "applications:org.kde.konsole.desktop", "after": after, "keep": not force_pins,
-         "gap": layout == "islands", "pill": layout == "mac" and not archpill, "hiding": hiding,
+         "gap": layout == "islands", "pill": where == "pill", "hiding": hiding,
          "size": style["size"], "pillSize": PILL, "logo": start_logo(style), "spacing": extras()["spacing"],
          "island": {"fill": k["fill"], "alpha": max(k["alpha"], 0.8), "line": k["line"], "lineAlpha": k["line_alpha"],
                     "corners": style["corners"]} if k else None}
@@ -433,7 +459,20 @@ t.writeConfig('launchers', V.launchers);
 t.writeConfig('iconSpacing', V.spacing);
 t.reloadConfig();
 extra.forEach(function(x) { dock.addWidget(x); });
-V.after.forEach(function(x) { if (x == 'org.devium.dockgap') gap(); else dock.addWidget(x); });
+function clock(p, date, size) {
+    var c = p.addWidget('org.kde.plasma.digitalclock');
+    c.currentConfigGroup = ['Appearance'];
+    c.writeConfig('dateDisplayFormat', date);      /* 1: the date next to the time, 2: below it */
+    c.writeConfig('autoFontAndSize', false);      /* Plasma's own size is far bigger than the rest of the dock */
+    c.writeConfig('fontSize', size);
+    c.writeConfig('fontWeight', 600);
+    c.reloadConfig();
+}
+V.after.forEach(function(x) {
+    if (x == 'org.devium.dockgap') gap();
+    else if (x == 'org.kde.plasma.digitalclock' && V.size) clock(dock, '2', V.size < 56 ? 9 : 11);
+    else dock.addWidget(x);
+});
 if (V.pill) {
     var p = new Panel;
     p.location = 'top';
@@ -442,13 +481,7 @@ if (V.pill) {
     p.height = V.pillSize;
     p.hiding = V.hiding || dock.hiding;
     p.addWidget('org.kde.plasma.systemtray');
-    var c = p.addWidget('org.kde.plasma.digitalclock');
-    c.currentConfigGroup = ['Appearance'];
-    c.writeConfig('dateDisplayFormat', '1');      /* the date next to the time, on one line */
-    c.writeConfig('autoFontAndSize', false);
-    c.writeConfig('fontSize', 11);
-    c.writeConfig('fontWeight', 600);
-    c.reloadConfig();
+    clock(p, '1', 11);
 }
 print(V.launchers);
 """
@@ -507,17 +540,17 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
         return False
     import look_studio
     look_studio.remember("Dock")
-    if archpill is None:
-        archpill = os.path.exists(os.path.join(CONFIG, "archpill-wanted"))
-    magnify_on = os.path.exists(MAGNIFY) and any(os.path.exists(os.path.join(os.path.dirname(CONFIG), "autostart", f))
-                                                 for f in ("magdoc.desktop", "linux-magnify.desktop"))
+    if archpill is not None:
+        mark(ARCHPILL, archpill)
+    where = bar(style)
+    archpill, magnify_on = where == "archpill", magnify_runs()
     if magnify_on:      # it hides Plasma's panels: bring them back before changing them
         run([MAGNIFY, "--disable"])
     try:
         pins = open(os.path.join(CONFIG, "dock-launchers")).readline().strip()
     except OSError:
         pins = ""
-    js = layout_js(style, new_pins or pins, hiding, archpill, bool(new_pins))
+    js = layout_js(style, new_pins or pins, hiding, where, bool(new_pins))
     if style["id"] == "original":
         name = "breeze-light" if "Light" in (run(["kreadconfig6", "--file", "kdeglobals", "--group", "General",
                                                   "--key", "ColorScheme"]) or subprocess.CompletedProcess([], 0, "")).stdout else "breeze-dark"
@@ -572,7 +605,7 @@ def refresh():
         plasma("panels().forEach(function(p){ p.widgets('org.devium.dockgap').forEach(function(g){ g.currentConfigGroup=['General'];"
                f"g.writeConfig('fill','{k['fill']}'); g.reloadConfig(); }}); }});")
     if style["magnify"] and os.path.exists(MAGNIFY):
-        style_magnify(style, os.path.exists(os.path.join(CONFIG, "archpill-wanted")))
+        style_magnify(style, os.path.exists(ARCHPILL))
 
 
 # ----------------------------------------------------------------- pictures of the styles
@@ -625,9 +658,10 @@ def picture(style, width=300, height=150):
     start = QPixmap(start_logo(style))
     apps_w = sum(ic * g + gap for g in grow) - gap
     parts = [("start", ic), ("apps", apps_w)]
+    where = bar(style)
     if style["layout"] == "mac":
         parts.append(("trash", ic))
-    else:
+    if where == "taskbar":
         parts.append(("clock", 44 * u))
     islands = style["layout"] == "islands"
     between = pad * 2 + 5 * u if islands else gap + 3 * u
@@ -658,7 +692,7 @@ def picture(style, width=300, height=150):
                     p.drawEllipse(QPointF(ax + s / 2, y + h - 2.4 * u), 1.2 * u, 1.2 * u)
                 ax += s + gap
         x += w + between
-    if style["layout"] == "mac":
+    if where != "taskbar":
         ph = PILL * scale
         box(width - 8 - 52 * u, 8, 52 * u, ph, pill_radius(style, ph))
         status(width - 8 - 48 * u, 8, ph)
@@ -673,6 +707,73 @@ def picture(style, width=300, height=150):
     p.drawPixmap(0, 0, mask)
     p.end()
     return pix
+
+
+def archpill_script(on):
+    """The shell lines that turn ArchPill on or off for you (Devium Configure uses them too)."""
+    q = shlex.quote
+    if not on:
+        return [f"rm -f {q(ARCHPILL)}",
+                "[ -x ~/archpill/uninstall.sh ] && ~/archpill/uninstall.sh",
+                "kwriteconfig6 --notify --file plasmaparc --group General --key VolumeOsd true",
+                "kwriteconfig6 --notify --file plasmaparc --group General --key MuteOsd true",
+                "command -v plasmashell >/dev/null && kwriteconfig6 --notify --file plasmarc --group OSD --key Enabled true; true"]
+    return [f"touch {q(ARCHPILL)}",
+            "command -v qs >/dev/null || pkexec /usr/lib/devium/devium-helper archpill-deps",
+            "if command -v qs >/dev/null && [ -d /opt/archpill ]; then [ -d ~/archpill ] || cp -r /opt/archpill ~/archpill; "
+            "(cd ~/archpill && ./install.sh --no-packages); fi",
+            # ArchPill shows notifications and the volume bar, so Plasma's own popups are switched off
+            # (with ArchPill the dock has no system tray, so Plasma lets go of notifications)
+            "kwriteconfig6 --notify --file plasmaparc --group General --key VolumeOsd false",
+            "kwriteconfig6 --notify --file plasmaparc --group General --key MuteOsd false",
+            "mkdir -p ~/.config/archpill && touch ~/.config/archpill/.plasma-notifications-off",
+            # ...and the brightness popup: ArchPill shows brightness in the pill, so Plasma's is switched off
+            # (Plasma has one switch for its small popups; ArchPill's uninstall.sh turns it back on)
+            "if command -v plasmashell >/dev/null; then kwriteconfig6 --notify --file plasmarc --group OSD --key Enabled false; "
+            "touch ~/.config/archpill/.plasma-osd-off; fi",
+            # Devium shows its own ArchPill tour, so skip ArchPill's built-in one (only on a fresh config)
+            "[ -f ~/.config/archpill/config.json ] || "
+            "echo '{\"setup\": {\"done\": true}}' > ~/.config/archpill/config.json"]
+
+
+START_ARCHPILL = "pgrep -f 'qs -c archpill' >/dev/null || QS_APP_ID=archpill setsid qs -c archpill -n -d >/dev/null 2>&1"
+
+
+def archpill_ok():
+    """ArchPill needs Plasma on Wayland and its files."""
+    return (os.environ.get("XDG_SESSION_TYPE") == "wayland" and
+            any(os.path.isdir(d) for d in ("/opt/archpill", os.path.join(HOME, "archpill"))))
+
+
+def pill(word):
+    """devium-dock pill on|off|archpill"""
+    want = {"on": "pill", "off": "taskbar"}.get(word, word)
+    if want not in ("pill", "taskbar", "archpill"):
+        print("The clock, Wi-Fi and sound are " + {"taskbar": "on the taskbar.", "pill": "in the pill at the top.",
+                                                  "archpill": "in ArchPill."}[bar(current())] +
+              "\nChange it:  devium-dock pill on | off | archpill")
+        return 0 if not word else 1
+    had = os.path.exists(ARCHPILL)
+    if want == "archpill" and not had:
+        if not archpill_ok():
+            print("ArchPill needs KDE Plasma on Wayland (pick it on the login screen).", file=sys.stderr)
+            return 1
+        subprocess.run(["sh", "-c", "\n".join(archpill_script(True))])
+        if not shutil.which("qs"):      # no password or no internet: keep the clock that works
+            mark(ARCHPILL, False)
+            print("ArchPill could not be installed. Check your internet connection and try again.", file=sys.stderr)
+            return 1
+    elif want != "archpill" and had:
+        subprocess.run(["sh", "-c", "\n".join(archpill_script(False))])
+    if want != "archpill":
+        mark(TOP, want == "pill")
+    if not apply(current()):
+        return 1
+    if want == "archpill":
+        subprocess.Popen(["sh", "-c", START_ARCHPILL], start_new_session=True)
+    elif want == "taskbar" and bar(current()) == "pill":
+        print("The growing dock has no room for a clock, so it keeps the pill at the top.")
+    return 0
 
 
 def main():
@@ -692,9 +793,11 @@ def main():
         return 0
     if a[0] in ("set", "use"):
         a = a[1:]
+    if a[0] == "pill":
+        return pill(a[1] if len(a) > 1 else "")
     if a[0] == "magnify-style":      # Devium Configure, just before it turns Linux Magnify on
         if current()["magnify"]:
-            style_magnify(current(), os.path.exists(os.path.join(CONFIG, "archpill-wanted")))
+            style_magnify(current(), os.path.exists(ARCHPILL))
         return 0
     if a[0] == "system-theme":       # devium-setup: the theme new users start with
         shutil.rmtree(os.path.join(a[1], "devium-dock"), ignore_errors=True)
@@ -709,6 +812,8 @@ def main():
     a = [x for x in a if not x.startswith("--")]
     hiding = {"dodge": "dodgewindows", "none": "none"}.get(opts.get("hiding"))
     archpill = {"on": True, "off": False}.get(opts.get("archpill"))
+    if opts.get("pill") in ("on", "off"):
+        mark(TOP, opts["pill"] == "on")
     style = find(" ".join(a))
     if not style:
         print("devium-dock: there is no style like that. Type devium-dock to see them all.", file=sys.stderr)

@@ -1103,8 +1103,9 @@ class WindowsPage(Page):
         self.add(card(label("Windows, Android and Mac files", "h2"),
                       label("Double-click a .exe, .msi, .apk, .dmg, .pkg or .ipa file and Devium tells you what it can do with it. "
                             "Windows programs run with Wine and Android apps with Waydroid. They are only downloaded when you "
-                            "first need them.", "subtitle"),
-                      row(button("Open a file or see your Windows programs", lambda: ui.launch("devium-open-app"), True))))
+                            "first need them. You can put any of them on your desktop like a normal app.", "subtitle"),
+                      row(button("Open a file or see your Windows programs", lambda: ui.launch("devium-open-app"), True),
+                          button("Android and the Google Play Store", lambda: ui.launch("devium-open-app", "--android")))))
         self.drives = QComboBox()
         self.users = QComboBox()
         self.add(card(label("Copy my files from Windows", "h2"),
@@ -1549,7 +1550,7 @@ PAGE_WORDS = {
     "clean": "junk cache trash duplicates free space", "background": "startup autostart services bloat extras",
     "speed": "faster memory ram slow low zram", "battery": "charge limit 80", "privacy": "firewall location guest tracking",
     "printers": "printer scanner print", "developer": "git github ssh docker ports", "coding": "database postgres mysql redis secret https env snippets",
-    "windows": "windows switching coming from exe msi apk dmg ipa android mac wine waydroid run program", "accessibility": "large text contrast screen reader", "language": "locale translate",
+    "windows": "windows switching coming from exe msi apk dmg ipa android mac wine waydroid google play store run program", "accessibility": "large text contrast screen reader", "language": "locale translate",
     "help": "support fix doctor report bug",
 }
 

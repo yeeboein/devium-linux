@@ -730,6 +730,12 @@ class Dock(Dialog):
         self.marks = picker(dd.MARKS, s["marks"])
         self.space, space = slider(0, 8, s["spacing"])
         self.fields(("Under open apps:", self.marks), ("Space between icons:", space))
+        self.bar = dd.bar(dd.current())
+        places = {"taskbar": "On the taskbar", "pill": "In a small pill at the top", "archpill": "ArchPill"}
+        if not dd.archpill_ok() and self.bar != "archpill":
+            del places["archpill"]
+        self.where = picker(places, self.bar)
+        self.fields(("Clock, Wi-Fi and sound:", self.where))
         self.pic = QLabel()
         self.pic.setFixedSize(56, 56)
         self.back = X.button(T("Use the Devium logo"), lambda: self.logo(""), icon="edit-undo")
@@ -759,7 +765,14 @@ class Dock(Dialog):
             self.logo(mine)
 
     def go(self):
-        self.use("dock_extras", {"marks": self.marks.currentData(), "spacing": self.space.value(), "start": self.start})
+        v = json.dumps({"marks": self.marks.currentData(), "spacing": self.space.value(), "start": self.start})
+        where = self.where.currentData()
+        if where == self.bar:
+            return self.work([STUDIO, "set", "dock_extras", v])
+        # the clock's place last: that one draws the dock again
+        self.work(["-c", 'python3 "$1" set dock_extras "$2" && devium-dock pill "$3"', "sh", STUDIO, v,
+                   {"pill": "on", "taskbar": "off"}.get(where, where)],
+                  after=lambda ok: ok and setattr(self, "bar", where), program="sh")
 
 
 # ----------------------------------------------------------------- login screen

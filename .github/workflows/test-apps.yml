@@ -1,57 +1,86 @@
 name: Test apps from other systems
 
-# Runs real Windows and Android apps the way devium-open-app does. Started by hand; it doesn't build an ISO.
+# Runs real Windows and Android apps the way devium-open-app does, on real Arch Linux. Started by hand; it doesn't build an ISO.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/test-apps.yml]
+    paths: [.github/workflows/test-apps.yml, tools/test/**]
 
 permissions:
   contents: read
 
+concurrency:
+  group: test-apps
+  cancel-in-progress: true
+
 jobs:
-  arch:
-    name: What Arch offers
+  python-exe:
+    name: Make a Python .exe on Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: PyInstaller, the way most people do it
+        shell: bash
+        run: |
+          python -m pip install -q pyinstaller
+          cd tools/test
+          python -m PyInstaller --onefile --windowed --name "My window app" python_app.py >/dev/null 2>&1
+          python -m PyInstaller --onefile --console --name "My console app" python_app.py >/dev/null 2>&1
+          python -m PyInstaller --onedir --windowed --name "My folder app" python_app.py >/dev/null 2>&1
+          ls -la dist; python -m PyInstaller --version
+      - uses: actions/upload-artifact@v4
+        with: {name: python-exe, path: tools/test/dist, retention-days: 3}
+
+  windows-apps:
+    name: Windows apps on Arch
+    needs: python-exe
     runs-on: ubuntu-latest
-    container: archlinux:latest
     timeout-minutes: 15
     steps:
-      - name: Packages and kernels
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: python-exe, path: exe}
+      - name: Run them
         run: |
-          pacman -Sy --noconfirm >/dev/null
-          for p in waydroid python-gbinder libgbinder libglibutil wine wine-mono wine-gecko icoutils cage weston 7zip; do
-            pacman -Si $p 2>/dev/null | awk -v p=$p '/^Repository/{r=$3} /^Version/{v=$3} /^Download Size/{d=$4$5} /^Installed Size/{print p, r, v, d, $4$5; f=1} END{if(!f) print p, "NOT IN ARCH"}'
-          done
-          set +e; mkdir -p /tmp/k /tmp/h; chmod 777 /tmp/k /tmp/h
-          pacman -Sw --noconfirm --cachedir /tmp/k linux linux-zen linux-lts >/dev/null 2>&1
-          pacman -S --noconfirm --needed zstd kmod git >/dev/null 2>&1
-          for k in linux linux-zen linux-lts; do
-            f=$(ls /tmp/k/$k-[0-9]*.pkg.tar.zst | head -1); mkdir -p /tmp/x/$k; tar -xf $f -C /tmp/x/$k
-            m=$(ls -d /tmp/x/$k/usr/lib/modules/*); echo "== $k $(basename $m)"
-            find $m -name '*binder*'; grep -a binder $m/modules.builtin || echo "no built-in binder"
-            pacman -Sw --noconfirm --cachedir /tmp/h $k-headers >/dev/null 2>&1
-            tar -xOf $(ls /tmp/h/$k-headers-*.pkg.tar.zst | head -1) --wildcards '*/build/.config' 2>/dev/null | grep -E 'BINDER|CONFIG_ANDROID' || true
-          done
+          curl -sfL -o exe/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe || true
+          mkdir -p out
+          docker run --rm --privileged -v "$PWD:/repo:ro" -v "$PWD/exe:/exe:ro" -v "$PWD/out:/out" archlinux:latest bash /repo/tools/test/windows.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: windows-pictures, path: out, retention-days: 7}
+
   android:
-    name: Android (${{ matrix.kind }})
+    name: Android (${{ matrix.kind }}, ${{ matrix.memory }} MB)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        kind: [VANILLA, GAPPS]
+        include:
+          - {kind: plain, memory: 4096}
+          - {kind: play, memory: 4096}
     steps:
       - uses: actions/checkout@v4
-      - name: Waydroid and a screen
+      - name: Make an Arch computer
         run: |
-          sudo apt-get update -qq
-          apt-cache policy waydroid weston cage | grep -E '^[a-z]|Candidate'
-          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || echo "no extra modules"
-          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; echo "modprobe $?"; grep binder /proc/filesystems; grep -i binder /boot/config-$(uname -r)
-          sudo apt-get install -y -qq waydroid weston cage grim >/dev/null 2>&1; waydroid --version
-          free -m; df -h / | tail -1; nproc; ls -la /dev/dri /dev/kvm || true
-      - name: Set up Android
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc &
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 >/dev/null
+          sudo modprobe kvm_intel || sudo modprobe kvm_amd || true; sudo chmod 666 /dev/kvm
+          mkdir -p out; curl -sfL -o out/fdroid.apk https://f-droid.org/F-Droid.apk; ls -la out
+          sudo docker run --rm --privileged -v "$PWD:/repo" archlinux:latest bash /repo/tools/test/android-disk.sh
+          sudo chmod 666 disk.img vmlinuz initrd
+      - name: Set up Android on it and open an app
+        timeout-minutes: 30
         run: |
-          time sudo waydroid init -s ${{ matrix.kind }} 2>&1 | tr '\r' '\n' | grep -v '^\[Down' | tail -15
-          sudo du -sm /var/lib/waydroid/images/*; sudo cat /var/lib/waydroid/waydroid.cfg | head -20
+          wait; df -h . | tail -1
+          chmod -R 777 out
+          qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m ${{ matrix.memory }} -nographic -no-reboot \
+            -kernel vmlinuz -initrd initrd -append "root=/dev/vda rw console=ttyS0 quiet devium.kind=${{ matrix.kind }}" \
+            -drive file=disk.img,if=virtio,format=raw,cache=unsafe -nic user,model=virtio-net-pci \
+            -virtfs local,path=$PWD/out,mount_tag=out,security_model=mapped-xattr | tr -d '\r' | sed -u 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
+          grep -q "^ALL DONE" out/result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "android-${{ matrix.kind }}", path: "out/*.[pt][nx][gt]", retention-days: 7}

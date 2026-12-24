@@ -1,5 +1,5 @@
 // Devium default desktop: a rounded dock in the middle of the screen, exactly as wide as its icons (start button | apps |
-// trash), and a small pill at the top right with Wi-Fi, sound and the clock. Both hide when a window covers them.
+// trash | Wi-Fi, sound and the clock). It hides when a window covers it.
 // This is the "Dark glass" dock style; Devium Configure and devium-dock have the others (usr/lib/devium/devium_dock.py).
 
 function place(p) {
@@ -26,15 +26,10 @@ tasks.writeConfig("iconSpacing", "2");
 dock.addWidget("org.kde.plasma.marginsseparator");
 dock.addWidget("org.kde.plasma.trash");
 
-var pill = new Panel;
-pill.location = "top";
-place(pill);
-try { pill.alignment = "right"; } catch (e) {}
-pill.height = 34;
-pill.addWidget("org.kde.plasma.systemtray");
-var clock = pill.addWidget("org.kde.plasma.digitalclock");
+dock.addWidget("org.kde.plasma.systemtray");              // Wi-Fi, sound and the clock at the end
+var clock = dock.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("dateDisplayFormat", "1");      // the date next to the time, on one line
+clock.writeConfig("dateDisplayFormat", "2");      // the date below the time
 clock.writeConfig("autoFontAndSize", false);
 clock.writeConfig("fontSize", 11);
 clock.writeConfig("fontWeight", 600);

@@ -271,6 +271,25 @@ PAGES = [
         ],
     },
     {
+        "id": "others", "title": "Windows and Android apps", "single": False,
+        "intro": "Open apps made for other systems by double-clicking them. Leave these off if you're not sure: Devium offers them when "
+                 "you first open such a file.",
+        "items": [
+            {"id": "windows-apps", "name": "Windows programs (.exe, .msi)",
+             "desc": "Wine. Runs most programs, but not games with anti-cheat. 4 GB of memory is enough for normal programs.",
+             "mb": 1020, "pacman": ["wine", "wine-mono", "wine-gecko"]},
+            {"id": "android-plain", "name": "Android apps (.apk), without Google",
+             "desc": "Waydroid with plain Android: private, you open .apk files yourself. Needs 4 GB of memory, 8 GB is better.",
+             "mb": 2200, "helper": "android-plain", "detect": "/etc/devium/android-plain", "remove_helper": "android-plain-off",
+             "instead_of": "android-play"},
+            {"id": "android-play", "name": "Android apps with the Google Play Store",
+             "desc": "The same, with Google's own store. You need a Google account and register your Android once on Google's website "
+                     "(Devium shows you how). Google's apps send data to Google.",
+             "mb": 2900, "helper": "android-play", "detect": "/etc/devium/android-play", "remove_helper": "android-play-off",
+             "instead_of": "android-plain"},
+        ],
+    },
+    {
         "id": "apps", "title": "Packages", "single": False,
         "intro": "Popular apps from Flathub. They run in a sandbox, so they can't break your system. "
                  "The first one also downloads about 500 MB of shared files.",

@@ -452,6 +452,8 @@ class Wizard(QWidget):
             if group:
                 group.addButton(box)
             self.inputs[it["id"]] = box
+            if it.get("instead_of"):      # one or the other
+                box.toggled.connect(lambda on, o=it["instead_of"]: on and o in self.inputs and self.inputs[o].setChecked(False))
             l.addWidget(box)
             desc = label(it["desc"], "subtitle")
             desc.setContentsMargins(30, 0, 0, 6)
@@ -495,11 +497,17 @@ class Wizard(QWidget):
         radios("Terminal shell", [(f"shell-{s['id']}", f"{s['name']}   —   {s['desc']}") for s in cat.SHELLS],
                f"shell-{shell_now}" if self.reconfig and any(x["id"] == shell_now for x in cat.SHELLS) else "shell-zsh")
 
+        # On KDE it is one of three places for the clock; on Hyprland (which has its own bar) a tick box
+        if KDE:
+            l.addWidget(label("Clock, Wi-Fi and sound", "h2"))
+            clock_box = QWidget()
+            QVBoxLayout(clock_box).setContentsMargins(0, 0, 0, 0)
+            l.addWidget(clock_box)
         l.addWidget(label("Extras", "h2"))
-        ap = QCheckBox(f"ArchPill   —   pill with time, music, battery; dock shows just apps "
-                       f"({fmt_mb(cat.ARCHPILL['mb'])})")
+        ap = (QRadioButton if KDE else QCheckBox)(f"ArchPill   —   pill with time, music, battery; dock shows just apps "
+                                                  f"({fmt_mb(cat.ARCHPILL['mb'])})")
         has_archpill = (os.path.exists(os.path.join(CONFIG, "archpill-wanted")) or
-                        os.path.isdir(os.path.expanduser("~/archpill")))
+                        os.path.isdir(os.path.expanduser("~/.config/quickshell/archpill")))
         ap.setChecked(has_archpill if self.reconfig else False)   # off by default
         ap.toggled.connect(self.update_total)
         self.inputs["archpill"] = ap
@@ -510,6 +518,20 @@ class Wizard(QWidget):
         qsbox.setChecked(True)
         qsbox.toggled.connect(self.update_total)
         self.inputs["quickshell"] = qsbox
+
+        if KDE:
+            on_bar = QRadioButton("On the taskbar")
+            on_top = QRadioButton("In a small pill at the top of the screen")
+            self.inputs["top-pill"] = on_top
+            (on_top if self.reconfig and os.path.exists(devium_dock.TOP) else on_bar).setChecked(not ap.isChecked())
+            places = QButtonGroup(self)
+            for b in (on_bar, on_top, ap):
+                places.addButton(b)
+                b.setStyleSheet("padding: 5px;")
+                clock_box.layout().addWidget(b)
+            clock_note = label("The growing dock (Magnify) has no room for a clock, so it always gets the pill or ArchPill.", "subtitle")
+            clock_note.setContentsMargins(30, 0, 0, 4)
+            clock_box.layout().addWidget(clock_note)
 
         def archpill_toggled(on):
             if on:
@@ -538,9 +560,12 @@ class Wizard(QWidget):
         wayland = os.environ.get("XDG_SESSION_TYPE", "wayland") == "wayland"
         shown = []
         if not XFCE and wayland:
-            shown += [ap, qsbox]
+            shown += [qsbox] if KDE else [ap, qsbox]
         else:
             ap.setChecked(False)
+            ap.hide()
+            if KDE and not on_top.isChecked():
+                on_bar.setChecked(True)
             qsbox.setChecked(False)
         if os.path.isdir("/opt/linux-magnify") and set(cat.MAGNIFY["pacman"]) <= self.avail:
             shown.append(mag)
@@ -548,6 +573,7 @@ class Wizard(QWidget):
             mag.setChecked(False)
         if KDE:
             shown.append(dock)
+            clock_note.setVisible(mag in shown)
         for b in shown:
             b.setStyleSheet("padding: 5px;")
             l.addWidget(b)
@@ -1163,7 +1189,8 @@ class Wizard(QWidget):
         dock_cmd = ""
         if styled:
             dock_cmd = (f"python3 /usr/lib/devium/devium_dock.py {q(self.dock_picker.picked)} --hiding={'dodge' if hiding == 'dodgewindows' else 'none'} "
-                        f"--archpill={'on' if self.checked('archpill') else 'off'}"
+                        f"--archpill={'on' if self.checked('archpill') else 'off'} "
+                        f"--pill={'on' if self.checked('top-pill') or self.checked('magnify') else 'off'}"
                         + ("" if self.reconfig else f" --pins={q(','.join(launchers))}"))
             lines.append(dock_cmd)
             lines.append(restart_panel)
@@ -1175,32 +1202,7 @@ class Wizard(QWidget):
             lines.append("sleep 1; python3 /usr/lib/devium/look_tweaks.py set " +
                          " ".join(f"{k}={'on' if v else 'off'}" for k, v in sorted(ch.items())))
         # ArchPill
-        if self.checked("archpill"):
-            lines.append(f"touch {q(os.path.join(CONFIG, 'archpill-wanted'))}")
-            lines.append("command -v qs >/dev/null || pkexec /usr/lib/devium/devium-helper archpill-deps")
-            lines.append("if command -v qs >/dev/null && [ -d /opt/archpill ]; then "
-                         "[ -d ~/archpill ] || cp -r /opt/archpill ~/archpill; "
-                         "(cd ~/archpill && ./install.sh --no-packages); fi")
-            # ArchPill shows notifications and the volume bar, so Plasma's own popups are switched off
-            # (with ArchPill the dock has no system tray, so Plasma lets go of notifications)
-            lines.append("kwriteconfig6 --notify --file plasmaparc --group General --key VolumeOsd false")
-            lines.append("kwriteconfig6 --notify --file plasmaparc --group General --key MuteOsd false")
-            lines.append("mkdir -p ~/.config/archpill && touch ~/.config/archpill/.plasma-notifications-off")
-            # ...and the brightness popup: ArchPill shows brightness in the pill, so Plasma's is switched off
-            # (Plasma has one switch for its small popups; ArchPill's uninstall.sh turns it back on)
-            lines.append("if command -v plasmashell >/dev/null; then "
-                         "kwriteconfig6 --notify --file plasmarc --group OSD --key Enabled false; "
-                         "touch ~/.config/archpill/.plasma-osd-off; fi")
-            # Devium shows its own ArchPill tour, so skip ArchPill's built-in one (only on a fresh config)
-            lines.append("[ -f ~/.config/archpill/config.json ] || "
-                         "echo '{\"setup\": {\"done\": true}}' > ~/.config/archpill/config.json")
-        else:
-            lines.append(f"rm -f {q(os.path.join(CONFIG, 'archpill-wanted'))}")
-            lines.append("[ -x ~/archpill/uninstall.sh ] && ~/archpill/uninstall.sh")
-            lines.append("kwriteconfig6 --notify --file plasmaparc --group General --key VolumeOsd true")
-            lines.append("kwriteconfig6 --notify --file plasmaparc --group General --key MuteOsd true")
-            lines.append("command -v plasmashell >/dev/null && "
-                         "kwriteconfig6 --notify --file plasmarc --group OSD --key Enabled true; true")
+        lines += devium_dock.archpill_script(self.checked("archpill"))
         # Linux Magnify last, so it copies the finished dock (pinned apps, start icon, hide setting)
         if self.checked("magnify"):
             # as its README says: install.sh (yes to autostart), then --enable. On Plasma that backs up and
@@ -1399,9 +1401,7 @@ class Wizard(QWidget):
 
     def after_finish(self):
         if self.checked("archpill") and shutil.which("qs"):
-            subprocess.Popen(["sh", "-c", "pgrep -f 'qs -c archpill' >/dev/null || "
-                              "QS_APP_ID=archpill setsid qs -c archpill -n -d >/dev/null 2>&1"],
-                             start_new_session=True)
+            subprocess.Popen(["sh", "-c", devium_dock.START_ARCHPILL], start_new_session=True)
         # One minute later (so new apps can settle): "We recommend a restart" - Restart now / Ignore.
         subprocess.Popen(["sh", "-c", "sleep 60; /usr/lib/devium/restart-prompt"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

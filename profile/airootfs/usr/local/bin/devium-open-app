@@ -2,30 +2,41 @@
 """Open apps made for other systems.
 
   devium-open-app FILE         .exe .msi .bat (Windows), .apk (Android), .dmg .pkg .webloc (Mac), .ipa (iPhone)
-  devium-open-app              the Windows programs you have installed
+  devium-open-app              the Windows programs you have
+  devium-open-app --android    Android: set it up, with or without the Google Play Store, and open it
 
 Windows programs run with Wine and Android apps with Waydroid; both are only downloaded when you first need them.
 Mac and iPhone apps can't run on Linux, so Devium shows what is inside those files.
 
-A Windows program can't see your own files unless you allow it: it gets its own drive C and the folder it is in, nothing else.
+A Windows program can't see your own files unless you allow it: it gets a drive C and the folder it is in, nothing else.
+Programs you do allow that have another drive C, because all programs on one drive C can reach each other.
 """
 import glob
 import hashlib
+import io
+import json
 import os
 import plistlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import tempfile
+import time
 import zipfile
 
 sys.path.insert(0, "/usr/lib/devium")
 
 HOME = os.path.expanduser("~")
 DATA = os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local/share"))
-PREFIX = os.path.join(DATA, "devium", "windows")
+PREFIX = os.path.join(DATA, "devium", "windows")             # drive C of programs that can't see your files
+OPEN = os.path.join(DATA, "devium", "windows-trusted")        # drive C of programs you allowed to
 MENU = os.path.join(DATA, "applications")
 HELPER = "/usr/lib/devium/devium-helper"
+APPS = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "devium", "windows-apps.json")
+NET = os.path.join(os.path.dirname(APPS), "windows-net")
+ICONS = os.path.join(DATA, "devium", "windows-icons")
 WINDOWS = (".exe", ".msi", ".bat", ".lnk")
 # shared folders of the user, where a downloaded program must not see the other files
 COMMON = {HOME} | {os.path.join(HOME, d) for d in ("Downloads", "Desktop", "Documents", "Pictures", "Music", "Videos")}
@@ -41,12 +52,58 @@ NATIVE = {
 
 
 # ----------------------------------------------------------------- Windows
+def drive(path):
+    """The drive C a program is on, or ""."""
+    return next((p for p in (PREFIX, OPEN) if (path + "/").startswith(p + "/")), "")
+
+
+def boxed(safe):
+    return bool(safe and shutil.which("bwrap"))
+
+
+def busy(prefix):
+    """Is a Windows program (or Wine's own background part) still running on this drive C?"""
+    try:
+        st = os.stat(prefix)
+    except OSError:
+        return False
+    mine = f"/server-{st.st_dev:x}-{st.st_ino:x}"
+    for proc in glob.glob("/proc/[0-9]*/cwd"):
+        try:
+            if os.readlink(proc).endswith(mine):
+                return True
+        except OSError:      # somebody else's program, or it just closed
+            pass
+    return False
+
+
+def ready(safe, net):
+    """Programs on one drive C share Wine's background part, so one without internet can't run next to one with it.
+    Waits a moment for the last one to finish. False: another program is still open."""
+    if not boxed(safe):
+        return True
+    word = "on" if net else "off"
+    try:
+        last = open(NET).read().strip()
+    except OSError:
+        last = ""
+    for _ in range(24):
+        if last == word or not busy(PREFIX):
+            os.makedirs(os.path.dirname(NET), exist_ok=True)
+            with open(NET, "w") as f:
+                f.write(word)
+            return True
+        time.sleep(.25)
+    return False
+
+
 def wine_command(path, safe, net):
     """The command that runs one Windows file. safe: it only sees its own drive C and its own folder. No path: only make drive C."""
-    path = os.path.abspath(path) if path else PREFIX + "/"
-    run = ["wine", "start", "/wait", "/unix", path] if path != PREFIX + "/" else ["wineboot", "-i"]
-    if not safe or not shutil.which("bwrap"):
+    path = os.path.abspath(path) if path else ""
+    run = ["wine", "start", "/wait", "/unix", path] if path else ["wineboot", "-i"]
+    if not boxed(safe):
         return run
+    path = path or PREFIX + "/"
     folder = os.path.dirname(path)
     box = ["bwrap", "--dev-bind", "/", "/", "--tmpfs", HOME]
     for hidden in ("/mnt", "/media", "/run/media"):      # other drives and USB sticks
@@ -71,40 +128,267 @@ def wine_command(path, safe, net):
     return box + ["--die-with-parent", "--chdir", folder if folder not in COMMON else PREFIX] + run
 
 
-def wine_env():
-    env = dict(os.environ, WINEPREFIX=PREFIX, WINEDEBUG="-all")
+def wine_env(safe):
+    env = dict(os.environ, WINEPREFIX=PREFIX if boxed(safe) else OPEN, WINEDEBUG="-all")
     # Wine must not put things in the menu or take over file types by itself: menu() below adds the programs
     env["WINEDLLOVERRIDES"] = "winemenubuilder.exe=d"
     return env
 
 
+NOT_APPS = re.compile(r"uninstall|readme|read me|website|on the web|homepage|manual|\bhelp\b|guide|licen[cs]e|release notes|changelog|"
+                      r"documentation", re.I)      # what else installers put in the start menu
+
+
 def programs():
     """[(name, shortcut)]: what Windows installers put in the Start menu and on the desktop."""
-    found = {}
+    found = {}      # the same shortcut is often in the menu and on the desktop: once is enough
     spots = ["drive_c/ProgramData/Microsoft/Windows/Start Menu/**/*.lnk", "drive_c/users/*/AppData/Roaming/Microsoft/Windows/Start Menu/**/*.lnk",
              "drive_c/users/*/Desktop/*.lnk"]
-    for s in spots:
-        for f in glob.glob(os.path.join(PREFIX, s), recursive=True):
-            name = os.path.basename(f)[:-4]
-            if not re.search(r"uninstall|readme|website|manual|help", name, re.I):
-                found.setdefault(name, f)
-    return sorted(found.items(), key=lambda x: x[0].lower())
+    for prefix in (PREFIX, OPEN):
+        for s in spots:
+            for f in glob.glob(os.path.join(prefix, s), recursive=True):
+                name = os.path.basename(f)[:-4]
+                if not NOT_APPS.search(name):
+                    found.setdefault((name, prefix), f)
+    return sorted(((n, f) for (n, _p), f in found.items()), key=lambda x: x[0].lower())
+
+
+def saved():
+    """{id: {name, path, safe, net, added}}: what you allowed each program, and the single programs you added."""
+    try:
+        d = json.load(open(APPS))
+        return {k: v for k, v in d.items() if isinstance(v, dict) and isinstance(v.get("path"), str) and isinstance(v.get("name"), str)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save(d):
+    os.makedirs(os.path.dirname(APPS), exist_ok=True)
+    with open(APPS + ".new", "w") as f:
+        json.dump(d, f, indent=1)
+    os.replace(APPS + ".new", APPS)
+
+
+def app_id(path):
+    return hashlib.sha1(path.encode()).hexdigest()[:10]
+
+
+def exe_parts(path):
+    """(icon as .ico bytes or b"", has it a window of its own?) from a Windows program. Damaged files give (b"", True)."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(4096)
+            if head[:2] != b"MZ":
+                return b"", True
+            pe = struct.unpack_from("<I", head, 60)[0]
+            f.seek(pe)
+            h = f.read(2048)
+            if h[:4] != b"PE\0\0":
+                return b"", True
+            count, optsize = struct.unpack_from("<H", h, 6)[0], struct.unpack_from("<H", h, 20)[0]
+            wide = struct.unpack_from("<H", h, 24)[0] == 0x20b
+            has_window = struct.unpack_from("<H", h, 24 + 68)[0] != 3
+            rva, size = struct.unpack_from("<II", h, 24 + (112 if wide else 96) + 16)
+            f.seek(pe + 24 + optsize)
+            table = f.read(40 * min(count, 96))
+            sections = [struct.unpack_from("<IIII", table, n + 8) for n in range(0, len(table) - 39, 40)]
+
+            def read(at, n):
+                for vsize, va, rsize, raw in sections:
+                    if va <= at < va + max(vsize, rsize):
+                        f.seek(raw + at - va)
+                        return f.read(min(n, 8_000_000))
+                return b""
+            res = read(rva, size) if rva else b""
+
+            def entries(at):
+                a, b = struct.unpack_from("<HH", res, at + 12)
+                return [struct.unpack_from("<II", res, at + 16 + 8 * n) for n in range(min(a + b, 4096))]
+
+            def leaf(at):      # the first language of one resource
+                for _ in range(3):
+                    if not at & 0x80000000:
+                        break
+                    at = entries(at & 0x7fffffff)[0][1]
+                where, n = struct.unpack_from("<II", res, at & 0x7fffffff)
+                return read(where, n)
+            kinds = dict(entries(0)) if res else {}
+            if 14 not in kinds or 3 not in kinds:
+                return b"", has_window
+            group = leaf(entries(kinds[14] & 0x7fffffff)[0][1])
+            pictures = dict(entries(kinds[3] & 0x7fffffff))
+            best = max((struct.unpack_from("<BBBBHHIH", group, 6 + 14 * n) for n in range(struct.unpack_from("<H", group, 4)[0])),
+                       key=lambda e: ((e[0] or 256), e[5]))
+            data = leaf(pictures[best[7]])
+            return struct.pack("<HHH", 0, 1, 1) + struct.pack("<BBBBHHII", *best[:6], len(data), 22) + data, has_window
+    except (OSError, struct.error, KeyError, IndexError, ValueError, RecursionError):
+        return b"", True
+
+
+def unix_path(win, prefix):
+    """C:\\Program Files\\X\\x.exe in Devium's Windows folder. Windows doesn't care about capitals, Linux does."""
+    m = re.match(r"[cC]:[\\/](.+)", win)
+    if not m:
+        return ""
+    at = os.path.join(prefix, "drive_c")
+    for part in re.split(r"[\\/]+", m[1]):
+        try:
+            at = os.path.join(at, next(n for n in os.listdir(at) if n.lower() == part.lower()))
+        except (OSError, StopIteration):
+            return ""
+    return at
+
+
+def link_target(link):
+    """The program a Windows shortcut starts."""
+    try:
+        d = open(link, "rb").read(100_000)
+        flags, at = struct.unpack_from("<I", d, 20)[0], 76
+        if flags & 1:
+            at += 2 + struct.unpack_from("<H", d, at)[0]
+        if not flags & 2:
+            return ""
+        start = at + struct.unpack_from("<I", d, at + 16)[0]
+        return unix_path(d[start:d.index(b"\0", start)].decode("cp1252", "replace"), drive(link))
+    except (OSError, struct.error, ValueError):
+        return ""
+
+
+def icon_of(aid, path):
+    """The program's own icon as a picture, or Wine's."""
+    out = os.path.join(ICONS, aid + ".png")
+    if os.path.exists(out):
+        return out
+    exe = link_target(path) if path.lower().endswith(".lnk") else path
+    ico = exe_parts(exe)[0] if exe.lower().endswith(".exe") else b""
+    if ico:
+        try:
+            from PIL import Image
+            os.makedirs(ICONS, exist_ok=True)
+            Image.open(io.BytesIO(ico)).convert("RGBA").save(out)
+            return out
+        except Exception:      # an odd picture: the normal icon will do
+            pass
+    return "wine"
+
+
+def all_apps():
+    """[(id, name, path)]: installed programs and the ones you added."""
+    apps, d = [], saved()
+    for name, link in programs():
+        apps.append((app_id(link), name, link))
+    apps += [(k, v["name"], v["path"]) for k, v in d.items() if v.get("added") and os.path.exists(v["path"])]
+    return sorted(apps, key=lambda a: a[1].lower())
+
+
+def launcher(aid):
+    return f"devium-windows-{aid}.desktop"
 
 
 def menu():
-    """Put installed Windows programs in the app menu, and take removed ones out."""
+    """Put your Windows programs in the app menu, and take removed ones out."""
     os.makedirs(MENU, exist_ok=True)
     keep = set()
-    for name, link in programs():
-        f = os.path.join(MENU, f"devium-windows-{hashlib.sha1(link.encode()).hexdigest()[:10]}.desktop")
-        keep.add(f)
-        arg = link.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`").replace("%", "%%")
-        with open(f, "w") as h:
-            h.write(f"[Desktop Entry]\nType=Application\nName={name}\nComment=Windows program\nIcon=wine\nCategories=Wine;\n"
-                    f'Exec=devium-open-app --run "{arg}"\n')
+    for aid, name, path in all_apps():
+        keep.add(launcher(aid))
+        exe = link_target(path) if path.lower().endswith(".lnk") else path
+        name = re.sub(r"[\x00-\x1f\\]", " ", name)
+        with open(os.path.join(MENU, launcher(aid)), "w") as h:
+            h.write(f"[Desktop Entry]\nType=Application\nName={name}\nComment=Windows program\nIcon={icon_of(aid, path)}\n"
+                    f"Categories=Utility;X-Wine;\nStartupNotify=true\nExec=devium-open-app --start {aid}\n" +
+                    (f"StartupWMClass={os.path.basename(exe).lower()}\n" if exe else ""))
     for old in glob.glob(os.path.join(MENU, "devium-windows-*.desktop")):
-        if old not in keep:
+        n = os.path.basename(old)
+        if n not in keep:
             os.remove(old)
+            shown = os.path.join(desktop_folder(), n) if desktop_folder() else ""
+            if shown and os.path.exists(shown):
+                os.remove(shown)
+            picture = os.path.join(ICONS, n[15:-8] + ".png")
+            if os.path.exists(picture):
+                os.remove(picture)
+
+
+def desktop_folder():
+    """Your desktop, if this desktop shows icons (Hyprland doesn't)."""
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return ""
+    try:
+        d = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        d = ""
+    d = d or os.path.join(HOME, "Desktop")
+    return d if os.path.realpath(d) != os.path.realpath(HOME) else ""
+
+
+def to_desktop(name):
+    """Copy a menu entry to the desktop, marked as trusted so a double-click starts it."""
+    folder, src = desktop_folder(), os.path.join(MENU, name)
+    if not folder or not os.path.exists(src):
+        return False
+    os.makedirs(folder, exist_ok=True)
+    out = os.path.join(folder, name)
+    shutil.copyfile(src, out)
+    os.chmod(out, 0o755)
+    if shutil.which("gio"):
+        digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
+        for key, value in (("metadata::trusted", "true"), ("metadata::xfce-exe-checksum", digest)):
+            subprocess.run(["gio", "set", "-t", "string", out, key, value], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return True
+
+
+def add(path, safe, net):
+    """Make a program that needs no installer a normal app. Returns its id."""
+    path = os.path.abspath(path)
+    stem = os.path.splitext(os.path.basename(path))[0]
+    for old, v in saved().items():      # added again with other choices: the new one replaces it
+        if v.get("added") and v["name"] == stem.replace("_", " "):
+            forget(old, menu_too=False)
+    if os.path.dirname(os.path.realpath(path)) in {os.path.realpath(c) for c in COMMON}:      # a copy, so cleaning up Downloads doesn't break it
+        folder = os.path.join(PREFIX if boxed(safe) else OPEN, "drive_c", "Devium", re.sub(r"[^\w .()+-]", "_", stem).strip(" .") or "program")
+        os.makedirs(folder, exist_ok=True)
+        new = os.path.join(folder, os.path.basename(path))
+        shutil.copyfile(path, new)
+        path = new
+    aid, d = app_id(path), saved()
+    d[aid] = {"name": stem.replace("_", " "), "path": path, "safe": safe, "net": net, "added": True}
+    save(d)
+    picture = os.path.join(ICONS, aid + ".png")
+    if os.path.exists(picture):
+        os.remove(picture)
+    menu()
+    return aid
+
+
+def forget(aid, menu_too=True):
+    """Take out a program you added. Its own copy goes too, but never a folder of yours."""
+    d = saved()
+    v = d.pop(aid, None)
+    save(d)
+    if v and any(v["path"].startswith(os.path.join(p, "drive_c", "Devium") + "/") for p in (PREFIX, OPEN)):
+        shutil.rmtree(os.path.dirname(v["path"]), ignore_errors=True)
+    if menu_too:
+        menu()
+
+
+def start_app(aid):
+    """Start a program from the menu or the desktop, with what you allowed it."""
+    path = next((p for i, _n, p in all_apps() if i == aid), "")
+    if not path or not shutil.which("wine"):
+        return None
+    v, began = saved().get(aid, {}), time.time()
+    safe, net = drive(path) != OPEN and v.get("safe", True), v.get("net", True)
+    if not ready(safe, net):
+        subprocess.run(["notify-send", "-a", "Devium", "-i", "wine", "Close your other Windows programs first",
+                        "One with internet and one without can't be open together."])
+        return 1
+    code = subprocess.run(wine_command(path, safe, net), env=wine_env(safe)).returncode
+    if path.endswith(".lnk"):      # Wine doesn't wait for these: the program is still open
+        return 0
+    if code and time.time() - began < 15 and shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Devium", "-i", "wine", "The Windows program closed right away",
+                        "Open it from Devium Tools > Coming from Windows to try it with other settings."])
+    return code
 
 
 # ----------------------------------------------------------------- Android, Mac, iPhone
@@ -118,13 +402,45 @@ def apk_kinds(path):
 
 
 def binder():
-    """Can this kernel run Android apps?"""
+    """Can this kernel run Android apps? Arch's kernels can (since 2025 or so), others may not."""
     try:
         if "binder" in open("/proc/filesystems").read():
             return True
     except OSError:
         pass
-    return subprocess.run(["modinfo", "binder_linux"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    return bool(shutil.which("modinfo")) and any(
+        subprocess.run(["modinfo", m], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        for m in ("binder_linux", "rust_binder"))
+
+
+def android_kind():
+    """"plain", "play" (with the Google Play Store) or "" when Android isn't set up."""
+    for kind in ("plain", "play"):
+        if os.path.exists("/etc/devium/android-" + kind) and shutil.which("waydroid"):
+            return kind
+    return ""
+
+
+def memory_gb():
+    try:
+        return int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read())[1]) / 1048576
+    except (OSError, TypeError):
+        return 99
+
+
+def free_gb():
+    s = os.statvfs("/var/lib")
+    return s.f_bavail * s.f_frsize / 1e9
+
+
+WAIT = 'for i in $(seq 120); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 1; done\n'
+
+
+def android_command(then, *args):
+    """Run a command in Android. On Xfce, which has no Wayland, Android gets a window of its own (cage)."""
+    if os.environ.get("WAYLAND_DISPLAY"):
+        return ["bash", "-c", 'pgrep -f "waydroid session start" >/dev/null || (setsid waydroid session start >/dev/null 2>&1 &)\n' + WAIT + then, "_", *args]
+    return ["cage", "--", "bash", "-c", "(" + WAIT + then + "\nwaydroid show-full-ui) &\nexec waydroid session start", "_", *args]
 
 
 def ipa_about(path):
@@ -155,7 +471,25 @@ def unpack(path):
         except (OSError, zipfile.BadZipFile):
             pass
     elif tool:      # some links in Mac disks point outside, 7-Zip skips those and reports an error: the rest is fine
-        subprocess.run([tool, "x", "-y", f"-o{out}", "--", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        take = lambda f, to: subprocess.run([tool, "x", "-y", f"-o{to}", "--", f], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        take(path, out)
+        for _ in range(3):      # an installer (.pkg) has its files in a box in a box, called Payload
+            boxes = [f for f in glob.glob(os.path.join(glob.escape(out), "**", "Payload*"), recursive=True) if os.path.isfile(f)]
+            for f in boxes:
+                to = tempfile.mkdtemp(dir=os.path.dirname(f))
+                take(f, to)
+                got = os.listdir(to)
+                if got:
+                    os.remove(f)
+                    for g in got:
+                        if not os.path.exists(os.path.join(os.path.dirname(f), g)):
+                            shutil.move(os.path.join(to, g), os.path.dirname(f))
+                shutil.rmtree(to, ignore_errors=True)
+            if not boxes:
+                break
+        for f in glob.glob(os.path.join(glob.escape(out), "**", "*:com.apple.*"), recursive=True, include_hidden=True):      # notes macOS keeps about files
+            if os.path.isfile(f) and not os.path.islink(f):
+                os.remove(f)
     if not os.listdir(out):
         os.rmdir(out)
         return None
@@ -163,8 +497,8 @@ def unpack(path):
 
 
 def mac_apps(folder):
-    return sorted({os.path.basename(p)[:-4] for p in glob.glob(os.path.join(glob.escape(folder), "**", "*.app"), recursive=True)
-                   if ".app/" not in p[:-4]})
+    return sorted({os.path.basename(p)[:-4] for p in glob.glob(os.path.join(glob.escape(folder), "**", "*.[aA][pP][pP]"), recursive=True)
+                   if ".app/" not in p.lower()})
 
 
 def webloc(path):
@@ -175,6 +509,14 @@ def webloc(path):
     return url if re.match(r"https?://", url) else ""
 
 
+def exe_ok(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read(2) == b"MZ"
+    except OSError:
+        return True      # "not there any more" is said elsewhere
+
+
 def native(path):
     """The Linux version of this app: (name, id), if there is one."""
     name = re.sub(r"[^a-z]", "", os.path.basename(path).lower())
@@ -183,10 +525,10 @@ def native(path):
 
 # ----------------------------------------------------------------- the window
 def window(path):
-    from PyQt6.QtCore import QProcess, QProcessEnvironment, Qt
+    from PyQt6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer
     from PyQt6.QtGui import QIcon
     from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
-                                 QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout, QWidget)
+                                 QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QVBoxLayout, QWidget)
     import devium_ui as ui
     from devium_i18n import T
     app = QApplication(sys.argv[:1])
@@ -222,8 +564,28 @@ def window(path):
             for w in (self.bar, self.log):
                 w.hide()
                 self.col.addWidget(w)
-            self.proc = None
-            self.show_file(path) if path else self.show_programs()
+            self.proc, self.quiet = None, False
+            if path == "--android":
+                self.android_home()
+            else:
+                self.show_file(path) if path else self.show_programs()
+
+        def closeEvent(self, e):
+            """Closing this window must not close the program that runs in it."""
+            if self.proc is None:
+                return super().closeEvent(e)
+            e.ignore()
+            self.step_aside()
+
+        def step_aside(self):
+            if self.proc is not None:
+                app.setQuitOnLastWindowClosed(False)
+                self.hide()
+
+        def come_back(self):
+            app.setQuitOnLastWindowClosed(True)
+            if not self.isVisible():
+                self.show()
 
         def page(self, title, text, *buttons, extra=()):
             """New text and buttons. A button is (name, what it does, main one?)."""
@@ -273,6 +635,8 @@ def window(path):
                 self.bar.hide()
                 self.log.hide()
                 then(code == 0)
+                if not self.quiet:
+                    self.come_back()
             p.readyRead.connect(more)
             p.finished.connect(done)
             p.errorOccurred.connect(lambda e: e == QProcess.ProcessError.FailedToStart and done(1))
@@ -286,6 +650,9 @@ def window(path):
         # -------- one file
         def show_file(self, f):
             ext = os.path.splitext(f)[1].lower()
+            if ext == ".exe" and not exe_ok(f):
+                return self.page(T("This isn't a Windows program"), os.path.basename(f) + "\n\n" + T("The file is damaged or something else with "
+                                 "the name .exe. Download it again from the maker's own website."), ("Close", self.close, True))
             if not os.path.isfile(f):
                 return self.page(T("That file isn't there any more"), f, ("Close", self.close, True))
             {".apk": self.android, ".ipa": self.iphone, ".dmg": self.mac, ".pkg": self.mac}.get(
@@ -318,33 +685,74 @@ def window(path):
             net = QCheckBox(T("Let it use the internet"))
             net.setChecked(True)
             safe.toggled.connect(net.setEnabled)
+            old = saved().get(app_id(os.path.abspath(f)), {})
+            if old:
+                safe.setChecked(bool(old.get("safe", True)))
+                net.setChecked(bool(old.get("net", True)))
             b = self.better(f)
             self.page(T("Open this Windows program?"), os.path.basename(f) + f"   ({os.path.getsize(f) / 1048576:.1f} MB)\n\n" +
                       T("Only open programs from places you trust: a Windows program can do harm on Linux too."),
-                      *b, ("Open it", lambda: self.start(f, safe.isChecked(), net.isChecked()), not b), ("Cancel", self.close, False),
-                      extra=(safe, net))
+                      *b, ("Open it", lambda: self.start(f, safe.isChecked(), net.isChecked()), not b),
+                      *([("Add to my apps", lambda: self.add(f, safe.isChecked(), net.isChecked()), False)] if f.lower().endswith(".exe") else []),
+                      ("Cancel", self.close, False), extra=(safe, net))
+
+        def add(self, f, safe, net):
+            try:
+                aid = add(f, safe, net)
+            except OSError as e:
+                return self.page(T("That program could not be added"), str(e), ("Close", self.close, True))
+            self.added([launcher(aid)], [saved()[aid]["name"]])
+
+        def added(self, entries, names):
+            """New programs are in the menu: say so and offer the desktop."""
+            entries = [e for e in entries if os.path.exists(os.path.join(MENU, e))]
+
+            def put():
+                done = [to_desktop(e) for e in entries]
+                self.page(T("Done"), T("It is on your desktop and in your app menu.") if any(done) else T("It is in your app menu."),
+                          ("Close", self.close, True))
+            self.page(T("Added"), T("You find it in your app menu:") + " " + ", ".join(names) + "\n\n" +
+                      T("It opens like any other app. You can pin it to the dock too."),
+                      *([("Put it on my desktop", put, True)] if desktop_folder() and entries else []), ("Close", self.close, False))
 
         def start(self, f, safe, net):
-            os.makedirs(PREFIX, exist_ok=True)
-            first = not os.path.exists(os.path.join(PREFIX, "system.reg"))
-            before = {n for n, _l in programs()}
+            if not ready(safe, net):
+                return self.page(T("Close your other Windows programs first"), T("A program with internet and one without can't be open together."),
+                                 ("Try again", lambda: self.start(f, safe, net), True), ("Close", self.close, False))
+            prefix = PREFIX if boxed(safe) else OPEN
+            os.makedirs(prefix, exist_ok=True)
+            first = not os.path.exists(os.path.join(prefix, "system.reg"))
+            before, began = {l for _n, l in programs()}, []
 
             def opened(_ok):
+                new = [(n, l) for n, l in programs() if l not in before]
                 try:
+                    if new:      # what you allowed the installer, its program gets too
+                        d = saved()
+                        d.update({app_id(l): {"name": n, "path": l, "safe": safe, "net": net} for n, l in new})
+                        save(d)
                     menu()
                 except OSError:
                     pass
-                new = [n for n, _l in programs() if n not in before]
                 if new:
-                    return self.page(T("Installed"), T("You find it in your app menu:") + " " + ", ".join(new), ("Close", self.close, True))
+                    return self.added([launcher(app_id(l)) for _n, l in new], [n for n, _l in new])
+                if began and time.time() - began[0] > 20 and not self.isVisible():      # it ran, you closed it: nothing to say
+                    self.quiet = True
+                    return app.quit()
+                known = app_id(os.path.abspath(f)) in saved()
                 self.page(T("The program has closed"), T("Did it not open? Try it without keeping your files away, or look it up on "
                                                          "appdb.winehq.org to see if it works on Linux."),
+                          *([("Add to my apps", lambda: self.add(f, safe, net), False)] if f.lower().endswith(".exe") and not known else []),
                           ("Open it again", lambda: self.windows(f), False), ("Close", self.close, True))
-            go = lambda _ok=True: self.run(wine_command(f, safe, net), T("Running") + " " + os.path.basename(f), opened, wine_env(), shown=False)
+
+            def go(_ok=True):
+                began.append(time.time())
+                self.run(wine_command(f, safe, net), T("Starting") + " " + os.path.basename(f), opened, wine_env(safe), shown=False)
+                QTimer.singleShot(6000, self.step_aside)      # the program has its own window by now
             if not first:
                 return go()
-            # drive C is made in the closed box, so its Documents folder is its own and not a link to yours
-            self.run(wine_command(None, True, False), T("Setting up Windows support. The first time takes a minute…"), go, wine_env(), shown=False)
+            # a protected drive C is made in the closed box, so its Documents folder is its own and not a link to yours
+            self.run(wine_command(None, safe, net), T("Setting up Windows support. The first time takes a minute…"), go, wine_env(safe), shown=False)
 
         def android(self, f):
             kinds = apk_kinds(f)
@@ -356,47 +764,112 @@ def window(path):
             fits = not kinds or any(k.startswith("arm" if arm else "x86") for k in kinds)
             warn = "" if fits else "\n\n" + T("This app is made only for phone processors, so it will most likely not run on this computer. "
                                               "Look for an x86_64 version of it.")
-            if not os.environ.get("WAYLAND_DISPLAY"):
-                return self.page(T("Android app"), name + "\n\n" + T("Android apps need a Wayland desktop. They work in the KDE Plasma and "
-                                                                     "Hyprland editions, not in Xfce."), look, ("Close", self.close, True))
-            if not binder():
-                return self.page(T("Android app"), name + "\n\n" + T(
-                    "The Linux kernel you use can't run Android apps. The linux-zen kernel can: install it with \"sudo pacman -S linux-zen\", "
-                    "restart, and pick it in the boot menu under Advanced options."), look, ("Close", self.close, True))
-            if not shutil.which("waydroid"):
-                return self.page(T("Android app"), name + "\n\n" + T(
-                    "Devium can run Android apps with Waydroid, which isn't installed yet. It needs about 3 GB, and 4 GB of memory is the "
-                    "least it runs on. It is plain Android, without Google's apps and tracking.") + warn,
-                    ("Install Waydroid", lambda: self.get_waydroid(f), fits), look, ("Cancel", self.close, False))
-            if not os.path.exists("/var/lib/waydroid/waydroid.cfg"):
-                return self.run(["pkexec", HELPER, "android-setup"], T("Downloading Android (about 1 GB)"), lambda ok: self.android(f) if ok else
-                                self.page(T("Android could not be set up"), T("Check your internet connection and try again."),
-                                          ("Try again", lambda: self.android(f), True), ("Close", self.close, False)))
-            self.page(T("Install this Android app?"), name + warn + "\n\n" + T("Android apps can't see your own files."),
-                      ("Install it", lambda: self.put_apk(f), True), look, ("Cancel", self.close, False))
+            if self.android_problem(name, look):
+                return None
+            if not android_kind():
+                return self.android_setup(lambda: self.android(f), name + warn, look)
+            return self.page(T("Install this Android app?"), name + warn + "\n\n" + T("Android apps can't see your own files."),
+                             ("Install it", lambda: self.put_apk(f), True), look, ("Cancel", self.close, False))
 
-        def get_waydroid(self, f):
-            if subprocess.run(["pacman", "-Si", "waydroid"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-                return self.install(T("Installing Waydroid"), lambda: self.android(f), "waydroid")
-            tool = shutil.which("yay") or shutil.which("paru")
-            if tool:      # from the AUR, in a terminal so you can see and answer it
-                for term, args in (("konsole", ["-e"]), ("kitty", [])):
-                    if shutil.which(term):
-                        subprocess.Popen([term, *args, tool, "-S", "waydroid"], start_new_session=True)
-                        return self.page(T("Installing Waydroid"), T("Follow the terminal window that opened. When it is done, press Continue."),
-                                         ("Continue", lambda: self.android(f), True), ("Close", self.close, False))
-            self.page(T("Waydroid isn't in the normal app sources"), T("It comes from the AUR. Turn on the AUR helper in Devium Configure, then "
-                                                                       "open this file again."), ("Close", self.close, True))
+        def android_problem(self, name="", *more):
+            """Say why this computer can't run Android, if it can't."""
+            why = ""
+            if not binder():
+                why = T("The Linux kernel you use can't run Android apps. Devium's normal kernel can: update your computer, restart, and pick "
+                        "the normal entry in the boot menu.")
+            elif not android_kind() and memory_gb() < 3.4:
+                why = T("Android needs a computer with at least 4 GB of memory. This one has {n} GB.").replace("{n}", f"{memory_gb():.0f}")
+            if why:
+                self.page(T("Android apps"), (name + "\n\n" if name else "") + why, *more, ("Close", self.close, True))
+            return bool(why)
+
+        def android_setup(self, then, name="", *more):
+            """Pick plain Android or the one with the Google Play Store."""
+            now = android_kind()
+            plain = QRadioButton(T("Plain Android") + "  ·  " + T("private, no Google. You open .apk files yourself."))
+            play = QRadioButton(T("Android with the Google Play Store") + "  ·  " + T("needs a Google account. Google's apps send data to Google."))
+            (play if now == "play" else plain).setChecked(True)
+
+            def go():
+                kind = "play" if play.isChecked() else "plain"
+                if kind == now:
+                    return then()
+                need = 5 if now else 6
+                if free_gb() < need:
+                    return self.page(T("Not enough space"), T("Android needs {n} GB of free space.").replace("{n}", str(need)), ("Close", self.close, True))
+                self.run(["pkexec", HELPER, "android-" + kind], T("Getting Android. This downloads about 1 GB…"),
+                         lambda ok: then() if ok and android_kind() == kind else
+                         self.page(T("Android could not be set up"), T("Check your internet connection and try again."),
+                                   ("Try again", lambda: self.android_setup(then, name, *more), True), ("Close", self.close, False)))
+            text = T("Android apps run with Waydroid. It needs 4 GB of memory (8 GB is better) and about 4 GB of space. You can switch or remove "
+                     "it later in Devium Tools > Coming from Windows.")
+            if now:
+                text = T("Your Android apps stay when you switch. Android restarts.")
+            self.page(T("Which Android do you want?"), (name + "\n\n" if name else "") + text,
+                      ("Switch" if now else "Set it up", go, True), *more, ("Cancel", self.close, False), extra=(plain, play))
+
+        def android_home(self):
+            kind = android_kind()
+            if self.android_problem():
+                return
+            if not kind:
+                return self.android_setup(self.android_home)
+
+            def show():
+                subprocess.Popen(android_command("waydroid show-full-ui"), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.close()
+
+            def remove():
+                if QMessageBox.question(self, T("Remove Android"), T("Remove Android, with every app in it and everything saved in them?")) == \
+                        QMessageBox.StandardButton.Yes:
+                    self.run(["pkexec", HELPER, "android-remove"], T("Removing Android…"), lambda ok: self.page(
+                        T("Android is removed") if ok else T("Android could not be removed"), "", ("Close", self.close, True)))
+            stop = lambda: self.run(["waydroid", "session", "stop"], T("Stopping Android…"), lambda _ok: self.android_home(), shown=False)
+            self.page(T("Android"), (T("Android with the Google Play Store is set up.") if kind == "play" else T("Plain Android is set up.")) + "\n\n" +
+                      T("Double-click an .apk file to install an app. Its icon comes in your app menu."),
+                      ("Open Android", show, True), *([("Register with Google…", self.register, False)] if kind == "play" else []),
+                      ("Stop Android", stop, False), ("Switch…", lambda: self.android_setup(self.android_home), False),
+                      ("Remove…", remove, False), ("Close", self.close, False))
+
+        def register(self):
+            """Google only lets a device use the Play Store once its ID is registered. You do that yourself, on Google's page."""
+            def got(ok):
+                m = re.search(r"^ID (\d{10,20})\s*$", self.log.toPlainText(), re.M)
+                if not ok or not m:
+                    return self.page(T("Android has no ID yet"), T("Open Android, wait two minutes, and try again."),
+                                     ("Try again", self.register, True), ("Close", self.close, False))
+                QApplication.clipboard().setText(m[1])
+                page = lambda: subprocess.Popen(["xdg-open", "https://www.google.com/android/uncertified"], start_new_session=True)
+                self.page(T("Register with Google"), T("The Play Store asks for this once. Your Android ID is copied:") + f"\n\n{m[1]}\n\n" +
+                          T("1. Open Google's page and sign in.\n2. Paste the ID and press Register.\n3. Wait about 10 minutes, press Stop Android, "
+                            "then open Android again."), ("Open Google's page", page, True), ("Back", self.android_home, False))
+            self.run(["pkexec", HELPER, "android-id"], T("Looking up your Android ID…"), got)
 
         def put_apk(self, f):
-            script = ('pgrep -f "waydroid session start" >/dev/null || (setsid waydroid session start >/dev/null 2>&1 &)\n'
-                      'for i in $(seq 90); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 1; done\n'
-                      'waydroid app install "$1"')
-            self.run(["bash", "-c", script, "_", os.path.abspath(f)], T("Installing the app"), lambda ok: self.page(
-                T("Done. It is in your app menu.") if ok else T("The app could not be installed"),
-                "" if ok else T("It may be made for another kind of processor or a newer Android."),
-                *([("Open Android", lambda: (subprocess.Popen(["waydroid", "show-full-ui"], start_new_session=True), self.close()), False)] if ok else []),
-                ("Close", self.close, True)))
+            before = set(glob.glob(os.path.join(MENU, "waydroid.*.desktop")))
+            if not os.environ.get("WAYLAND_DISPLAY"):      # Xfce: Android opens in its window and the app is in it
+                subprocess.Popen(android_command('waydroid app install "$1"', os.path.abspath(f)), start_new_session=True)
+                return self.page(T("Android is opening"), T("Android gets its own window. The app is added when it has started, which takes a "
+                                                            "minute or two."), ("Close", self.close, True))
+
+            def done(ok):
+                if not ok:
+                    return self.page(T("The app could not be installed"), T("It may be made for another kind of processor or a newer Android."),
+                                     ("Close", self.close, True))
+                new = []
+                for _ in range(20):      # Android adds the icon a moment later
+                    new = sorted(set(glob.glob(os.path.join(MENU, "waydroid.*.desktop"))) - before)
+                    if new:
+                        break
+                    QApplication.processEvents()
+                    time.sleep(.25)
+                names = [m[1] for e in new if (m := re.search(r"^Name=(.+)", open(e).read(), re.M))]
+                if names:
+                    return self.added([os.path.basename(e) for e in new], names)
+                return self.page(T("Done. It is in your app menu."), "", ("Close", self.close, True))
+            self.run(android_command('waydroid app install "$1" || exit 1\n'
+                                     'sleep 2'
+                                     , os.path.abspath(f)), T("Installing the app. Android may need a minute to start…"), done)
 
         def iphone(self, f):
             about = ipa_about(f)
@@ -420,7 +893,7 @@ def window(path):
             folder = unpack(f)
             if not folder:
                 return self.page(T("That file could not be opened"), T("It may be damaged or locked with a password."), ("Close", self.close, True))
-            apps = mac_apps(folder)
+            apps = [] if f.lower().endswith((".apk", ".ipa")) else mac_apps(folder)
             show = lambda: (subprocess.Popen(["xdg-open", folder], start_new_session=True), self.close())
             self.page(T("Opened"), T("It is in:") + " " + folder.replace(HOME, "~") + ("\n\n" + T("Apps in it (they need a Mac):") + " " +
                                                                                      ", ".join(apps[:8]) if apps else ""),
@@ -430,11 +903,13 @@ def window(path):
         def show_programs(self):
             box = QListWidget()
             box.setObjectName("plain")
-            for name, link in programs():
-                it = QListWidgetItem(QIcon.fromTheme("wine", QIcon.fromTheme("application-x-executable")), name)
-                it.setData(Qt.ItemDataRole.UserRole, link)
+            for aid, name, link in all_apps():
+                pic = icon_of(aid, link)
+                it = QListWidgetItem(QIcon(pic) if pic.startswith("/") else QIcon.fromTheme("wine", QIcon.fromTheme("application-x-executable")), name)
+                it.setData(Qt.ItemDataRole.UserRole, aid)
                 box.addItem(it)
-            box.itemActivated.connect(lambda it: subprocess.Popen(["devium-open-app", "--run", it.data(Qt.ItemDataRole.UserRole)], start_new_session=True))
+            box.setCurrentRow(0)
+            box.itemActivated.connect(lambda it: subprocess.Popen(["devium-open-app", "--start", it.data(Qt.ItemDataRole.UserRole)], start_new_session=True))
             some = box.count() > 0
 
             def pick():
@@ -443,19 +918,37 @@ def window(path):
                 if f:
                     self.show_file(f)
 
+            def put():
+                it = box.currentItem()
+                if it and to_desktop(launcher(it.data(Qt.ItemDataRole.UserRole))):
+                    QMessageBox.information(self, T("Done"), T("It is on your desktop."))
+
             def remove():
-                self.run(["wine", "uninstaller"], T("Pick the program to remove in the window that opens"),
-                         lambda _ok: (menu(), self.show_programs()), wine_env(), shown=False)
+                aid = box.currentItem().data(Qt.ItemDataRole.UserRole) if box.currentItem() else ""
+                if saved().get(aid, {}).get("added"):
+                    if QMessageBox.question(self, T("Remove"), T("Remove this program?") + " " + box.currentItem().text()) == QMessageBox.StandardButton.Yes:
+                        forget(aid)
+                        self.show_programs()
+                    return
+                path = next((p for i, _n, p in all_apps() if i == aid), PREFIX)
+                safe = drive(path) != OPEN      # Wine's own list of programs, in the same box as the program itself
+                if not ready(safe, True):
+                    return
+                self.run([*wine_command(None, safe, True)[:-2], "wine", "uninstaller"], T("Pick the program to remove in the window that opens"),
+                         lambda _ok: (menu(), self.show_programs()), wine_env(safe), shown=False)
 
             def wipe():
                 if QMessageBox.question(self, T("Delete all"), T("Delete every Windows program and everything saved in them?")) == \
                         QMessageBox.StandardButton.Yes:
-                    shutil.rmtree(PREFIX, ignore_errors=True)
+                    for p in (PREFIX, OPEN):
+                        shutil.rmtree(p, ignore_errors=True)
+                    save({})
                     menu()
                     self.show_programs()
             self.page(T("Windows, Android and Mac files"), T("Double-click a .exe, .msi, .apk, .dmg, .pkg or .ipa file, or open one here.") +
                       ("\n\n" + T("Your Windows programs (double-click to start):") if some else ""),
-                      ("Open a file…", pick, True), *([("Remove a program…", remove, False), ("Delete all…", wipe, False)] if some else []),
+                      ("Open a file…", pick, True), *([("Put on desktop", put, False)] if some and desktop_folder() else []),
+                      *([("Remove…", remove, False), ("Delete all…", wipe, False)] if some else []),
                       ("Close", self.close, False), extra=(box,) if some else ())
 
     w = Window()
@@ -468,11 +961,11 @@ def main():
     if a and a[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
-    if len(a) == 2 and a[0] == "--run":      # from the app menu: only programs in Devium's own Windows folder
-        f = os.path.realpath(a[1])
-        if not f.startswith(os.path.realpath(PREFIX) + "/") or not shutil.which("wine"):
-            return window(None)
-        return subprocess.run(wine_command(f, True, True), env=wine_env()).returncode
+    if a and a[0] == "--android":
+        return window("--android")
+    if len(a) == 2 and a[0] == "--start":      # from the menu or the desktop: only programs you installed or added
+        code = start_app(a[1])
+        return window(None) if code is None else code
     path = os.path.abspath(a[0]) if a else None
     if path and path.lower().endswith(".webloc"):
         url = webloc(path)

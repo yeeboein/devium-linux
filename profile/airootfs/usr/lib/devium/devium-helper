@@ -911,12 +911,74 @@ EOF
         fi
         echo "The login screen is set. You see it the next time you log out."
         ;;
-    android-setup)
-        # Android for .apk files: plain Android (VANILLA), without Google's apps. Downloaded once, about 1 GB.
-        command -v waydroid >/dev/null || { echo "Waydroid isn't installed"; exit 1; }
+    android-plain|android-play)
+        # Android for .apk files (Waydroid). plain: without Google (VANILLA). play: with the Google Play Store (GAPPS).
+        # Downloaded from Waydroid's own server, about 1 GB. Doing it again with the other kind switches and keeps your apps.
+        kind="${1#android-}"
+        [[ -d /run/archiso ]] && { echo "Install Devium first: Android doesn't fit on the live USB."; exit 1; }
+        [[ -e /etc/devium/android-$kind && -s /var/lib/waydroid/images/system.img ]] && command -v waydroid >/dev/null &&
+            { echo "Already set up."; exit 0; }
+        [[ $kind == play ]] && image=GAPPS || image=VANILLA
+        pkgs=(waydroid)
+        command -v xfwm4 >/dev/null && ! command -v plasmashell >/dev/null && pkgs+=(cage)      # Xfce: Android in a window
+        for p in "${pkgs[@]}"; do
+            pacman -Q "$p" >/dev/null 2>&1 && continue
+            pacman_unlock || exit 1
+            step "Installing ${pkgs[*]}"
+            pacman -Sy --needed --noconfirm "${pkgs[@]}" || exit 1
+            break
+        done
         step "Downloading Android"
-        waydroid init -s VANILLA || exit 1
-        systemctl enable --now waydroid-container || exit 1
+        waydroid session stop >/dev/null 2>&1
+        waydroid init -f -s "$image" 2>&1 | tr '\r' '\n'
+        (( PIPESTATUS[0] == 0 )) && [[ -s /var/lib/waydroid/images/system.img ]] || { echo "Android could not be downloaded"; exit 1; }
+        # Android gets its internet through this computer: let the firewall pass it on
+        if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "^Status: active"; then
+            ufw allow in on waydroid0 to any port 53 >/dev/null
+            ufw allow in on waydroid0 to any port 67 proto udp >/dev/null
+            ufw route allow in on waydroid0 >/dev/null
+        fi
+        systemctl enable waydroid-container >/dev/null 2>&1
+        systemctl restart waydroid-container || exit 1
+        mkdir -p /etc/devium
+        rm -f /etc/devium/android-plain /etc/devium/android-play
+        touch "/etc/devium/android-$kind"
+        echo "Android is ready."
+        ;;
+    android-id)
+        # The number Google asks for before the Play Store works on a new device. Only shown to you, sent nowhere.
+        [[ -e /etc/devium/android-play ]] || { echo "Android with the Play Store isn't set up"; exit 1; }
+        id="$(waydroid shell -- sh -c "sqlite3 /data/data/*/*/gservices.db 'select value from main where name = \"android_id\";'" 2>/dev/null | tr -dc '0-9\n' | grep -m1 -E '^[0-9]{10,20}$')"
+        [[ -n $id ]] || { echo "Android has no ID yet"; exit 1; }
+        echo "ID $id"
+        ;;
+    android-remove|android-plain-off|android-play-off)
+        # The -off ones are for Devium Configure: they do nothing when you just switched to the other kind.
+        case $1 in android-*-off) k="${1#android-}"; [[ -e /etc/devium/android-${k%-off} ]] || { echo "Nothing to remove"; exit 0; } ;; esac
+        step "Removing Android"
+        waydroid session stop >/dev/null 2>&1
+        waydroid container stop >/dev/null 2>&1
+        systemctl disable --now waydroid-container >/dev/null 2>&1
+        if command -v ufw >/dev/null; then
+            ufw delete allow in on waydroid0 to any port 53 >/dev/null 2>&1
+            ufw delete allow in on waydroid0 to any port 67 proto udp >/dev/null 2>&1
+            ufw route delete allow in on waydroid0 >/dev/null 2>&1
+        fi
+        home=""
+        [[ ${PKEXEC_UID:-} =~ ^[0-9]+$ ]] && home="$(getent passwd "$PKEXEC_UID" | cut -d: -f6)"
+        # never delete through something that is still mounted
+        while read -r at; do umount -l "$at"; done < <(awk '$2 ~ "/waydroid/" {print $2}' /proc/mounts | sort -r)
+        if awk '$2 ~ "/waydroid/"' /proc/mounts | grep -q .; then
+            echo "Android is still running. Restart your computer and try again."; exit 1
+        fi
+        rm -rf --one-file-system /var/lib/waydroid
+        if [[ $home == /* && -d $home/.local/share/waydroid && ! -L $home/.local/share/waydroid ]]; then
+            rm -rf --one-file-system "$home/.local/share/waydroid"
+            rm -f "$home"/.local/share/applications/waydroid.*.desktop "$home"/.local/share/applications/Waydroid.desktop
+        fi
+        rm -f /etc/devium/android-plain /etc/devium/android-play
+        pacman -Q waydroid >/dev/null 2>&1 && { pacman_unlock || exit 1; pacman -Rns --noconfirm waydroid; }
+        echo "Android is removed."
         ;;
     boot-style)
         shift
