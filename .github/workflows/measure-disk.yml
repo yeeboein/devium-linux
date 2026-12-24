@@ -1,0 +1,24 @@
+name: Measure disk space
+
+# How much of a small drive an installed Devium takes. Started by hand or when the script changes; it doesn't build an ISO.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/measure-disk.yml, tools/measure-disk.sh]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: ${{ matrix.edition }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [kde, xfce, hyprland]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm --privileged -v "$PWD:/repo" archlinux:latest bash /repo/tools/measure-disk.sh ${{ matrix.edition }} 10
