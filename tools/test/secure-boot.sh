@@ -12,7 +12,7 @@ L=$(losetup -fP --show $W/disk); sleep 1
 mkfs.fat -F32 "${L}p1" >/dev/null; mkfs.ext4 -q "${L}p2"
 mount "${L}p2" $M; mkdir -p $M/boot/efi; mount "${L}p1" $M/boot/efi
 pacstrap -c $M base linux grub efibootmgr sbctl mkinitcpio 2>&1 | tail -2
-genfstab -U $M | grep -v swap >> $M/etc/fstab      # not the swap file of the computer this runs on
+printf '/dev/vda2 / ext4 defaults 0 1\n/dev/vda1 /boot/efi vfat umask=0077 0 2\n' > $M/etc/fstab
 # drivers for the virtual machine, not for the computer this runs on
 sed -i 's/ autodetect//; s/ microcode//; s/^MODULES=.*/MODULES=(virtio_pci virtio_blk ext4 vfat tpm_crb)/' $M/etc/mkinitcpio.conf
 arch-chroot $M mkinitcpio -P >/dev/null 2>&1
@@ -22,6 +22,7 @@ printf 'GRUB_TERMINAL="console serial"\nGRUB_SERIAL_COMMAND="serial --unit=0 --s
 arch-chroot $M grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Devium --no-nvram 2>&1 | tail -1
 install -D $M/boot/efi/EFI/Devium/grubx64.efi $M/boot/efi/EFI/BOOT/BOOTX64.EFI
 arch-chroot $M grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -1
+sed -i -E 's#root=/dev/loop[0-9]+p2#root=/dev/vda2#' $M/boot/grub/grub.cfg; grep -m1 -o 'root=[^ ]*' $M/boot/grub/grub.cfg
 install -Dm755 $R/usr/lib/devium/devium-helper $M/usr/lib/devium/devium-helper
 install -Dm644 $R/etc/pacman.d/hooks/zzz-devium-secure-boot.hook $M/etc/pacman.d/hooks/zzz-devium-secure-boot.hook
 cat > $M/usr/local/bin/t <<'T'
