@@ -47,7 +47,7 @@ printf '[Unit]\nAfter=multi-user.target\n[Service]\nType=oneshot\nExecStart=/usr
 arch-chroot $M systemctl enable t.service 2>/dev/null
 umount -R $M; losetup -d "$L"
 code=$(ls /usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd); cp /usr/share/edk2/x64/OVMF_VARS.4m.fd $W/vars; mkdir -p $W/tpm
-begun() { grep -aqE "Linux version|Welcome to|T: |systemd\[1\]|[Ss]ignature|[Dd]enied|[Vv]iolation|you need to load the kernel" $W/$1.log; }
+begun() { grep -aqE "Linux version|Welcome to|T: |systemd\[1\]|[Ss]ignature|[Dd]enied|[Vv]iolation|cannot load image" $W/$1.log; }
 start() {      # start NAME SECONDS   (this firmware sometimes hangs before Linux on GitHub's machines: then it is started again,
     local try q i way slow      # the third time without the processor's help: slow, but it always runs)
     for try in 1 2 3; do
