@@ -1,0 +1,26 @@
+name: Test older NVIDIA drivers
+
+# Do the drivers for older NVIDIA cards still build on Arch's kernel? Every Monday, by hand, and when the test changes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 9 * * 1'
+  push:
+    branches: [main]
+    paths: [.github/workflows/test-nvidia.yml, tools/test/nvidia-old.sh]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: NVIDIA ${{ matrix.branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [580xx, 470xx, 390xx]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm -v "$PWD:/repo" archlinux:latest bash /repo/tools/test/nvidia-old.sh ${{ matrix.branch }}
