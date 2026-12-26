@@ -46,22 +46,24 @@ printf '[Unit]\nAfter=multi-user.target\n[Service]\nType=oneshot\nExecStart=/usr
 arch-chroot $M systemctl enable t.service 2>/dev/null
 umount -R $M; losetup -d "$L"
 code=$(ls /usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd); cp /usr/share/edk2/x64/OVMF_VARS.4m.fd $W/vars; mkdir -p $W/tpm
-start() {      # start NAME SECONDS   (this firmware sometimes hangs at once on GitHub's machines: then it is started again)
-    local try q i
-    for try in 1 2 3 4; do
+begun() { grep -aqE "Linux version|Command line|systemd\[1\]|[Ss]ignature|[Dd]enied|[Vv]iolation|you need to load the kernel" $W/$1.log; }
+start() {      # start NAME SECONDS   (this firmware sometimes hangs before Linux on GitHub's machines: then it is started again,
+    local try q i way slow      # the third time without the processor's help: slow, but it always runs)
+    for try in 1 2 3; do
+        way=(-enable-kvm -cpu host) slow=1; (( try == 3 )) && way=(-accel tcg -cpu max) slow=5
         rm -f $W/$1.log
         swtpm socket --tpm2 --tpmstate dir=$W/tpm --ctrl type=unixio,path=$W/tpm.sock --daemon --terminate
-        qemu-system-x86_64 -enable-kvm -cpu host -m 1536 -smp 1 -machine q35,smm=on -global driver=cfi.pflash01,property=secure,value=on \
+        qemu-system-x86_64 "${way[@]}" -m 1536 -smp 1 -machine q35,smm=on -global driver=cfi.pflash01,property=secure,value=on \
             -drive if=pflash,format=raw,unit=0,readonly=on,file="$code" -drive if=pflash,format=raw,unit=1,file=$W/vars \
             -drive file=$W/disk,format=raw,if=virtio -chardev socket,id=c,path=$W/tpm.sock -tpmdev emulator,id=t,chardev=c -device tpm-crb,tpmdev=t \
             -display none -no-reboot -net none -serial file:$W/$1.log & q=$!
-        for ((i = 0; i < $2; i++)); do
+        for ((i = 0; i < $2 * slow; i++)); do
             sleep 1; kill -0 $q 2>/dev/null || break
-            (( i == 25 )) && [[ ! -s $W/$1.log ]] && break
+            (( i == 35 * slow )) && ! begun $1 && break
         done
         kill $q 2>/dev/null; wait $q 2>/dev/null
-        [[ -s $W/$1.log ]] && break
-        echo "(the firmware was silent, try $try)"
+        begun $1 && break
+        echo "(it stopped before Linux, try $try, $(wc -c < $W/$1.log) characters)"
     done
     echo "== $1"; tr -d '\r' < $W/$1.log | sed 's/\x1b\[[0-9;?=]*[a-zA-Z]//g' | grep -aE "^T:|^::|error|rror:|enied|iolation|Signed|keys|TPM|Everything|Done|not" | cut -c1-200 | tail -40
 }
