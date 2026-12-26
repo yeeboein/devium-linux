@@ -13,6 +13,14 @@
     boot menu, a wrong clock, Flathub apps, left-over packages and a slow computer.
   - **A website says to type this:** paste the command, read in plain words what it does, and let Devium do it. It only runs the kinds
     of commands it knows, and warns about dangerous ones.
+- **New apps get a Devium icon by themselves.** When you install an app, Devium takes the background off its logo and puts the logo on
+  the Devium tile, in your colours and shape. It all happens on your computer. Devium Tools > Make it yours > App icons has the on/off
+  switch, a "Leave this app alone" button for each app, and one button to do every app you already have.
+- **Drivers for older NVIDIA cards with one button** (Devium Tools > Drivers): GTX 750 to GTX 10 series on every edition, and GTX 400 to
+  700 series on Xfce. There's a button to go back too.
+- **Secure Boot with a button** (Devium Tools > Secure Boot): makes keys for your computer, signs everything and tells you the one step
+  you do yourself. Windows still starts. Not possible on Surface laptops and Macs.
+- **Devium Nurse has a window:** in the app menu, or type `nurse window`. Search, sort and close apps with the mouse.
 - **Fixed:** the check-up said "package keys have expired" on every computer, even a new one.
 - Checking your coding setup, Safe mode's check-up and going back from the Surface kernel are buttons now too.
 

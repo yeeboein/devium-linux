@@ -30,14 +30,21 @@ Boot violation" or "invalid signature" message, or it goes straight back to Wind
 **BitLocker:** if Windows uses BitLocker, write down your recovery key first
 (aka.ms/myrecoverykey). Windows may ask for it once after Secure Boot changes.
 
-## Turning Secure Boot back on (optional, for experts)
-After installing, you can use your own keys with `sbctl`, keeping Microsoft's keys so Windows still starts:
-1. In the firmware settings, put Secure Boot in **Setup Mode** (often "Reset to setup mode" or "Clear keys").
-2. In Devium: `sudo pacman -S sbctl`, then `sudo sbctl create-keys` and `sudo sbctl enroll-keys -m`
-   (`-m` keeps Microsoft's keys).
-3. Sign the boot files: `sudo sbctl verify`, then `sudo sbctl sign -s` each file it lists
-   (for example `/boot/vmlinuz-linux` and `/boot/efi/EFI/Devium/grubx64.efi`). sbctl re-signs them after every update.
-4. Turn Secure Boot back on.
+## Turning Secure Boot back on (optional)
+After installing, Devium can use keys that only your computer has, next to Microsoft's, so Windows still starts.
 
-If it won't start afterwards, turn Secure Boot off again and ask on the Devium Discord. A simpler, built-in way is
-planned for a later Devium version.
+1. Open **Devium Tools > Secure Boot** and press **Switch on Secure Boot**. Devium makes the keys and signs its start menu and kernels.
+2. If your computer doesn't accept new keys yet, press **Restart into the computer's settings**, find Secure Boot and pick
+   **Reset to Setup Mode**, **Clear keys** or **Delete all keys**. Save, start Devium and press the button again.
+3. Restart. If Secure Boot isn't on by itself, set it to **Enabled** in the computer's settings.
+
+New kernels are signed by themselves when you update.
+
+**Where it doesn't work:** Microsoft Surface (only accepts Microsoft's keys), Macs, computers that start with BIOS, and computers without
+a security chip (TPM).
+
+**What it checks:** the start menu and the kernel. Not the menu's settings file, and not your apps. It doesn't hide your files; encryption
+does that.
+
+**If Devium doesn't start afterwards,** switch Secure Boot off again and it does. The start menu from before is kept next to the new one, as
+`/boot/efi/EFI/Devium/grubx64.efi.before-secure-boot`.

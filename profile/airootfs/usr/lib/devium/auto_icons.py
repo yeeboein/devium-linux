@@ -117,7 +117,7 @@ def picture_of(name):
                     best = (size, f)
         if best[1]:
             return best[1]
-    for d in ("/usr/share/pixmaps",):
+    for d in dict.fromkeys(os.path.join(os.path.dirname(d), "pixmaps") for d in D.app_dirs()):
         for ext in (".svg", ".png", ".xpm"):
             if os.path.isfile(f := os.path.join(d, name + ext)):
                 return f
@@ -227,6 +227,13 @@ def cut_out(img):
     out = Image.new("RGBA", (w, h))
     po, kept, total, soft = out.load(), 0, 0, 0
     c9 = inner(5)
+    far = Image.new("L", (w, h))
+    fa = far.load()
+    for y in range(h):
+        for x in range(w):
+            fa[x, y] = min(255, round(off(x, y)))
+    logo = far.filter(ImageFilter.MaxFilter(5)).load()                                       # how far the logo itself is, next to this point
+    edge = far.point(lambda v: 255 if v <= low else 0).filter(ImageFilter.MaxFilter(3)).load()      # does it touch the background?
     for y in range(h):
         for x in range(w):
             if not c9[x, y]:      # the very edge: highlights and outlines belong to the background
@@ -240,6 +247,8 @@ def cut_out(img):
             t = min(1.0, (d - low) / (high - low))
             kept += t
             soft += t < 0.85
+            if edge[x, y]:      # half logo, half background: take the background's half out
+                t = min(t, max(0.05, d / logo[x, y]))
             po[x, y] = tuple(round(min(255, max(0, (here[c] - (1 - t) * back[c]) / t))) for c in range(3)) + (round(t * al[x, y]),)
     if not total or not 0.03 < kept / total < 0.72 or soft > 0.45 * kept:
         return whole, img
