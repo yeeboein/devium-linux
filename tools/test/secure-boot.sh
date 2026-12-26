@@ -12,7 +12,10 @@ L=$(losetup -fP --show $W/disk); sleep 1
 mkfs.fat -F32 "${L}p1" >/dev/null; mkfs.ext4 -q "${L}p2"
 mount "${L}p2" $M; mkdir -p $M/boot/efi; mount "${L}p1" $M/boot/efi
 pacstrap -c $M base linux grub efibootmgr sbctl mkinitcpio 2>&1 | tail -2
-genfstab -U $M >> $M/etc/fstab
+genfstab -U $M | grep -v swap >> $M/etc/fstab      # not the swap file of the computer this runs on
+# drivers for the virtual machine, not for the computer this runs on
+sed -i 's/ autodetect//; s/ microcode//; s/^MODULES=.*/MODULES=(virtio_pci virtio_blk ext4 vfat tpm_crb)/' $M/etc/mkinitcpio.conf
+arch-chroot $M mkinitcpio -P >/dev/null 2>&1
 # like Calamares does it
 sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="console=ttyS0"/; s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' $M/etc/default/grub
 printf 'GRUB_TERMINAL="console serial"\nGRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200"\n' >> $M/etc/default/grub
@@ -51,13 +54,18 @@ start() {      # start NAME SECONDS
     echo "== $1"; tr -d '\r' < $W/$1.log | sed 's/\x1b\[[0-9;?=]*[a-zA-Z]//g' | grep -aE "^T:|^::|error|rror:|enied|iolation|Signed|keys|TPM|Everything|Done|not" | cut -c1-200 | tail -40
 }
 has() { tr -d '\r' < $W/$1.log | grep -aqE "$2"; }
-start first 120
+stop() { echo "== the end of $1"; tr -d '\r' < $W/$1.log | sed 's/\x1b\[[0-9;?=]*[a-zA-Z]//g' | grep -a . | tail -40 | cut -c1-180; exit 1; }
+start first 90
 has first "T: started secureboot=0"; say "starts as installed, Secure Boot off" $?
+(( fail )) && stop first
 has first "T: button=0 mark=enrolled"; say "the button makes keys, signs and gives them to the computer" $?
-start second 120
+(( fail )) && stop first
+start second 90
 has second "T: started secureboot=1"; say "starts with Secure Boot ON" $?
+(( fail )) && stop second
 has second "T: again=0"; say "the button says it is on" $?
 has second "T: sign=0"; say "a new kernel gets signed" $?
-start third 40
-! has third "T: started"; say "a kernel that isn't signed is refused" $?
+start third 30
+! has third "T: started|Linux version" && has third "[Ss]ignature|[Dd]enied|[Vv]iolation|cannot load image|verif"; say "a kernel that isn't signed is refused" $?
+(( fail )) && stop third
 exit $fail
