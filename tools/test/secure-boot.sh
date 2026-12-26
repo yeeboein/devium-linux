@@ -17,7 +17,7 @@ printf '/dev/vda2 / ext4 defaults 0 1\n/dev/vda1 /boot/efi vfat umask=0077 0 2\n
 sed -i 's/ autodetect//; s/ microcode//; s/^MODULES=.*/MODULES=(virtio_pci virtio_blk ext4 vfat tpm_crb)/' $M/etc/mkinitcpio.conf
 arch-chroot $M mkinitcpio -P >/dev/null 2>&1
 # like Calamares does it
-sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="console=ttyS0"/; s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' $M/etc/default/grub
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="console=ttyS0 loglevel=7"/; s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' $M/etc/default/grub
 printf 'GRUB_TERMINAL="console serial"\nGRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200"\n' >> $M/etc/default/grub
 arch-chroot $M grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Devium --no-nvram 2>&1 | tail -1
 install -D $M/boot/efi/EFI/Devium/grubx64.efi $M/boot/efi/EFI/BOOT/BOOTX64.EFI
@@ -46,7 +46,7 @@ printf '[Unit]\nAfter=multi-user.target\n[Service]\nType=oneshot\nExecStart=/usr
 arch-chroot $M systemctl enable t.service 2>/dev/null
 umount -R $M; losetup -d "$L"
 code=$(ls /usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd); cp /usr/share/edk2/x64/OVMF_VARS.4m.fd $W/vars; mkdir -p $W/tpm
-begun() { grep -aqE "Linux version|Command line|systemd\[1\]|[Ss]ignature|[Dd]enied|[Vv]iolation|you need to load the kernel" $W/$1.log; }
+begun() { grep -aqE "Linux version|Welcome to|T: |systemd\[1\]|[Ss]ignature|[Dd]enied|[Vv]iolation|you need to load the kernel" $W/$1.log; }
 start() {      # start NAME SECONDS   (this firmware sometimes hangs before Linux on GitHub's machines: then it is started again,
     local try q i way slow      # the third time without the processor's help: slow, but it always runs)
     for try in 1 2 3; do
