@@ -23,6 +23,7 @@ arch-chroot $M grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot
 install -D $M/boot/efi/EFI/Devium/grubx64.efi $M/boot/efi/EFI/BOOT/BOOTX64.EFI
 arch-chroot $M grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -1
 sed -i -E 's#root=/dev/loop[0-9]+p2#root=/dev/vda2#' $M/boot/grub/grub.cfg; grep -m1 -o 'root=[^ ]*' $M/boot/grub/grub.cfg
+[[ -f $M/etc/pacman.conf ]] || cp /etc/pacman.conf $M/etc/
 install -Dm755 $R/usr/lib/devium/devium-helper $M/usr/lib/devium/devium-helper
 install -Dm644 $R/etc/pacman.d/hooks/zzz-devium-secure-boot.hook $M/etc/pacman.d/hooks/zzz-devium-secure-boot.hook
 cat > $M/usr/local/bin/t <<'T'
