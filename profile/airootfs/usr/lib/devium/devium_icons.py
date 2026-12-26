@@ -4,6 +4,7 @@
   devium_icons.py all        both of the below (what Devium runs after you change the accent colour, and at login)
   devium_icons.py accent     the Devium app icons use your accent colour (Devium Tools > Look) instead of the blue
   devium_icons.py apps       the icons you changed yourself (Devium Tools > Make it yours > App icons)
+  devium_icons.py newapps    look for new apps and give them a Devium icon (runs when an app is installed; auto_icons.py)
   devium_icons.py webapps [-v]  websites installed as apps (Brave, Chrome, Chromium... "Install as app") get their
                              favicon on the Devium gradient (or just the favicon, or left alone: Devium Tools > Look).
                              -v says what it found and wrote
@@ -321,27 +322,44 @@ def open_favicon(path):
     return fav.crop(box) if box else fav
 
 
-def tile(favicon_path, a, b):
-    """The Devium tile (accent gradient, rounded square) with the favicon in the middle, 256 x 256."""
-    from PIL import Image, ImageDraw, ImageFilter
+def empty_tile(a, b):
+    """The Devium tile (gradient, in the shape you picked) with nothing on it, 256 x 256. None if you picked "no tile"."""
+    from PIL import Image, ImageDraw
     S = 256
+    shape = studio("shape", "")
+    if shape == "none":
+        return None
     ca = tuple(int(a[i:i + 2], 16) for i in (1, 3, 5))
     cb = tuple(int(b[i:i + 2], 16) for i in (1, 3, 5))
     grad = Image.new("RGBA", (S, S))
-    px = grad.load()
-    for y in range(S):
-        for x in range(S):
-            t = (x + y) / (2 * (S - 1))
-            px[x, y] = tuple(int(ca[i] * (1 - t) + cb[i] * t) for i in range(3)) + (255,)
+    grad.putdata([tuple(int(ca[i] * (1 - t) + cb[i] * t) for i in range(3)) + (255,)
+                  for y in range(S) for x in range(S) for t in ((x + y) / (2 * (S - 1)),)])
     mask = Image.new("L", (S, S), 0)
-    shape = studio("shape", "")
-    if shape == "none":
-        return plain(favicon_path)
     corner = {"circle": 112, "squircle": 84, "square": 12}.get(shape, 56)
     ImageDraw.Draw(mask).rounded_rectangle((16, 16, 240, 240), corner, fill=255)
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     out.paste(grad, (0, 0), mask)
     ImageDraw.Draw(out).rounded_rectangle((18, 18, 238, 238), max(corner - 2, 2), outline=(255, 255, 255, 64), width=2)
+    return out
+
+
+def centred(img, size):
+    """A picture in the middle of an empty 256 x 256 square."""
+    from PIL import Image
+    k = size / max(img.size)
+    img = img.resize((max(1, int(img.width * k)), max(1, int(img.height * k))), Image.LANCZOS)
+    out = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    out.alpha_composite(img, ((256 - img.width) // 2, (256 - img.height) // 2))
+    return out
+
+
+def tile(favicon_path, a, b):
+    """The Devium tile (accent gradient, rounded square) with the favicon in the middle, 256 x 256."""
+    from PIL import Image, ImageFilter
+    S = 256
+    out = empty_tile(a, b)
+    if out is None:
+        return plain(favicon_path)
     fav = open_favicon(favicon_path)
     k = 124 / max(fav.size)
     fav = fav.resize((max(1, int(fav.width * k)), max(1, int(fav.height * k))), Image.LANCZOS)
@@ -355,14 +373,7 @@ def tile(favicon_path, a, b):
 
 def plain(favicon_path):
     """Just the favicon, centred in a transparent square (256 x 256)."""
-    from PIL import Image
-    S = 256
-    fav = open_favicon(favicon_path)
-    k = 232 / max(fav.size)
-    fav = fav.resize((max(1, int(fav.width * k)), max(1, int(fav.height * k))), Image.LANCZOS)
-    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    out.alpha_composite(fav, ((S - fav.width) // 2, (S - fav.height) // 2))
-    return out
+    return centred(open_favicon(favicon_path), 232)
 
 
 def web_icons(verbose=False):
@@ -523,10 +534,16 @@ def app_picture(app, c):
     path = os.path.join(APP_ART, f"{app[:-8]}-{hashlib.sha1(img.tobytes()).hexdigest()[:8]}.png")
     if not os.path.exists(path):
         img.save(path)
-    for old in glob.glob(os.path.join(APP_ART, glob.escape(app[:-8]) + "-????????.png")):
-        if old != path:
-            os.remove(old)
     return path
+
+
+def original(text):
+    """A launcher of your own as it was before we put an icon in it."""
+    m = re.search(rf"^{OLD_ICON}=(.*)\n?", text, re.M)
+    if not m:
+        return text
+    text = text.replace(m[0], "", 1)
+    return re.sub(r"^Icon=.*$" if m[1] else r"^Icon=.*\n", lambda _m: "Icon=" + m[1] if m[1] else "", text, count=1, flags=re.M)
 
 
 def undo_app(app):
@@ -535,42 +552,67 @@ def undo_app(app):
     text = read_text(mine)
     if f"\n{COPIED}=" in text:
         os.remove(mine)
-    elif m := re.search(rf"^{OLD_ICON}=(.*)\n?", text, re.M):
-        text = text.replace(m[0], "", 1)
+    elif f"\n{OLD_ICON}=" in text:
         with open(mine, "w", encoding="utf-8") as f:
-            f.write(re.sub(r"^Icon=.*$", lambda _m: "Icon=" + m[1], text, count=1, flags=re.M))
+            f.write(original(text))
+
+
+def launcher(source, picture):
+    """An app's launcher with this picture as its icon, and a note of what it had."""
+    text = original(read_text(source))
+    icon = re.search(r"^Icon=(.*)$", text, re.M)
+    extra = f"{OLD_ICON}={icon[1] if icon else ''}\n"
+    if source != os.path.join(USER_APPS, os.path.basename(source)):
+        extra += f"{COPIED}=1\n"
+    if icon:
+        text = re.sub(r"^Icon=.*$", lambda _m: "Icon=" + picture, text, count=1, flags=re.M)
+    else:
+        extra += f"Icon={picture}\n"
+    return text.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + extra, 1)
 
 
 def app_icons():
-    """Give the apps in app-icons.json their icon. The launcher is copied again every time, so app updates still count."""
-    choices = app_choices()
-    for path in glob.glob(os.path.join(USER_APPS, "*.desktop")):
-        app = os.path.basename(path)
-        if app not in choices and f"\n{OLD_ICON}=" in read_text(path):
-            undo_app(app)
-    for app, c in choices.items():
-        undo_app(app)
+    """Give apps their icon: the ones you picked yourself, and the ones new apps get by themselves (auto_icons.py).
+    Launchers are compared with the system's every time, so app updates still count. Only what changed is written:
+    this also runs when a launcher changes, and must not wake itself. True if something changed."""
+    import auto_icons
+    import fcntl
+    os.makedirs(APP_ART, exist_ok=True)
+    lock = open(os.path.join(APP_ART, ".lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    choices, auto = app_choices(), auto_icons.update()
+    before = {p: read_text(p) for p in glob.glob(os.path.join(USER_APPS, "*.desktop")) if f"\n{OLD_ICON}=" in read_text(p)}
+    want = {}
+    for app in {**auto, **choices}:
         source = app_file(app)
-        picture = app_picture(app, c) if source else None
+        if not source:
+            continue
+        picture = app_picture(app, choices[app]) if app in choices else auto_icons.picture(app, auto[app])
         if not picture:
             continue
-        text = read_text(source)
-        icon = re.search(r"^Icon=(.*)$", text, re.M)
-        extra = f"{OLD_ICON}={icon[1] if icon else ''}\n"
         mine = os.path.join(USER_APPS, app)
-        if source != mine:
-            extra += f"{COPIED}=1\n"
-        text = re.sub(r"^Icon=.*\n?", "", text, flags=re.M) if not icon else re.sub(r"^Icon=.*$", lambda _m: "Icon=" + picture, text, count=1, flags=re.M)
-        if not icon:
-            extra += f"Icon={picture}\n"
-        text = text.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + extra, 1)
-        os.makedirs(USER_APPS, exist_ok=True)
-        with open(mine, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.chmod(mine, 0o755 if os.access(source, os.X_OK) else 0o644)
-    for cmd in (["update-desktop-database", "-q", USER_APPS], ["kbuildsycoca6"]):
-        if shutil.which(cmd[0]):
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        want[mine] = (launcher(source, picture), 0o755 if os.access(source, os.X_OK) else 0o644)
+    changed = False
+    for path in before:
+        if path not in want:
+            undo_app(os.path.basename(path))
+            changed = True
+    for path, (text, mode) in want.items():
+        if text != read_text(path):
+            os.makedirs(USER_APPS, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chmod(path, mode)
+            changed = True
+    used = {m[1] for t, _m in want.values() if (m := re.search(r"^Icon=(.*)$", t, re.M))}
+    for f in glob.glob(os.path.join(APP_ART, "*-????????.png")):       # pictures nothing uses now
+        if f not in used and not os.path.basename(f).startswith("own-"):
+            os.remove(f)
+    if changed:
+        for cmd in (["update-desktop-database", "-q", USER_APPS], ["kbuildsycoca6"]):
+            if shutil.which(cmd[0]):
+                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    return changed
 
 
 def tell_desktop():
@@ -603,9 +645,8 @@ def main():
         recolour_themes()
     if what in ("all", "webapps"):
         web_icons("-v" in sys.argv or "--verbose" in sys.argv)
-    if what == "apps" or what == "all" and (app_choices() or os.path.isdir(APP_ART)):
-        app_icons()
-    if what in ("all", "accent", "webapps", "apps"):
+    changed = app_icons() if what in ("all", "apps", "newapps") else False
+    if what in ("all", "accent", "webapps", "apps") or changed:
         try:
             tell_desktop()
         except (OSError, subprocess.TimeoutExpired):

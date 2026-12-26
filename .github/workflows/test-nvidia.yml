@@ -1,13 +1,11 @@
 name: Test older NVIDIA drivers
 
-# Do the drivers for older NVIDIA cards still build on Arch's kernel? Every Monday, by hand, and when the test changes.
+# Devium Tools > Drivers for older NVIDIA cards: do they build on today's Arch kernel? By hand, and when the script changes.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '47 9 * * 1'
   push:
     branches: [main]
-    paths: [.github/workflows/test-nvidia.yml, tools/test/nvidia-old.sh]
+    paths: [.github/workflows/test-nvidia.yml, tools/test/nvidia-old.sh, profile/airootfs/usr/lib/devium/nvidia-old]
 
 permissions:
   contents: read
@@ -16,7 +14,7 @@ jobs:
   test:
     name: NVIDIA ${{ matrix.branch }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

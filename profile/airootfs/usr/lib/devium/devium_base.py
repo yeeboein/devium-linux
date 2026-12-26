@@ -213,6 +213,7 @@ def go():
     helpers(False)
     {"KDE": kde, "Xfce": xfce, "Hyprland": hyprland}[NAME]()
     open(MARK, "w").close()
+    run(["python3", os.path.join(L.LIB, "devium_icons.py"), "newapps"])      # apps get their own icons back
     return None
 
 

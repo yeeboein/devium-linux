@@ -1,6 +1,5 @@
 """Devium Tools > Fix a problem: a check-up, one-click repairs and "a website says to type this", all without a terminal."""
 import re
-import shutil
 import subprocess
 
 from PyQt6.QtCore import QProcess
@@ -25,10 +24,7 @@ def as_you(page, title, *argv, done=None):
 
 
 def monitor():
-    for prog in ("plasma-systemmonitor", "xfce4-taskmanager", "missioncenter"):
-        if shutil.which(prog):
-            return ui.launch(prog)
-    return X.in_terminal("nurse")
+    return ui.launch("nurse", "window")
 
 
 # the taskbar and desktop, started again (open windows stay open)

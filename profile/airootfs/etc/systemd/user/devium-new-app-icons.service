@@ -1,0 +1,11 @@
+[Unit]
+Description=Devium icons for newly installed apps
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# an install writes the launcher first and the pictures after it
+ExecStartPre=/bin/sleep 4
+ExecStart=/usr/bin/python3 /usr/lib/devium/devium_icons.py newapps
+Nice=15
+IOSchedulingClass=idle

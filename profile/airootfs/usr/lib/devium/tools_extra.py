@@ -896,6 +896,14 @@ def make_backup_page(win):
 
 
 # ============================================================================ Drivers
+def nvidia_branch(name):
+    """Which driver an NVIDIA card needs, from the chip in its name (GP107M...): new, 580xx, 470xx, 390xx, or "" (too old)."""
+    m = re.search(r"\b(GM|GP|GV|GK|GF|GT|G|C|NV|MCP)\d{2,3}[A-Z]*\b", name)
+    if not m:      # TU, GA, AD, GB and anything newer
+        return "new"
+    return {"GM": "580xx", "GP": "580xx", "GV": "580xx", "GK": "470xx", "GF": "390xx"}.get(m[1], "")
+
+
 def detect_drivers():
     """What this computer has that may want a driver: [(id, title, why, installed?)]"""
     out = []
@@ -911,11 +919,19 @@ def detect_drivers():
         name = next((l.split(": ", 1)[-1] for l in pci_raw.splitlines() if "[10de:" in l.lower()
                      and re.search(r"vga|3d|display", l, re.I)), "NVIDIA graphics")
         name = re.sub(r"\s*\[[0-9a-f]{4}:[0-9a-f]{4}\].*", "", name)
-        old = re.search(r"geforce (gtx )?(9\d\d|10\d\d|7\d\d)\b|quadro [kmp]\d", name.lower())
-        why = (f"{name.strip()}\nThe NVIDIA driver gives you full speed, games and external screens."
-               + ("\nThis card is older (before GTX 16xx): in a terminal run  yay -S nvidia-580xx-dkms  instead."
-                  if old else ""))
-        out.append(("nvidia", "NVIDIA graphics driver", why, have("nvidia-utils"), not old))
+        branch = nvidia_branch(name)
+        why = f"{name.strip()}\n" + T("The NVIDIA driver gives you full speed, games and external screens.")
+        if branch == "new":
+            out.append(("nvidia", "NVIDIA graphics driver", why, have("nvidia-utils"), True))
+        elif branch == "580xx" or branch and not (shutil.which("plasmashell") or shutil.which("Hyprland")):
+            out.append((f"nvidia-{branch}", "NVIDIA graphics driver (for older cards)", why + "\n" +
+                        T("Your card needs an older driver, which is built on your computer. That takes 5 to 20 minutes and 5 GB of "
+                          "free storage for a while, and asks for your password twice."), have(f"nvidia-{branch}-utils"), True))
+        else:
+            out.append(("nvidia-none", "NVIDIA graphics", f"{name.strip()}\n" + (
+                T("NVIDIA's last driver for this card can't show this desktop, so Devium keeps the built-in one. It is slower in games. "
+                  "Devium's Xfce edition can use NVIDIA's driver.") if branch else
+                T("NVIDIA has no driver for this card any more. The built-in one is used.")), True, False))
     if any("[8086:" in l for l in gpu_lines):
         out.append(("intel-video", "Intel graphics: video and Vulkan",
                     "Smooth video playback (hardware decoding) and Vulkan for games.",
@@ -1044,7 +1060,9 @@ def make_drivers_page(win):
     page.add(page.mac)
     page.surface_off = button(T("Go back to the normal kernel"), lambda: root(page, T("Drivers"), "surface-off",
                                                                               done=lambda c: refresh()), icon="edit-undo")
-    page.add(row(page.surface_off))
+    page.nvidia_off = button(T("Go back to the built-in NVIDIA driver"), lambda: root(page, T("Drivers"), "nvidia-off",
+                                                                                  done=lambda c: refresh()), icon="edit-undo")
+    page.add(row(page.surface_off, page.nvidia_off))
     page.add(card(label(T("Driver doctor"), "h2"), page.doctor))
     page.hw = QTreeWidget()
     page.hw.setHeaderLabels([T("Your hardware")])
@@ -1081,6 +1099,7 @@ def make_drivers_page(win):
         page.mac.setText(note)
         page.mac.setVisible(bool(note))
         page.surface_off.setVisible(os.path.exists("/etc/devium/surface-ready"))
+        page.nvidia_off.setVisible(any(d.startswith("nvidia") and d != "nvidia-none" and done for d, _t, _w, done, _ok in found))
         page.hw.clear()
         for line in run(["lspci"]).splitlines():
             if re.search(r"VGA|3D|Network|Ethernet|Audio|Wireless", line, re.I):
@@ -1092,8 +1111,12 @@ def make_drivers_page(win):
 
     def install():
         ids = [d for d, b in page.checks if b.isChecked() and b.isEnabled()]
+        old = [d for d in ids if d.startswith("nvidia-")]
+        ids = [d for d in ids if d not in old]
         if ids:
             root(page, T("Drivers"), "drivers", *ids, done=lambda c: refresh())
+        for d in old:
+            RunDialog(page, T("Drivers"), "/usr/lib/devium/nvidia-old", [d[7:]], lambda c: refresh()).exec()
 
     page.on_show = lambda: page.checks or refresh()
     page.finish()

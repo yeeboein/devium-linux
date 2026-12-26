@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QFileD
                              QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
 
 import boot_screen
+import auto_icons
 import devium_icons
 import devium_ui as ui
 import look_fonts
@@ -353,8 +354,12 @@ class Folders(Dialog):
 # ----------------------------------------------------------------- app icons
 class Apps(Dialog):
     def __init__(self, page):
-        super().__init__(page, "App icons", "Give any app your own picture or an emoji as its icon. It shows in the menu, on the "
-                                            "dock and on the desktop.", 640)
+        super().__init__(page, "App icons", "New apps get a Devium icon by themselves: the background of their logo is taken away "
+                                            "and the logo goes on the Devium tile, all on this computer. You can also give any app "
+                                            "your own picture or an emoji.", 680)
+        self.auto = QCheckBox(T("Give new apps a Devium icon by themselves"))
+        self.auto.setChecked(auto_icons.settings()["on"])
+        self.auto.clicked.connect(self.switch)
         self.search = QLineEdit()
         self.search.setPlaceholderText(T("Search your apps"))
         self.search.textChanged.connect(self.filter)
@@ -364,15 +369,55 @@ class Apps(Dialog):
         self.list.setMinimumHeight(270)
         self.list.currentItemChanged.connect(lambda *_a: self.show_app())
         self.tile = QCheckBox(T("On a tile in my icon colours"))
-        self.add(self.search, self.list, self.tile)
+        self.dev = X.button(T("Give it a Devium icon"), self.devium, icon="devium")
+        self.own = X.button(T("Leave this app alone"), self.leave)
+        self.every = X.button(T("All my apps"), self.all_apps)
+        self.every.setToolTip(T("Give every app a Devium icon, not only new ones"))
+        self.add(self.auto, self.search, self.list, X.row(self.dev, self.own, self.every), self.tile)
         self.pic, self.emo = X.button(T("Choose a picture…"), self.picture, True, "document-open"), X.button(T("Use an emoji…"), self.emoji)
         self.back = X.button(T("Back to normal"), self.normal, icon="edit-undo")
         self.fill()
         self.tile.clicked.connect(self.tile_changed)
         self.finish(self.pic, self.emo, self.back)
+        self.buttons += [self.auto, self.dev, self.own, self.every]
+
+    def refresh(self, app=None):
+        self.work([ICONS, "apps"], "Done! The dock shows it after a moment.", lambda _ok: self.fill(app))
+
+    def switch(self, on):
+        auto_icons.switch(on)
+        self.refresh(self.app())
+
+    def devium(self):
+        app = self.app()
+        if not app:
+            return self.save({})
+        icon = auto_icons.every_app().get(app)
+        if icon and auto_icons.has_devium_icon(icon):
+            self.note.setText(T("This app has a Devium icon already."))
+        elif not icon or not auto_icons.picture_of(icon):
+            self.note.setText(T("No picture was found for this app. Choose one yourself below."))
+        else:
+            auto_icons.switch(True)
+            auto_icons.give(app)
+            self.auto.setChecked(True)
+            self.save(None)      # instead of your own picture
+
+    def leave(self):
+        if not self.app():
+            return self.save({})
+        auto_icons.leave(self.app())
+        self.refresh(self.app())
+
+    def all_apps(self):
+        auto_icons.switch(True)
+        self.auto.setChecked(True)
+        auto_icons.update(everything=True)
+        self.refresh(self.app())
 
     def fill(self, keep=None):
         self.list.clear()
+        auto = auto_icons.settings()
         mine, seen = devium_icons.app_choices(), {}
         for d in [devium_icons.USER_APPS] + devium_icons.app_dirs():
             for path in sorted(glob.glob(os.path.join(d, "*.desktop"))):
@@ -389,7 +434,9 @@ class Apps(Dialog):
             if not info:
                 continue
             icon = QIcon(info[1]) if info[1].startswith("/") else QIcon.fromTheme(info[1], QIcon.fromTheme("application-x-executable"))
-            it = QListWidgetItem(icon, info[0] + ("   (" + T("your icon") + ")" if app in mine else ""))
+            it = QListWidgetItem(icon, info[0] + ("   (" + T("your icon") + ")" if app in mine else
+                                                 "   (" + T("left alone") + ")" if app in auto["skip"] else
+                                                 "   (" + T("Devium icon") + ")" if auto["on"] and app in auto["apps"] else ""))
             it.setData(Qt.ItemDataRole.UserRole, app)
             self.list.addItem(it)
             if app == keep:
@@ -409,6 +456,7 @@ class Apps(Dialog):
         c = devium_icons.app_choices().get(self.app() or "")
         self.back.setEnabled(bool(c))
         self.tile.setChecked(bool(c and c.get("tile")))
+        self.tile.setVisible(bool(c))
 
     def save(self, change):
         app = self.app()
@@ -421,7 +469,7 @@ class Apps(Dialog):
         else:
             c[app] = {**change, "tile": self.tile.isChecked()}
         L.store(devium_icons.APP_ICONS, c)
-        self.work([ICONS, "apps"], "Done! The dock shows it after a moment.", lambda _ok: self.fill(app))
+        self.refresh(app)
 
     def picture(self):
         if not self.app():
@@ -1113,7 +1161,7 @@ def features():
         ("Look codes", "emblem-shared", T("Share your look, or use a friend's"), Codes, True),
         ("Two-colour accent", "color-picker", accent(), Accent, True),
         ("Icon shape", "preferences-desktop-icons", T(SHAPE_NAMES[L.part("shape") or "rounded"]), Shape, True),
-        ("App icons", "preferences-desktop-emoticons", T("{n} changed").replace("{n}", str(len(devium_icons.app_choices()))), Apps, True),
+        ("App icons", "preferences-desktop-emoticons", T("New apps get a Devium icon") if auto_icons.settings()["on"] else T("{n} changed").replace("{n}", str(len(devium_icons.app_choices()))), Apps, True),
         ("Folder colours", "folder", state_of("folders"), Folders, True),
         ("Window corners" if L.HYPR else "Window buttons and corners", "preferences-system-windows", state_of("windows"), Windows, True),
         ("Pointer", "input-mouse", state_of("pointer"), Pointer, True),

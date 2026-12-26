@@ -39,6 +39,7 @@ import tools_myface as myface
 import tools_controllers as controllers_page
 import tools_keyboard as keyboard_page          # noqa: E402
 import tools_fix as fix_page          # noqa: E402
+import tools_secureboot as secureboot_page          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -1531,6 +1532,7 @@ PAGES = [
     ("speed", T("Speed and memory"), "speedometer", SpeedPage),
     ("battery", T("Battery"), "battery", BatteryPage),
     ("privacy", T("Privacy"), "security-high", lambda win: dev.add_guest_card(PrivacyPage(win))),
+    ("secureboot", T("Secure Boot"), "security-high", secureboot_page.make_page),
     ("printers", T("Printers and scanners"), "printer", PrintersPage),
     ("developer", T("Developer"), "code-context", DeveloperPage),
     ("coding", T("Coding tools"), "code-block", dev.make_coding_page),
@@ -1554,6 +1556,7 @@ PAGE_WORDS = {
     "phone": "android iphone kde connect qr", "storage": "disk space usage full drive used big",
     "clean": "junk cache trash duplicates free space", "background": "startup autostart services bloat extras",
     "speed": "faster memory ram slow low zram", "battery": "charge limit 80", "privacy": "firewall location guest tracking",
+    "secureboot": "secure boot keys sbctl uefi tpm firmware bios sign",
     "printers": "printer scanner print", "developer": "git github ssh docker ports", "coding": "database postgres mysql redis secret https env snippets",
     "windows": "windows switching coming from exe msi apk dmg ipa android mac wine waydroid google play store run program", "accessibility": "large text contrast screen reader", "language": "locale translate",
     "help": "support report bug discord",

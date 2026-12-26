@@ -2,6 +2,7 @@
 """nurse - a check-up for your computer: a task manager in the terminal.
 
   nurse              live view: RAM, storage, CPU, temperature, battery, and every app with what it uses
+  nurse window       the same in a window
   nurse once         print it one time and stop (also what you get with  nurse > file)
   nurse --sort cpu   start sorted by CPU instead of RAM (or: name)
 
@@ -321,8 +322,8 @@ def accent_code():
 
 
 # ----------------------------------------------------------------- live
-def close(app):
-    """Ask every process of the app to close. Returns what to tell the user."""
+def close(app, how=signal.SIGTERM):
+    """Ask every process of the app to close (or make it, with SIGKILL). Returns what to tell the user."""
     if app["uid"] != ME:
         return f"{app['name']} belongs to the system, so nurse leaves it alone."
     if app["prog"] in KEEP:
@@ -333,7 +334,7 @@ def close(app):
         if not stat or stat[stat.rindex(")") + 2:].split()[19] != start or int(pid) == os.getpid():
             continue      # already gone, or that number is a different program now
         try:
-            os.kill(int(pid), signal.SIGTERM)
+            os.kill(int(pid), how)
             done += 1
         except OSError:
             pass
@@ -443,6 +444,8 @@ def main():
     if "-h" in args or "--help" in args or "help" in args:
         print(__doc__.strip())
         return 0
+    if args and args[0].lstrip("-") == "window":
+        os.execvp("python3", ["python3", "/usr/lib/devium/nurse_window.py"])
     sort = "ram"
     if "--sort" in args:
         i = args.index("--sort")

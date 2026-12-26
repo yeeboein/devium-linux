@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Devium Nurse
+GenericName=Task manager
+Comment=See what uses your memory and processor, and close it
+Exec=nurse window
+Icon=devium
+Terminal=false
+Categories=System;Monitor;
+Keywords=devium;nurse;task;manager;process;memory;ram;cpu;slow;close;kill;frozen;

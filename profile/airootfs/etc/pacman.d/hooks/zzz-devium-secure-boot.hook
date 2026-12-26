@@ -1,0 +1,11 @@
+# A new kernel is signed with your keys, so it also starts with Secure Boot on (only if you set that up in Devium Tools)
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Signing the kernel for Secure Boot (if you use it)...
+When = PostTransaction
+Exec = /bin/sh -c '[ ! -f /etc/devium/secure-boot ] || /usr/lib/devium/devium-helper secure-boot sign'

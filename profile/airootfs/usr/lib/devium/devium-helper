@@ -23,6 +23,9 @@
 #   devium-helper myface install|add USER|clear USER|on|off|status   face unlock (Howdy), called myFace
 #   devium-helper controllers | controllers-off   make game controllers work as well as possible (and undo it)
 #   devium-helper drivers ID...      install drivers found by Devium Tools > Drivers (nvidia, broadcom, fingerprint)
+#   devium-helper nvidia-old prepare|install 580xx|470xx|390xx [FILES]   drivers for older NVIDIA cards (built by nvidia-old)
+#   devium-helper nvidia-off         back to the built-in driver for NVIDIA cards
+#   devium-helper secure-boot on|sign   Secure Boot with this computer's own keys
 #   devium-helper phone              install KDE Connect (Phone link) and open its firewall ports
 #   devium-helper health             check disk health now (installs smartmontools the first time)
 #   devium-helper move-install FILE  reinstall apps from a Backup / Move to a new PC file
@@ -99,6 +102,82 @@ surface_kernel() {
     [[ -f /boot/grub/grub.cfg ]] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
     mkdir -p /etc/devium; touch /etc/devium/surface-ready
     echo "Touch and pen are set up. Keep Secure Boot off: this kernel isn't signed for it."
+}
+# ---- older NVIDIA cards: their drivers are only in the AUR (usr/lib/devium/nvidia-old builds them as you)
+nvidia_branch() { [[ $1 =~ ^(580xx|470xx|390xx)$ ]] || { echo "unknown driver: $1"; return 1; }; }
+kernel_headers() { local k; for k in linux linux-lts linux-zen linux-hardened linux-surface; do pacman -Q "$k" >/dev/null 2>&1 && echo "$k-headers"; done; }
+nvidia_off() {
+    local have=() p
+    for p in $(pacman -Qq | grep -E '^(lib32-)?(nvidia-(open-dkms|dkms|utils|settings|[0-9]+xx-(dkms|utils|settings))|opencl-nvidia.*)$'); do have+=("$p"); done
+    rm -f /etc/modprobe.d/90-devium-nvidia.conf
+    (( ${#have[@]} )) && { pacman -Rdd --noconfirm "${have[@]}" || return 1; }
+    return 0
+}
+
+# ---- Secure Boot with your computer's own keys (docs/SECURE-BOOT.md)
+SB_MARK=/etc/devium/secure-boot
+efi_flag() { od -An -tu1 -j4 -N1 "/sys/firmware/efi/efivars/$1-8be4df61-93ca-11d2-aa0d-00e098032b8c" 2>/dev/null | tr -d ' '; }
+sb_sign() {
+    local f bad=0
+    for f in /boot/vmlinuz-* "$@"; do
+        [[ -f $f ]] || continue
+        sbctl sign -s "$f" >/dev/null || { echo "Could not sign $f"; bad=1; }
+    done
+    return $bad
+}
+secure_boot() {
+    local vendor product esp grub fallback old m mods=() spare=()
+    vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) product=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
+    [[ -d /sys/firmware/efi/efivars ]] || { echo "This computer starts the old way (BIOS), so it has no Secure Boot."; return 1; }
+    [[ $product == *Surface* ]] && { echo "A Surface only accepts Microsoft's keys, so this isn't possible on it."; return 1; }
+    [[ $vendor == Apple* ]] && { echo "A Mac has no Secure Boot of this kind."; return 1; }
+    [[ -e /sys/class/tpm/tpm0 ]] || { echo "This needs the security chip (TPM). Yours has none, or it is switched off in the computer's settings."; return 1; }
+    esp=$(findmnt -no TARGET /boot/efi || findmnt -no TARGET /efi)
+    grub=$esp/EFI/Devium/grubx64.efi
+    [[ -n $esp && -f $grub ]] || { echo "Devium's own start menu was not found, so nothing was changed."; return 1; }
+    if [[ $(efi_flag SecureBoot) == 1 && -f $SB_MARK ]]; then echo "Secure Boot is on, with your keys."; return 0; fi
+
+    step "Installing sbctl (makes the keys and signs)"
+    pacman -Q sbctl >/dev/null 2>&1 || { pacman_unlock && pacman -Sy --needed --noconfirm sbctl; } || return 1
+    [[ -d /var/lib/sbctl/keys ]] || { step "Making keys that only this computer has"; sbctl create-keys || return 1; }
+
+    if [[ ! -f $SB_MARK ]]; then
+        step "Getting the start menu ready"
+        # with Secure Boot on it can't load parts from the disk, so they all go in the one signed file
+        for m in all_video boot btrfs cat chain configfile cpuid cryptodisk echo efi_gop efi_uga efifwsetup ext2 f2fs fat font gettext gfxmenu \
+                 gfxterm gfxterm_background gzio halt help iso9660 jpeg keystatus linux loadenv loopback ls lsefi luks luks2 lvm minicmd normal ntfs \
+                 part_gpt part_msdos png probe pbkdf2 gcry_rijndael gcry_sha1 gcry_sha256 gcry_sha512 reboot regexp search search_fs_file search_fs_uuid \
+                 search_label sleep smbios test tpm true video xfs zstd; do
+            [[ -f /usr/lib/grub/x86_64-efi/$m.mod ]] && mods+=("$m")
+        done
+        fallback=$esp/EFI/BOOT/BOOTX64.EFI old=$(sha256sum < "$grub")
+        cp "$grub" "$grub.before-secure-boot" || return 1
+        if ! grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id=Devium --modules="${mods[*]}" --disable-shim-lock; then
+            cp "$grub.before-secure-boot" "$grub"; echo "The start menu could not be made. The old one is back."; return 1
+        fi
+        # the spare copy some computers start from: only if it was Devium's
+        [[ -f $fallback && $(sha256sum < "$fallback") == "$old" ]] && spare=("$fallback") && cp "$grub" "$fallback"
+        step "Signing the start menu and the kernels"
+        if ! sb_sign "$grub" "${spare[@]}"; then
+            for m in "$grub" "${spare[@]}"; do cp "$grub.before-secure-boot" "$m"; done; echo "Nothing was changed."; return 1
+        fi
+        mkdir -p /etc/devium; echo signed > $SB_MARK
+    else
+        sb_sign "$grub" || return 1
+    fi
+
+    if [[ $(efi_flag SetupMode) == 1 ]]; then
+        step "Giving your computer the keys (yours, and Microsoft's for Windows)"
+        chattr -i /sys/firmware/efi/efivars/{PK,KEK,db}-* 2>/dev/null
+        sbctl enroll-keys -m || { echo "Your computer didn't take the keys. It still starts as before, with Secure Boot off."; return 1; }
+        echo enrolled > $SB_MARK
+        echo "Done. Restart now. If Secure Boot isn't on after that, switch it on in the computer's settings."
+    elif [[ $(cat $SB_MARK) == enrolled ]]; then
+        echo "Everything is ready. Switch Secure Boot on in the computer's settings."
+    else
+        echo "Everything is signed. One step is left, and only you can do it: put Secure Boot in Setup Mode in the computer's settings."
+        echo "Then come back to this page and press the button again."
+    fi
 }
 surface_repo_off() { sed -i '/^\[linux-surface\]$/,/^Server = https:\/\/pkg\.surfacelinux\.com/d' /etc/pacman.conf; }
 
@@ -827,6 +906,47 @@ EOF
             dnstls:off) rm -f /etc/systemd/resolved.conf.d/90-devium-dot.conf /etc/NetworkManager/conf.d/92-devium-dns.conf
                         systemctl restart systemd-resolved NetworkManager 2>/dev/null ;;
             *) echo "usage: privacy firewall|mac|location|hostname|hardening|dnstls on|off"; exit 1 ;;
+        esac
+        ;;
+    nvidia-old)      # nvidia-old prepare|install BRANCH [FILES]
+        nvidia_branch "$3" || exit 1
+        if [[ $2 == prepare ]]; then
+            pacman_unlock || exit 1
+            mapfile -t headers < <(kernel_headers)
+            step "Installing what is needed to build the driver"
+            pacman -Sy --needed --noconfirm base-devel git dkms "${headers[@]}" || exit 1
+        elif [[ $2 == install ]]; then
+            b=$3; shift 3
+            (( $# )) || exit 1
+            for f in "$@"; do
+                [[ $f =~ ^/var/tmp/devium-nvidia-[0-9]+/[a-z0-9-]+/(lib32-)?nvidia-$b-(utils|dkms)-[0-9][A-Za-z0-9._:+-]*\.pkg\.tar\.zst$ && -f $f ]] || { echo "refusing: $f"; exit 1; }
+            done
+            pacman_unlock || exit 1
+            snapshot "Before the NVIDIA $b driver"
+            step "Installing the driver"
+            nvidia_off || exit 1
+            if ! pacman -U --noconfirm "$@" || ! dkms status | grep -q "^nvidia.*installed"; then
+                nvidia_off; mkinitcpio -P >/dev/null 2>&1
+                echo "The driver could not be built for your kernel. It was removed again, and the built-in driver is back."; exit 1
+            fi
+            { echo "blacklist nouveau"; echo "options nvidia_drm modeset=1"; [[ $b == 580xx ]] && echo "options nvidia_drm fbdev=1"; } > /etc/modprobe.d/90-devium-nvidia.conf
+            step "Getting it ready for the next start"
+            mkinitcpio -P >/dev/null 2>&1 || true
+            step "Done. Restart your computer to start using the new driver."
+        else exit 1; fi
+        ;;
+    nvidia-off)
+        pacman_unlock || exit 1
+        step "Removing the NVIDIA driver"
+        nvidia_off || exit 1
+        mkinitcpio -P >/dev/null 2>&1
+        step "Done. After a restart your card uses the built-in driver again."
+        ;;
+    secure-boot)
+        case "${2:-on}" in
+            on) secure_boot || exit 1 ;;
+            sign) [[ -f $SB_MARK ]] && command -v sbctl >/dev/null && { sb_sign || exit 1; } ;;      # after a kernel was installed
+            *) exit 1 ;;
         esac
         ;;
     drivers)

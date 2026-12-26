@@ -1,0 +1,27 @@
+#!/bin/bash
+# The driver for an older NVIDIA card:  nvidia-old 580xx|470xx|390xx   (Devium Tools > Drivers runs this, as you)
+# These drivers are in the AUR: they are built here as you, and only installing them asks for your password.
+set -u
+b=${1:-}; [[ $b =~ ^(580xx|470xx|390xx)$ ]] || { echo "Use 580xx, 470xx or 390xx."; exit 1; }
+helper=/usr/lib/devium/devium-helper dir=/var/tmp/devium-nvidia-$UID      # on the disk: too big for memory
+free=$(df --output=avail -m /var/tmp | tail -1)
+(( free > 5000 )) || { echo "Building it needs 5 GB of free storage for a while. You have $((free / 1024)) GB."; exit 1; }
+rm -rf "$dir"; mkdir -m 700 "$dir" || exit 1
+trap 'rm -rf "$dir"' EXIT
+export SRCDEST=$dir/downloads PKGDEST='' PKGEXT=.pkg.tar.zst GIT_TERMINAL_PROMPT=0; unset PKGDEST; mkdir "$SRCDEST"
+
+echo ":: Getting ready (asks for your password)"
+pkexec $helper nvidia-old prepare "$b" || exit 1
+todo=(nvidia-$b-utils); pacman -Si lib32-glibc >/dev/null 2>&1 && todo+=(lib32-nvidia-$b-utils)      # the second is for Steam
+for p in "${todo[@]}"; do
+    echo ":: Downloading and building $p (up to 10 minutes)"
+    cd "$dir" && git clone -q --depth 1 "https://aur.archlinux.org/$p.git" && cd "$p" && makepkg -d --noconfirm 2>&1 | grep -E '^(==>|  ->)|rror' | grep -v "$dir"
+    compgen -G "$dir/$p/*$p-[0-9]*.pkg.tar.zst" >/dev/null && continue
+    [[ $p == lib32-* ]] && { echo "The part for 32-bit games could not be built. The driver works without it."; continue; }
+    echo "The driver could not be built. Nothing was changed."; exit 1
+done
+files=("$dir"/nvidia-$b-utils/nvidia-$b-{utils,dkms}-[0-9]*.pkg.tar.zst)
+[[ -f ${files[1]} ]] || { echo "The driver could not be built. Nothing was changed."; exit 1; }
+for f in "$dir"/lib32-nvidia-$b-utils/lib32-nvidia-$b-utils-[0-9]*.pkg.tar.zst; do [[ -f $f ]] && files+=("$f"); done
+echo ":: Installing (asks for your password)"
+pkexec $helper nvidia-old install "$b" "${files[@]}"

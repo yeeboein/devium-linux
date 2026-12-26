@@ -1,0 +1,20 @@
+name: Test Secure Boot
+
+# Devium Tools > Secure Boot, in a virtual machine that really has it. By hand, and when its script changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/test-secure-boot.yml, tools/test/secure-boot.sh, profile/airootfs/etc/pacman.d/hooks/zzz-devium-secure-boot.hook]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Secure Boot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm --privileged -v /dev:/dev -v "$PWD:/repo" archlinux:latest bash /repo/tools/test/secure-boot.sh

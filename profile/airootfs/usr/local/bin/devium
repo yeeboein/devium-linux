@@ -8,7 +8,7 @@ case "${name,,}" in
         cat <<'T'
 devium <command>
 
-  nurse       Task manager in the terminal: RAM, storage, CPU and every app
+  nurse       Task manager in the terminal: RAM, storage, CPU and every app (devium nurse window: in a window)
   dock        Pick a dock style (devium dock list)
   look        Undo a look change, or share your look as a code (devium look help)
   tools       Open Devium Tools

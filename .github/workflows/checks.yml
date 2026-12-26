@@ -16,6 +16,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install checkers
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck desktop-file-utils
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck desktop-file-utils python3-pil
       - name: Run Devium's code checks
         run: tools/check-code.sh

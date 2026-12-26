@@ -1,0 +1,14 @@
+[Unit]
+Description=Give newly installed apps a Devium icon (watches the app menu)
+ConditionUser=!@system
+
+[Path]
+PathChanged=/usr/share/applications
+PathChanged=/usr/local/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+PathChanged=%h/.local/share/applications
+Unit=devium-new-app-icons.service
+
+[Install]
+WantedBy=default.target
