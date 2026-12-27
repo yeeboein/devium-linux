@@ -1156,7 +1156,10 @@ def features():
     accent = lambda: " → ".join(L.accent())
     d = L.daynight()
     clock = lambda t: QTime.fromString(t, "HH:mm").toString("h:mm AP")
+    from layout_maker import LayoutMaker
     return [
+        ("Layout maker", "preferences-desktop-theme-global", T("Your own layout") if L.part("layout") else T("Build your own desktop: bars, buttons and widgets"),
+         LayoutMaker, L.KDE),
         ("Day and night looks", "weather-clear-night", T("Off") if not d["on"] else f"{clock(d['day'])} / {clock(d['night'])}", DayNight, True),
         ("Look codes", "emblem-shared", T("Share your look, or use a friend's"), Codes, True),
         ("Two-colour accent", "color-picker", accent(), Accent, True),

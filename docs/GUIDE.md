@@ -195,8 +195,9 @@ space each pick needs, and only what you pick is installed.
 - **The first time, you can't close Configure until Devium is fully set up.** Let it finish. It takes a few minutes.
 - At the end, **log out and back in** (or restart) so everything is ready.
 - You can run Configure again whenever you want (type "configure" in Spotlight) to add or remove things.
-- ArchPill (the pill at the top of the screen), the dock and the desktop widgets are set up for you. Turn them off in
-  Devium Tools > Look.
+- From the next release, KDE starts on **Base KDE**, the standard KDE look. Want the Devium look, with its dock and icons? Pick **Devium** or
+  **Devium Dark** on the "Look and feel" page, now or later.
+- Want your own? Open Devium Tools > Make it yours > **Layout maker** (see the next section).
 
 ---
 
@@ -225,6 +226,21 @@ space each pick needs, and only what you pick is installed.
 **Hyprland edition:** press **Super+/** for the shortcuts cheat sheet. Windows tile themselves.
 **KDE edition:** automatic tiling is optional (Devium Configure > Customise). Meta+Shift+T pauses it, Meta+Shift+Space floats one window.
 
+### Build your own desktop (KDE, from the next release)
+
+Devium Tools > Make it yours > **Layout maker** shows a small picture of your screen.
+
+1. Start from **What I have now** or one of the ready-made layouts at the top.
+2. Drag things from the list onto a bar or onto the desktop. Drag things along a bar to change the order, and drag a bar by its
+   empty end to move it to another side.
+3. Click a bar to change its length, thickness, background and when it hides. Pull the corner of a desktop widget to change its size.
+4. Press **Use this layout**. Nothing changes before that. **Undo** takes it back, and **Back to before** brings back the desktop you
+   had before your first layout.
+5. **Save as my own** keeps it in the row at the top (right-click it there to delete it).
+
+Keyboard: select something, then the arrow keys move it along its bar and Delete removes it. In a terminal, `devium-layout` lists the
+layouts and `devium-layout use "Like a Mac"` switches to one. It changes your main screen only, and picking a Devium dock replaces it.
+
 **Tip for beginners:** if you break the look, Devium Tools > Look > **Reset desktop** puts it back.
 
 ---
@@ -234,7 +250,7 @@ space each pick needs, and only what you pick is installed.
 Devium is rolling, so you update the same system again and again.
 
 1. Open **Devium Updater** (Meta+U). It shows what is waiting. Click **Update**.
-2. When a new **Devium release** is out (for example beta19), use the **Update Devium** button. It updates Devium's
+2. When a new **Devium release** is out (for example gamma3.5), use the **Update Devium** button. It updates Devium's
    own apps and look, and keeps your files and apps.
 3. Restart now and then, especially after a kernel update.
 4. Something broke after an update? Use **Undo** in Devium Tools > Updates, or Devium Tools > **Fix a problem**.

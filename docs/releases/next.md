@@ -7,6 +7,16 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma3.5 (in the next release)
+- **Layout maker: build your own desktop** (KDE, Devium Tools > Make it yours). You see a small picture of your screen and drag things
+  around on it:
+  - Add up to 8 bars, on any side. Choose each one's length, thickness, position and background, if it floats and when it hides.
+  - Put almost anything on them: start menu, apps, clock, music buttons, stretchy gaps, dividers and every other Plasma widget you have.
+  - Drag widgets onto the desktop and pull a corner to change their size.
+  - Start from what you have now or from 8 ready-made layouts, such as Like Windows, Like a Mac, Side bar, Coder and Widget wall.
+  - Save your own layouts, or share one inside a look code. **Undo** and **Back to before** bring your old desktop back.
+  - Your pinned apps and clock settings are kept. It changes your main screen only. In a terminal: `devium-layout`.
+- **The Devium themes are off unless you pick them:** in Devium Configure, new KDE installs start on Base KDE, the standard KDE look.
+  Devium and Devium Dark are one click away on the same page. Nothing changes if you already use Devium.
 - **Faster and lighter, for everyone:** Devium now changes how the system underneath works, not just how it looks.
   - Memory is only compressed once (Arch was doing it twice with our setup), and the desktop keeps what you just used in memory when it's
     nearly full.

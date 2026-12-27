@@ -23,6 +23,7 @@ import devium_ui as ui
 import setup_catalog as cat
 import look_tweaks as looks
 import devium_dock
+import look_studio
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium")
 DONE_MARKER = os.path.join(CONFIG, "setup-done")
@@ -568,7 +569,7 @@ class Wizard(QWidget):
                          ("style-kde", "Base KDE   —   KDE's standard look and panel "
                                        "(best if you want to customise)")],
                ("style-deviumdark" if scheme == "DeviumDark" else
-                "style-devium" if scheme.startswith("Devium") else "style-kde") if self.reconfig else "style-devium")
+                "style-devium" if scheme.startswith("Devium") else "style-kde") if self.reconfig else "style-kde")      # the Devium look is there when you want it
         l.addWidget(label("The Devium fastfetch logo looks the same with every theme.", "subtitle"))
         l.addWidget(self.theme_previews())
         self.dock_picker = None
@@ -585,6 +586,9 @@ class Wizard(QWidget):
             l.addWidget(label("Pick a look for your dock, or make your own. Your pinned apps stay.", "subtitle"))
             self.dock_picker = DockPicker(now, dock_changed)
             l.addWidget(self.dock_picker)
+            if self.reconfig and look_studio.part("layout"):
+                l.addWidget(label("You made your own layout, so your bars stay as they are. To use one of these docks, first pick "
+                                  "\u201cBack to before\u201d in Devium Tools > Make it yours > Layout maker.", "subtitle"))
             no_dock = label("Base KDE uses KDE's own panel. Pick a Devium theme above to use these docks.", "subtitle")
             l.addWidget(no_dock)
 
@@ -1074,15 +1078,17 @@ class Wizard(QWidget):
               "t.writeConfig('launchers','" + ",".join(launchers) + "'); t.writeConfig('iconSpacing','2');"
               " t.reloadConfig();"
               + "".join(f"p.addWidget('{w}');" for w in right) + " });")
+        # A layout of your own (Layout maker) stays as it is: only the colours and icons change
+        own_layout = bool(KDE and self.reconfig and look_studio.part("layout"))
         styled = KDE and not self.checked("style-kde")      # the Devium themes: devium-dock builds the dock (further down)
-        if not styled:
+        if not styled and not own_layout:
             lines.append(f"(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript {q(js)} "
                          f"|| qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript {q(js)}) >/dev/null 2>&1")
         # Remember the dock layout: at login, if the start button ever ends up behind the apps again
         # (e.g. after a hard reboot), the same script puts it back in front.
         os.makedirs(CONFIG, exist_ok=True)
         dock_file = os.path.join(CONFIG, "dock.js")
-        if self.checked("style-kde"):
+        if self.checked("style-kde") and not own_layout:
             for f in (dock_file, devium_dock.STATE):
                 if os.path.exists(f):
                     os.remove(f)
@@ -1090,7 +1096,7 @@ class Wizard(QWidget):
         # restarted cleanly, so Plasma writes the new dock to disk now, not only at logout.
         restart_panel = ("sleep 2; systemctl --user restart plasma-plasmashell.service 2>/dev/null || "
                          "(kquitapp6 plasmashell; sleep 1; setsid kstart plasmashell >/dev/null 2>&1 &); sleep 4")
-        if not styled:
+        if not styled and not own_layout:
             lines.append(f"mkdir -p {q(CONFIG)} && printf '%s\\n' {q(','.join(launchers))} > {q(os.path.join(CONFIG, 'dock-launchers'))}")
         # theme (the Devium themes come with the big floating dock; Base KDE gets KDE's normal panel)
         light = self.checked("theme-light")
@@ -1167,7 +1173,7 @@ class Wizard(QWidget):
         # The dock style, after the theme (it brings its own) and before the tweaks (which can still change the dock).
         # The first setup pins the chosen terminal; later runs keep the apps you pinned.
         dock_cmd = ""
-        if styled:
+        if styled and not own_layout:
             dock_cmd = (f"python3 /usr/lib/devium/devium_dock.py {q(self.dock_picker.picked)} --hiding={'dodge' if hiding == 'dodgewindows' else 'none'} "
                         f"--archpill={'on' if self.checked('archpill') else 'off'} "
                         f"--pill={'on' if self.checked('top-pill') else 'off'} "

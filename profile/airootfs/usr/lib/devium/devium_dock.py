@@ -546,6 +546,11 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
         return False
     import look_studio
     look_studio.remember("Dock")
+    if not os.environ.get(look_studio.BUSY):      # picking a dock replaces a layout of your own (undo brings it back)
+        if look_studio.part("layout"):
+            import devium_layout
+            devium_layout.leave()
+            look_studio.save_part("layout", None)
     if archpill is not None:
         mark(ARCHPILL, archpill)
     where = bar()
@@ -593,7 +598,8 @@ def apply_extras():
     if not shutil.which("plasmashell"):
         return
     there = plasma("panels().forEach(function(p) { if (p.widgets('org.kde.plasma.icontasks').length) print(p.widgets('org.kde.plasma.trash').length); });")
-    if there in ("0", "1") and (there == "1") != has_bin(current()):
+    import look_studio
+    if there in ("0", "1") and (there == "1") != has_bin(current()) and not look_studio.part("layout"):
         apply(current())
         return
     refresh()

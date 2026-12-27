@@ -54,6 +54,8 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
 - **Tuned, not just themed** (from the next release). Memory, disk and shutdown settings are set up for speed on every install. **Devium Boost** is one button that
   swaps your packages for ones rebuilt for newer processors and adds a kernel made to stay smooth when the computer is busy (both by [CachyOS](https://cachyos.org)), and
   one button to go back.
+- **Layout maker** (KDE, from the next release). Build your own desktop by dragging bars, buttons and widgets around on a picture of your screen,
+  or start from a ready-made layout.
 - **Devium widgets** for the desktop: sea conditions (waves, swell, water temperature, tide), weather,
   system rings, a big clock, a focus timer, your Git projects and your running dev servers.
 - **Profound** (optional, in Devium Configure > Developer tools): Yeeboein's offline AI coding buddy. It chats with an

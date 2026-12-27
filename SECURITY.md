@@ -16,5 +16,5 @@ Devium follows Arch Linux, so security fixes for normal packages arrive with sys
 release and the latest beta.
 
 ## Checking downloads
-Every ISO has a `.sha256` file. When a release has `SHA256SUMS` and `SHA256SUMS.sig`, check them with Devium's
+Every ISO has a `.sha256` file. When a release has `SHA256SUMS` and `SHA256SUMS.asc`, check them with Devium's
 signing key (see the release notes and `docs/VERIFY.md`).

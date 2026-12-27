@@ -137,10 +137,13 @@ def clean_part(key, v):
     if key == "dots" and isinstance(v, dict):
         import devium_dots
         return devium_dots.clean(v)
+    if key == "layout" and isinstance(v, dict):
+        import devium_layout
+        return devium_layout.clean(v)
     return None
 
 
-PART_KEYS = ("shape", "folders", "windows", "pointer", "fonts", "terminal", "sounds", "dock_extras", "dots")
+PART_KEYS = ("shape", "folders", "windows", "pointer", "fonts", "terminal", "sounds", "dock_extras", "dots", "layout")
 
 
 def parts():
@@ -183,11 +186,15 @@ def apply_part(key, value):
     elif key == "dock_extras":
         import devium_dock
         devium_dock.apply_extras()
+    elif key == "layout" and KDE:
+        import devium_layout
+        return devium_layout.apply(value)
     return None
 
 
 NAMES = {"shape": "Icon shape", "folders": "Folder colours", "windows": "Window buttons and corners", "pointer": "Pointer",
-         "fonts": "Fonts", "terminal": "Terminal colours", "sounds": "Sounds", "dock_extras": "Dock extras", "dots": "Microphone and camera dots"}
+         "fonts": "Fonts", "terminal": "Terminal colours", "sounds": "Sounds", "dock_extras": "Dock extras", "dots": "Microphone and camera dots",
+         "layout": "Layout"}
 
 
 def set_part(key, value):
@@ -387,6 +394,8 @@ def apply_look(look, whole=True):
         if same and KDE and changed("dock"):
             import devium_dock
             devium_dock.apply(look["dock"])
+            if look.get("layout"):      # the dock took its place: put the layout back
+                now["layout"] = None
         accent_changed = changed("accent")
         if accent_changed:
             import tools_extra
@@ -425,7 +434,7 @@ def login():
 
 def reapply():
     for k, v in parts().items():
-        if k not in ("shape", "folders"):      # the icons are drawn at every login anyway
+        if k not in ("shape", "folders", "layout"):      # Plasma keeps the layout itself; the icons are drawn at every login anyway
             apply_part(k, v)
     import look_tweaks      # Devium Configure picks a terminal profile again: the see-through and big text go on yours
     on = tweaks_on()
