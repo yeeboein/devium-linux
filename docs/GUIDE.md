@@ -208,6 +208,7 @@ space each pick needs, and only what you pick is installed.
 |---|---|
 | Search apps, files, maths, the web | **Meta+Space** (or Alt+Space), type, press Enter |
 | Run a command from the search box | type `> ` then the command |
+| Find a keybind | type what you want and `keybind` in the search box, like `stop tiling keybind` |
 | Open Devium Tools | **Meta+T** |
 | Open Updates | **Meta+U** |
 | Take a screenshot and mark it up | **Meta+Ctrl+S** (Devium Screenshot Editor) |
@@ -222,7 +223,7 @@ space each pick needs, and only what you pick is installed.
 | Back up to a USB stick | Devium Tools > Backup and move |
 
 **Hyprland edition:** press **Super+/** for the shortcuts cheat sheet. Windows tile themselves.
-**KDE edition:** automatic tiling is optional (Devium Configure > Customise).
+**KDE edition:** automatic tiling is optional (Devium Configure > Customise). Meta+Shift+T pauses it, Meta+Shift+Space floats one window.
 
 **Tip for beginners:** if you break the look, Devium Tools > Look > **Reset desktop** puts it back.
 

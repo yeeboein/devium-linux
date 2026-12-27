@@ -11,6 +11,7 @@ conversions and terminal commands.
   snip docker             your snippets (Enter copies one)
   anything                "Search the web for..." in your browser; yt / g / wiki / gh / aur / arch + words
                           search those sites; github.com opens the address
+  stop tiling keybind     any keybind: shows the keys, and Enter does it (also: "how do I lock the screen")
   docs python:split       search the offline docs (Zeal) or DevDocs
 """
 import ast
@@ -39,6 +40,7 @@ from PyQt6.QtWidgets import (QApplication, QLabel, QLineEdit, QListWidget, QList
 
 import devium_ui as ui
 import spotlight_extras as extras
+import spotlight_keys as keys
 from devium_i18n import T
 
 HOME = os.path.expanduser("~")
@@ -565,7 +567,7 @@ class Spotlight(QWidget):
         lay = QVBoxLayout(box)
         lay.setContentsMargins(10, 8, 10, 10)
         self.edit = QLineEdit()
-        self.edit.setPlaceholderText(T("Search apps, files, the web… or 2+2, 5 km in miles, :emoji, clip, note, new python, > command"))
+        self.edit.setPlaceholderText(T("Search apps, files, the web… or 2+2, 5 km in miles, :emoji, clip, note, lock keybind, > command"))
         self.edit.textChanged.connect(lambda: self.timer.start(90))
         self.edit.returnPressed.connect(self.activate)
         self.edit.installEventFilter(self)
@@ -710,6 +712,11 @@ class Spotlight(QWidget):
             elif q == "new" or q.startswith("new "):
                 for it in extras.template_items(raw):
                     self.add(*it)
+            elif keys.wanted(q)[0] and len(keys.key_items(raw)[0]) > 1:
+                for it in keys.key_items(raw)[0]:
+                    self.add(*it)
+                name, action = web_search(raw.strip())
+                self.add(f"Search the web for \u201c{raw.strip()}\u201d", name, "internet-web-browser", action, T("Web"))
             else:
                 ans = convert(q)
                 if ans:
@@ -729,7 +736,7 @@ class Spotlight(QWidget):
                     if any(w.startswith(q) for w in words.split()) or q in title.split(" (")[0].lower():
                         if shutil.which(cmd[0]):
                             self.add(title, T("Settings"), "preferences-system", ("cmd", cmd), T("Setting"))
-                for it in extras.toggle_items(q):
+                for it in extras.toggle_items(q) + keys.key_items(raw)[0][:4]:
                     self.add(*it)
                 for f in find_files(q):
                     self.add(os.path.basename(f), f.replace(HOME, "~", 1),

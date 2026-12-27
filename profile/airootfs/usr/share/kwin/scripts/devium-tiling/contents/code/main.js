@@ -5,9 +5,11 @@
 // Shortcuts (change them in System Settings > Shortcuts > KWin):
 //   Meta+Shift+Space   float / tile the active window
 //   Meta+Shift+T       tiling on / off
-//   Meta+Alt+Left/Right   swap the window with the previous / next one
+//   Meta+Alt+Shift+Left/Right   swap the window with the previous / next one (KDE itself uses Meta+Alt+arrows)
 //   Meta+Alt+Return    make the active window the main (first) one
 // Drag a tiled window onto another one to swap them.
+// Tiled windows can't be resized with the mouse: a window rule does that (see /usr/lib/devium/tiling_lock.py), and this
+// script says when it should be on and for which apps (not the ones with a floating window: those can be resized).
 
 var gap = readConfig("gap", 10);
 var layout = readConfig("layout", "dwindle");    // "dwindle" or "master"
@@ -55,9 +57,45 @@ function exempt(w) {
     return cap === "Devium Spotlight";
 }
 
+// The rule that stops resizing gives every window this smallest and biggest size.
+function locked(w) {
+    return w.minSize.width === 801 && w.minSize.height === 601 && w.maxSize.width === 801 && w.maxSize.height === 601;
+}
+
+function tellLock(what) {
+    callDBus("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", "StartUnit",
+             "devium-tiling-lock@" + what + ".service", "replace");
+}
+
+// Lock the apps we tile that aren't locked yet, and unlock the ones with a floating window.
+var asked = {};          // app -> true once we asked to lock it
+var askPending = false, first = true;
+function lockSoon() {
+    if (askPending) return;
+    askPending = true;
+    later(400, function () {
+        askPending = false;
+        if (!enabled) return;
+        var loose = {}, unlock = [], lock = [];
+        function app(w) { var c = String(w.resourceClass || ""); return /^[\w.-]{1,120}$/.test(c) ? c : ""; }
+        order.forEach(function (w) { if (floating[key(w)] && app(w)) loose[app(w)] = w; });
+        for (var c in loose)
+            if (locked(loose[c]) || asked[c]) { unlock.push(c); delete asked[c]; }
+        order.forEach(function (w) {
+            var c = app(w);
+            if (!c || loose[c] || asked[c] || locked(w) || !tileable(w) || lock.join(":").length + c.length > 160) return;
+            asked[c] = true;
+            lock.push(c);
+        });
+        if (unlock.length) tellLock(["float"].concat(unlock).join(":"));
+        else if (lock.length || first) tellLock(["on"].concat(lock).join(":"));
+        first = false;
+    });
+}
+
 function tileable(w) {
     return w && !exempt(w) && w.normalWindow && !w.transient && !w.specialWindow && !w.minimized && !w.fullScreen &&
-        !w.skipTaskbar && w.resizeable && w.moveable && !floating[key(w)] && onThisDesktop(w);
+        !w.skipTaskbar && (w.resizeable || locked(w)) && w.moveable && !floating[key(w)] && onThisDesktop(w);
 }
 
 // Split `rect` for n windows. Returns a list of rectangles.
@@ -195,6 +233,7 @@ function add(w) {
     // and again shortly after, once the app has finished sizing its new window
     later(150, retile);
     later(700, retile);
+    lockSoon();
 }
 
 workspace.windowList().forEach(add);
@@ -205,9 +244,11 @@ workspace.windowRemoved.connect(function (w) {
     delete assigned[key(w)];
     delete fixes[key(w)];
     retile();
+    lockSoon();
 });
 workspace.currentDesktopChanged.connect(retile);
 if (workspace.screensChanged) workspace.screensChanged.connect(retile);
+lockSoon();
 
 registerShortcut("DeviumTilingFloat", "Devium Tiling: float / tile the window", "Meta+Shift+Space", function () {
     var w = workspace.activeWindow;
@@ -215,10 +256,13 @@ registerShortcut("DeviumTilingFloat", "Devium Tiling: float / tile the window", 
     if (floating[key(w)]) delete floating[key(w)];
     else { floating[key(w)] = true; delete assigned[key(w)]; }
     retile();
+    lockSoon();
 });
 registerShortcut("DeviumTilingToggle", "Devium Tiling: on / off", "Meta+Shift+T", function () {
     enabled = !enabled;
     retile();
+    tellLock(enabled ? "on" : "off");
+    lockSoon();
 });
 function neighbour(step) {
     var w = workspace.activeWindow;
@@ -227,8 +271,8 @@ function neighbour(step) {
     if (i < 0 || list.length < 2) return;
     swapWith(w, list[(i + step + list.length) % list.length]);
 }
-registerShortcut("DeviumTilingSwapPrev", "Devium Tiling: swap with the previous window", "Meta+Alt+Left", function () { neighbour(-1); });
-registerShortcut("DeviumTilingSwapNext", "Devium Tiling: swap with the next window", "Meta+Alt+Right", function () { neighbour(1); });
+registerShortcut("DeviumTilingSwapBack", "Devium Tiling: swap with the previous window", "Meta+Alt+Shift+Left", function () { neighbour(-1); });
+registerShortcut("DeviumTilingSwapForward", "Devium Tiling: swap with the next window", "Meta+Alt+Shift+Right", function () { neighbour(1); });
 registerShortcut("DeviumTilingMain", "Devium Tiling: make this the main window", "Meta+Alt+Return", function () {
     var w = workspace.activeWindow;
     var i = order.indexOf(w);

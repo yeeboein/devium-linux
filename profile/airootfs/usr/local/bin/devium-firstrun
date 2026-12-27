@@ -21,6 +21,7 @@ if grep -qw 'devium.safe=1' /proc/cmdline 2>/dev/null; then
         done
         break
     done
+    python3 -B /usr/lib/devium/tiling_lock.py off      # no tiling now, so windows can be resized
     (sleep 3; devium-safe-mode) &
     exit 0
 fi
@@ -259,6 +260,11 @@ if command -v kwriteconfig6 >/dev/null && grep -q '^devium-tilingEnabled=true' "
    ! grep -q '^devium-remember-windowsEnabled=false' "$kwinrc" 2>/dev/null; then
     kwriteconfig6 --file kwinrc --group Plugins --key devium-remember-windowsEnabled false
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+fi
+
+# --- tiling was turned off while Devium wasn't looking: windows can be resized again
+if grep -q '^\[devium-tiling-lock\]' "${XDG_CONFIG_HOME:-$HOME/.config}/kwinrulesrc" 2>/dev/null; then
+    python3 -B /usr/lib/devium/tiling_lock.py check
 fi
 
 # --- 1.0: "See-through all the time" keeps pictures solid now; re-apply it once for people who had it on

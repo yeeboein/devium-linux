@@ -22,6 +22,14 @@
   you do yourself. Windows still starts. Not possible on Surface laptops and Macs.
 - **Devium Nurse has a window:** in the app menu, or type `nurse window`. Search, sort and close apps with the mouse.
 - **Fixed:** the check-up said "package keys have expired" on every computer, even a new one.
+- **Tiling on KDE keeps windows in place:** while automatic tiling is on, tiled windows can't be resized with the mouse, and the
+  pointer stays a normal arrow at their edges. Floating windows (Meta+Shift+Space) and paused tiling (Meta+Shift+T) work as
+  before. Two exceptions: a few apps that draw their own window frame can still show the resize pointer, but nothing moves,
+  and old X11 apps go back into their tile when you let go.
+- **Ask Spotlight for any keybind:** type "stop tiling keybind", "screenshot shortcut" or "how do I lock the screen". It shows the
+  keys, and Enter does it for you. It knows your own keybinds too, and forgives typos.
+- **Fixed:** the keybinds that swap tiled windows never worked on KDE, because KDE uses the same keys. They are
+  Meta+Alt+Shift+Left and Right now.
 - **Fixed:** Devium Tools closed straight away when it opened on its Home page. It opens normally now.
 - **Fixed:** with the 12-hour option on, the clock widget showed times like "14:49 PM". It says "2:49 PM" now.
 - Checking your coding setup, Safe mode's check-up and going back from the Surface kernel are buttons now too.

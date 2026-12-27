@@ -1,0 +1,6 @@
+[Unit]
+Description=Devium: keep tiled windows from being resized (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/lib/devium/tiling_lock.py %i

@@ -319,10 +319,12 @@ T("gnome-gestures", "gestures", "Three-finger gestures like GNOME",
 # ---------------------------------------------------------------------------- tiling (beta16)
 T("tiling", "tiling", "Automatic tiling (like Hyprland)",
   "New windows split the screen by themselves, with gaps. Meta+Shift+Space floats a window, Meta+Shift+T turns "
-  "tiling off for a moment, Meta+Alt+arrows swap windows, drag one onto another to swap them",
+  "tiling off for a moment, Meta+Alt+Shift+Left/Right swaps windows, drag one onto another to swap them. Tiled windows can't be "
+  "resized with the mouse",
   kde=[("kwinrc", "Plugins", "devium-tilingEnabled", "true", "false"),
        ("kwinrc", "Plugins", "devium-snap-assistEnabled", "false", "true"),
-       ("kwinrc", "Plugins", "devium-remember-windowsEnabled", "false", "true")])
+       ("kwinrc", "Plugins", "devium-remember-windowsEnabled", "false", "true")],
+  func="tiling_lock")
 T("tiling-master", "tiling", "Tiling: one big window and a stack", "The first window takes the left side, the rest stack on the right",
   kde=[("kwinrc", "Script-devium-tiling", "layout", "master")])
 T("tiling-no-gaps", "tiling", "Tiling: no gaps", "Windows touch each other, for the most space",
@@ -642,6 +644,13 @@ def no_titlebars(on):
                                   "noborder": "true", "noborderrule": "2"} if on else None)
 
 
+def tiling_lock(on):
+    """Tiled windows can't be resized with the mouse (tiling_lock.py says how)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tiling_lock as lock
+    lock.write(lock.props() if on else None)
+
+
 def dolphin_hidden(on):
     if KDE:
         kset("dolphinrc", "General", "GlobalViewProps", "true" if on else None)
@@ -799,7 +808,7 @@ def dim_wallpaper(on):
 
 # ---------------------------------------------------------------------------- applying
 FUNC_DESKTOPS = {"glass_all": "any", "glass_always": "any", "glass_images": "any", "kde_fast_pointer": "kde", "kde_left_handed": "kde",
-                 "no_titlebars": "kde", "dolphin_hidden": "kde", "konsole_glass": "kde", "konsole_font": "kde", "kde_natural_scroll": "kde", "kde_tap_click": "kde",
+                 "no_titlebars": "kde", "tiling_lock": "kde", "dolphin_hidden": "kde", "konsole_glass": "kde", "konsole_font": "kde", "kde_natural_scroll": "kde", "kde_tap_click": "kde",
                  "dim_wallpaper": "kde", "pure_black": "kde", "waybar_reload": "hypr", "waybar_clock": "hypr"}
 
 

@@ -1,0 +1,6 @@
+[Unit]
+Description=Devium: notice when tiling is turned off
+
+[Path]
+PathChanged=%h/.config/kwinrc
+Unit=devium-tiling-lock@check.service
