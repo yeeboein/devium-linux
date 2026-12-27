@@ -32,7 +32,7 @@ printf "lxc.log.file = /tmp/lxc.log\nlxc.log.level = DEBUG\n" >> /var/lib/waydro
 as weston --backend=headless --width=1280 --height=720 --socket=wayland-1 --idle-time=0 >/tmp/weston 2>&1 &
 sleep 3; mem; ls /run/user/$U/pulse/native      # Android wants a sound server, as every desktop has
 s=$SECONDS
-open "r = subprocess.run(o.android_command('waydroid app install \"\$1\"', '/out/fdroid.apk')); print('install command:', r.returncode)"
+open "r = subprocess.run(o.android_command(o.INSTALL, '/out/fdroid.apk', o.apk_id('/out/fdroid.apk'))); print('install command:', r.returncode, o.apk_id('/out/fdroid.apk'))"
 say "Android started and the app went in after $((SECONDS-s)) s"; waydroid status | head -8; mem
 if ! waydroid status | grep -q RUNNING; then
     echo "### why it did not start"; grep -E "ERROR|WARN" /tmp/lxc.log | head -40 | cut -c1-260; echo "--- last lines"; tail -25 /tmp/lxc.log | cut -c1-230

@@ -52,6 +52,8 @@
   keys, and Enter does it for you. It knows your own keybinds too, and forgives typos.
 - **Fixed:** the keybinds that swap tiled windows never worked on KDE, because KDE uses the same keys. They are
   Meta+Alt+Shift+Left and Right now.
+- **Fixed:** an Android app (.apk) could say it was installed when it wasn't, if Android was still starting. Devium now waits, checks
+  that the app is really there, and tries again if it isn't.
 - **Fixed:** Devium Tools closed straight away when it opened on its Home page. It opens normally now.
 - **Fixed:** with the 12-hour option on, the clock widget showed times like "14:49 PM". It says "2:49 PM" now.
 - Checking your coding setup, Safe mode's check-up and going back from the Surface kernel are buttons now too.

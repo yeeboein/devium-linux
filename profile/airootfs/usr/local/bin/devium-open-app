@@ -413,6 +413,39 @@ def apk_kinds(path):
         return None
 
 
+def apk_id(path):
+    """The app's name for Android, like org.fdroid.fdroid ("" if it can't be read)."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            if z.getinfo("AndroidManifest.xml").file_size > 20_000_000:
+                return ""
+            d = z.read("AndroidManifest.xml")
+        num = lambda at, size=4: int.from_bytes(d[at:at + size], "little")
+        pool = 8      # a list of texts, then the tags; the first tag is <manifest package="...">
+        first, wide = pool + num(pool + 20), not num(pool + 16) & 256
+
+        def text(i):
+            at = first + num(pool + num(pool + 2, 2) + 4 * i)
+            if wide:
+                return d[at + 2:at + 2 + 2 * num(at, 2)].decode("utf-16-le")
+            at += 2 if d[at] & 128 else 1
+            size, at = ((d[at] & 127) << 8 | d[at + 1], at + 2) if d[at] & 128 else (d[at], at + 1)
+            return d[at:at + size].decode()
+        at = pool + num(pool + 4)
+        while num(at, 2) != 0x102:
+            at += max(num(at + 4), 8)
+            if at >= len(d):
+                return ""
+        for i in range(num(at + 28, 2)):
+            attr = at + 16 + num(at + 24, 2) + i * num(at + 26, 2)
+            if text(num(attr + 4)) == "package":
+                name = text(num(attr + 8))
+                return name if re.fullmatch(r"[A-Za-z]\w*(\.\w+)+", name) else ""
+    except (OSError, KeyError, ValueError, IndexError, zipfile.BadZipFile):
+        pass
+    return ""
+
+
 def binder():
     """Can this kernel run Android apps? Arch's kernels can (since 2025 or so), others may not."""
     try:
@@ -446,6 +479,20 @@ def free_gb():
 
 
 WAIT = 'for i in $(seq 120); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 1; done\n'
+
+
+# "waydroid app install" says yes even when Android was still starting and lost the app: wait until Android answers, then look if the app is there
+INSTALL = """(
+there() { waydroid app list 2>/dev/null | awk -v p="$1" '$1 == "packageName:" && (p == "" || $2 == p) { f = 1 } END { exit !f }'; }
+for i in $(seq 60); do there "" && break; sleep 1; done
+old=; [ -n "$2" ] && there "$2" && old=1
+for try in 1 2; do
+    waydroid app install "$1" || exit 1
+    { [ -n "$old" ] || [ -z "$2" ]; } && { sleep 2; exit 0; }
+    for i in $(seq 45); do there "$2" && exit 0; sleep 1; done
+done
+exit 1
+)"""
 
 
 # pgrep -x: the whole command must match, or it finds the bash that is asking and Android never starts
@@ -861,7 +908,7 @@ def window(path):
         def put_apk(self, f):
             before = set(glob.glob(os.path.join(MENU, "waydroid.*.desktop")))
             if not os.environ.get("WAYLAND_DISPLAY"):      # Xfce: Android opens in its window and the app is in it
-                subprocess.Popen(android_command('waydroid app install "$1"', os.path.abspath(f)), start_new_session=True)
+                subprocess.Popen(android_command(INSTALL, os.path.abspath(f), apk_id(f)), start_new_session=True)
                 return self.page(T("Android is opening"), T("Android gets its own window. The app is added when it has started, which takes a "
                                                             "minute or two."), ("Close", self.close, True))
 
@@ -880,9 +927,7 @@ def window(path):
                 if names:
                     return self.added([os.path.basename(e) for e in new], names)
                 return self.page(T("Done. It is in your app menu."), "", ("Close", self.close, True))
-            self.run(android_command('waydroid app install "$1" || exit 1\n'
-                                     'sleep 2'
-                                     , os.path.abspath(f)), T("Installing the app. Android may need a minute to start…"), done)
+            self.run(android_command(INSTALL, os.path.abspath(f), apk_id(f)), T("Installing the app. Android may need a minute to start…"), done)
 
         def iphone(self, f):
             about = ipa_about(f)
