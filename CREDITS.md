@@ -21,6 +21,10 @@ Devium's own code (scripts, apps, widgets, KWin scripts, config) is © Yeeboein 
     (GPL-3.0, Devium).
 - Devium logo and branding (`docs/branding`, `usr/share/devium/logo*.png`): © Yeeboein.
 
+## Speed
+- **Devium Boost** (optional) uses the packages, the kernel and the servers of the [CachyOS](https://cachyos.org) project. They do the work of
+  rebuilding Arch for newer processors. Several of Devium's memory and disk settings follow theirs and the Arch Wiki's advice.
+
 ## Artwork
 - **Mountain wallpaper, login background and installer picture** (`usr/share/wallpapers/Devium`, SDDM theme,
   Calamares welcome picture): a photo from [Unsplash](https://unsplash.com) (Unsplash License: free to use, including

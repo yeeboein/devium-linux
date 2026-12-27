@@ -7,6 +7,17 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma3.5 (in the next release)
+- **Faster and lighter, for everyone:** Devium now changes how the system underneath works, not just how it looks.
+  - Memory is only compressed once (Arch was doing it twice with our setup), and the desktop keeps what you just used in memory when it's
+    nearly full.
+  - Copying big files to a slow USB stick or hard drive holds up the rest of the computer less.
+  - Shutting down waits 15 seconds for a stuck program, not 90. New installs don't wait for the network when starting.
+  - The crash helper no longer stays in memory or checks every 20 seconds. It only starts when something crashes.
+  - Apps you build yourself (AUR) are made for your own processor, using all its cores.
+  - New KDE installs: Power Save, Balanced and Performance in the battery menu.
+- **Devium Boost** (Devium Tools > Speed and memory, optional): swaps your Arch packages for versions rebuilt for newer processors, and
+  adds a kernel that keeps the desktop smooth while the computer is busy. Both come from the CachyOS project. One button turns it off
+  and puts Arch's own versions back.
 - **You need the terminal a lot less.** Devium Tools has a new page, **Fix a problem**:
   - A full check-up with a **Fix them** button.
   - One-click repairs: no sound, no internet, Bluetooth, failing updates, a frozen taskbar, stuck printing, Windows missing from the

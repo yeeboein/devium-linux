@@ -90,8 +90,6 @@ off() {
         printf '%s\n' "$keep" > "$CONF"
         echo "Arch's packages could not be downloaded, so Devium Boost stays on. Check your internet and try again."; return 1
     fi
-    local rest; mapfile -t rest < <(left)
-    (( ${#rest[@]} )) && pacman -S --noconfirm "${rest[@]}"
     if pacman -Q "$KERNEL" >/dev/null 2>&1; then
         step "Going back to the normal kernel"
         local gone=("$KERNEL"); pacman -Q "$KERNEL-headers" >/dev/null 2>&1 && gone+=("$KERNEL-headers")
@@ -99,6 +97,9 @@ off() {
         pacman -Rns --noconfirm "${gone[@]}"
         grub_update
     fi
+    # anything Arch has under the same version number, so that the step above didn't touch it
+    local p rest=(); for p in $(left); do pacman -Si "$p" >/dev/null 2>&1 && rest+=("$p"); done
+    (( ${#rest[@]} )) && pacman -S --noconfirm "${rest[@]}"
     rm -f "$MARK"
     step "Devium Boost is off. Restart to finish."
 }
