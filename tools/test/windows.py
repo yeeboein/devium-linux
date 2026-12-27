@@ -65,7 +65,7 @@ def close(name, p):
     if "console" in name:
         subprocess.run(["xdotool", "key", "Return"])
     else:      # click it first, or the key goes to the pretend desktop
-        subprocess.run("xdotool search --onlyvisible --name '^My Python app$' windowactivate --sync", shell=True, timeout=10)
+        subprocess.run(f"xdotool search --onlyvisible --class '^my {name} app.exe$' windowactivate --sync", shell=True, timeout=10)      # two windows can have the same title
         time.sleep(.5)
         subprocess.run(["xdotool", "key", "--clearmodifiers", "alt+F4"], timeout=10)      # a real key press, not one sent to a window that may be gone
     try:
