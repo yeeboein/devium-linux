@@ -1,0 +1,20 @@
+name: Test speed settings
+
+# What Devium's speed settings use (kernels, faster packages), on today's Arch. By hand, and when these files change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/test-speed.yml, tools/test/speed.sh]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/speed.sh
