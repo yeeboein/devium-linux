@@ -23,7 +23,7 @@ Card {
         RowLayout {
             spacing: 6
             Text {
-                text: Qt.formatTime(v.now, v.twelveHour ? "h:mm" : "HH:mm")
+                text: v.twelveHour ? (v.now.getHours() % 12 || 12) + Qt.formatTime(v.now, ":mm") : Qt.formatTime(v.now, "HH:mm")
                 font.family: Theme.font; font.pixelSize: 64; font.weight: Font.Bold
                 color: Theme.ink
             }
