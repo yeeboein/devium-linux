@@ -780,12 +780,13 @@ class SpeedPage(Page):
             text = "On. Your packages and kernel come from CachyOS. Turning it off puts Arch's own versions back."
         else:
             new = run(["/usr/lib/devium/boost", "level"]).strip() == "v3"
-            text = (("Your processor can use faster versions of your packages, rebuilt for newer processors, and a kernel that keeps "
-                     "the desktop smooth while the computer is busy. ") if new else
-                    ("Your processor is too old for the faster packages, but it can use a kernel that keeps the desktop smooth "
+            text = (("Your processor can use versions of your packages rebuilt for newer processors, and a kernel made to keep the "
+                     "desktop smooth while the computer is busy. ") if new else
+                    ("Your processor is too old for the rebuilt packages, but it can use a kernel made to keep the desktop smooth "
                      "while the computer is busy. ")) + (
                     "They come from the CachyOS project, so its servers are used as well as Arch's. Your normal kernel stays in the "
-                    "boot menu, under Advanced options. How much you notice depends on the computer: often a little, not double.")
+                    "boot menu, under Advanced options. Don't expect a big jump: in our own test most programs ran at the same speed, and sorting was 8% faster."
+                    " The kernel is the main reason to try it.")
             if os.path.exists("/etc/devium/secure-boot") or run(["mokutil", "--sb-state"]).startswith("SecureBoot enabled"):
                 text += " Secure Boot is on: Devium signs the new kernel if you set up Secure Boot in Devium Tools."
         self.boost_text.setText(text)

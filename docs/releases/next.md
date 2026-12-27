@@ -16,8 +16,9 @@
   - Apps you build yourself (AUR) are made for your own processor, using all its cores.
   - New KDE installs: Power Save, Balanced and Performance in the battery menu.
 - **Devium Boost** (Devium Tools > Speed and memory, optional): swaps your Arch packages for versions rebuilt for newer processors, and
-  adds a kernel that keeps the desktop smooth while the computer is busy. Both come from the CachyOS project. One button turns it off
-  and puts Arch's own versions back.
+  adds a kernel made to keep the desktop smooth while the computer is busy. Both come from the CachyOS project. One button turns it off
+  and puts Arch's own versions back. In our test most programs ran at the same speed with the rebuilt packages, and sorting was 8%
+  faster, so it's off unless you want it.
 - **You need the terminal a lot less.** Devium Tools has a new page, **Fix a problem**:
   - A full check-up with a **Fix them** button.
   - One-click repairs: no sound, no internet, Bluetooth, failing updates, a frozen taskbar, stuck printing, Windows missing from the

@@ -52,7 +52,7 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
     checks, HTTPS on localhost, a public link for your local site, per-project language versions and snippets.
   - **Guest account:** let a friend use your laptop; it's wiped when they log out.
 - **Tuned, not just themed** (from the next release). Memory, disk and shutdown settings are set up for speed on every install. **Devium Boost** is one button that
-  swaps your packages for ones rebuilt for newer processors and adds a smoother kernel (both by [CachyOS](https://cachyos.org)), and
+  swaps your packages for ones rebuilt for newer processors and adds a kernel made to stay smooth when the computer is busy (both by [CachyOS](https://cachyos.org)), and
   one button to go back.
 - **Devium widgets** for the desktop: sea conditions (waves, swell, water temperature, tide), weather,
   system rings, a big clock, a focus timer, your Git projects and your running dev servers.
