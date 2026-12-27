@@ -404,7 +404,7 @@ class HomePage(Page):
         """Is this quick switch on right now?"""
         cmd = {"focus": ["devium-focus", "status"], "lite": ["devium-lite", "status"], "glass": ["devium-glass", "status"]}[key]
         out = run(cmd)
-        text = (out.stdout if out else "").strip()
+        text = (out or "").strip()
         return text == "on" if key != "glass" else bool(text) and "nothing" not in text
 
     def flip(self, key):

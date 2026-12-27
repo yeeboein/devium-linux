@@ -22,6 +22,7 @@
   you do yourself. Windows still starts. Not possible on Surface laptops and Macs.
 - **Devium Nurse has a window:** in the app menu, or type `nurse window`. Search, sort and close apps with the mouse.
 - **Fixed:** the check-up said "package keys have expired" on every computer, even a new one.
+- **Fixed:** Devium Tools closed straight away when it opened on its Home page. It opens normally now.
 - **Fixed:** with the 12-hour option on, the clock widget showed times like "14:49 PM". It says "2:49 PM" now.
 - Checking your coding setup, Safe mode's check-up and going back from the Surface kernel are buttons now too.
 

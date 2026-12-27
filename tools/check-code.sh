@@ -28,6 +28,9 @@ python3 tools/test/paste_command.py || bad "tools/test/paste_command.py"
 echo "== Devium icons for new apps"
 python3 tools/test/auto_icons.py || bad "tools/test/auto_icons.py"
 
+echo "== Devium Tools opens"
+python3 tools/test/tools_opens.py || bad "tools/test/tools_opens.py"
+
 echo "== JSON"
 mapfile -t js < <(find "${roots[@]}" -name '*.json' 2>/dev/null | sort)
 for f in "${js[@]}"; do python3 -m json.tool "$f" >/dev/null 2>&1 || bad "$f is not valid JSON"; done
