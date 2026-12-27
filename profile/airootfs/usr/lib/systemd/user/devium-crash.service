@@ -1,0 +1,5 @@
+[Unit]
+Description=Devium: offer to report an app that crashed
+
+[Service]
+ExecStart=/usr/lib/devium/crash-catcher --check

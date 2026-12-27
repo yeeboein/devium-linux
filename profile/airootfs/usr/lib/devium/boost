@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Devium Boost: the same Arch packages, rebuilt by the CachyOS project for newer processors, and its kernel, which gives
+# the app you're using more of the processor. Optional, and "off" puts Arch's own versions back.
+#   boost on | off | level     (level: which packages this processor can use)
+# Your normal kernel always stays, under "Advanced options" in the boot menu.
+set -uo pipefail
+KEY=882DCFE48E2051D48E2562ABF3B607488DB35A47      # CachyOS <admin@cachyos.org>: every package must be signed with it
+KERNEL=linux-cachyos-bore
+CONF=/etc/pacman.conf
+MARK=/etc/devium/boost-ready
+step() { printf '\n### %s\n' "$*"; }
+
+level() {      # v3: Intel from 2013 and AMD from 2015 on (not the cheapest ones)
+    if /lib/ld-linux-x86-64.so.2 --help 2>/dev/null | grep -q 'x86-64-v3 (supported'; then echo v3; else echo v1; fi
+}
+
+repos_off() { sed -i -e '/^# >>> Devium Boost/,/^# <<< Devium Boost/d' -e 's/^Architecture = .*# Devium Boost$/Architecture = auto/' "$CONF"; }
+
+repo() {       # repo NAME FOLDER
+    printf '[%s]\nSigLevel = Required DatabaseOptional\nServer = https://cdn77.cachyos.org/repo/%s/%s\nServer = https://mirror.cachyos.org/repo/%s/%s\n' "$1" "$2" "$1" "$2" "$1"
+}
+
+repos_on() {
+    repos_off
+    if [[ $(level) == v3 ]]; then
+        local top; top="$(echo '# >>> Devium Boost (Devium Tools > Speed and memory)'; repo cachyos-core-v3 x86_64_v3; repo cachyos-extra-v3 x86_64_v3; echo '# <<< Devium Boost')"
+        # before Arch's own, so pacman picks the faster build of the same package
+        awk -v top="$top" '/^\[core\]/ && !done { print top; done = 1 } { print }' "$CONF" > "$CONF.devium" && cat "$CONF.devium" > "$CONF"
+        rm -f "$CONF.devium"
+        sed -i 's/^Architecture = .*/Architecture = x86_64 x86_64_v3 # Devium Boost/' "$CONF"
+        # after everything else: only for what Arch doesn't have (the kernel)
+        { echo '# >>> Devium Boost'; repo cachyos-v3 x86_64_v3; echo '# <<< Devium Boost'; } >> "$CONF"
+    else
+        { echo '# >>> Devium Boost'; repo cachyos x86_64; echo '# <<< Devium Boost'; } >> "$CONF"
+    fi
+}
+
+free_mb() { df --output=avail -BM "$1" | tail -1 | tr -dc 0-9; }
+grub_update() { [[ -f /boot/grub/grub.cfg ]] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1; return 0; }
+
+on() {
+    [[ -d /run/archiso ]] && { echo "Install Devium first: this doesn't work while trying it from the USB stick."; return 1; }
+    (( $(free_mb /) >= 5000 )) || { echo "This needs 5 GB of free space. Nothing was changed."; return 1; }
+    step "Checking the CachyOS signing key"
+    pacman-key --finger "$KEY" >/dev/null 2>&1 || pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$KEY" ||
+        { echo "The key could not be downloaded. Nothing was changed."; return 1; }
+    pacman-key --lsign-key "$KEY" >/dev/null 2>&1 || { echo "The key could not be trusted. Nothing was changed."; return 1; }
+    repos_on
+    if ! pacman -Sy; then
+        repos_off; pacman -Sy >/dev/null 2>&1
+        echo "The CachyOS servers can't be reached. Nothing was changed."; return 1
+    fi
+    if [[ $(level) == v3 ]]; then step "Swapping your packages for the faster ones (this can take a while)"
+    else step "This processor is too old for the faster packages, so you get the faster kernel only"; fi
+    if ! pacman -Su --noconfirm; then
+        echo "The packages could not be installed."; off; return 1
+    fi
+    if pacman -Q linux-surface >/dev/null 2>&1; then
+        echo "Your Surface keeps its own kernel: touch and pen need it."
+    elif [[ -d /boot && $(free_mb /boot) -lt 300 ]]; then
+        echo "There is too little space in /boot for a second kernel, so you keep the normal one."
+    else
+        step "Installing the faster kernel"
+        local extra=(); pacman -Q dkms >/dev/null 2>&1 && extra=("$KERNEL-headers")
+        if pacman -S --needed --noconfirm "$KERNEL" "${extra[@]}" && [[ -s /boot/vmlinuz-$KERNEL ]]; then
+            if [[ -f /etc/default/grub ]]; then
+                sed -i '/^GRUB_TOP_LEVEL=/d' /etc/default/grub
+                echo "GRUB_TOP_LEVEL=\"/boot/vmlinuz-$KERNEL\"" >> /etc/default/grub
+            fi
+            grub_update
+        else
+            echo "The faster kernel could not be installed. You keep the normal one."
+        fi
+    fi
+    rm -f /var/cache/pacman/pkg/*.part
+    command -v paccache >/dev/null && paccache -rk1 >/dev/null 2>&1
+    mkdir -p "${MARK%/*}"; touch "$MARK"
+    step "Devium Boost is on. Restart to use it."
+}
+
+left() { pacman -Qi 2>/dev/null | awk -F' *: ' '/^Name /{n=$2} /^Architecture /{if ($2 == "x86_64_v3") print n}'; }
+
+off() {
+    [[ -s /boot/vmlinuz-linux || -s /boot/vmlinuz-linux-lts || -s /boot/vmlinuz-linux-zen || -s /boot/vmlinuz-linux-surface ]] || ! pacman -Q "$KERNEL" >/dev/null 2>&1 ||
+        { echo "The normal kernel isn't there, so the faster one stays. Install the package \"linux\" first."; return 1; }
+    step "Putting Arch's own packages back"
+    local keep; keep="$(cat "$CONF")"
+    repos_off
+    if ! pacman -Syy || ! pacman -Suu --noconfirm; then
+        printf '%s\n' "$keep" > "$CONF"
+        echo "Arch's packages could not be downloaded, so Devium Boost stays on. Check your internet and try again."; return 1
+    fi
+    local rest; mapfile -t rest < <(left)
+    (( ${#rest[@]} )) && pacman -S --noconfirm "${rest[@]}"
+    if pacman -Q "$KERNEL" >/dev/null 2>&1; then
+        step "Going back to the normal kernel"
+        local gone=("$KERNEL"); pacman -Q "$KERNEL-headers" >/dev/null 2>&1 && gone+=("$KERNEL-headers")
+        [[ -f /etc/default/grub ]] && sed -i "/^GRUB_TOP_LEVEL=.*$KERNEL/d" /etc/default/grub
+        pacman -Rns --noconfirm "${gone[@]}"
+        grub_update
+    fi
+    rm -f "$MARK"
+    step "Devium Boost is off. Restart to finish."
+}
+
+case "${1:-}" in
+    on|off) [[ $EUID -eq 0 ]] || { echo "Use Devium Tools > Speed and memory."; exit 1; }; "$1" ;;
+    level) level ;;
+    *) echo "usage: boost on|off|level"; exit 1 ;;
+esac

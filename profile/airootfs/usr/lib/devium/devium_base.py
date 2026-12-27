@@ -72,6 +72,7 @@ def helpers(on):
     if not on:
         for word in ("devium-desk-widgets", "devium-privacy-dots", "crash-catcher"):
             run(["pkill", "-u", str(os.getuid()), "-f", f"/{word}( |$)"])
+        run(["systemctl", "--user", "stop", "devium-crash.path"])
 
 
 def kset(file, group, key, value):

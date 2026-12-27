@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Devium crash catcher: when an app crashes, a friendly notification offers to send a report.
 
-Runs in the background at login. It asks systemd-coredump (which records every crash) about new crashes
-every 20 seconds. KDE apps already have their own crash reporter (DrKonqi), so they're skipped here.
+Nothing runs in the background: systemd starts it when a crash is saved. It asks systemd-coredump (which records every crash) about new crashes. KDE apps already have their own crash reporter (DrKonqi), so they're skipped here.
 Pressing "Send report" opens Devium Tools' Report a problem window, filled in; you see everything
 before anything is sent.
-  crash-catcher            watch for crashes
+  crash-catcher            start noticing crashes (at login)
+  crash-catcher --check    look for new crashes now
   crash-catcher --test     pretend something crashed (to try it)
 """
 import json
@@ -88,8 +88,10 @@ def notify(c):
         subprocess.Popen(["devium-tools", "report", "--crash", pid, exe], start_new_session=True)
 
 
-def watch():
-    seen = load_seen()
+def check():
+    """Offer a report for every new crash, then stop. Waits while a question is on the screen."""
+    seen, asking = load_seen(), []
+    time.sleep(2)       # the crash is written to the log a moment after its file
     while True:
         now = int(time.time())
         for c in new_crashes(seen["since"]):
@@ -100,10 +102,14 @@ def watch():
             if now - seen["apps"].get(base, 0) < QUIET_SECONDS or handled_by_drkonqi(exe):
                 continue
             seen["apps"][base] = now
-            threading.Thread(target=notify, args=(c,), daemon=True).start()
+            t = threading.Thread(target=notify, args=(c,), daemon=True)
+            t.start()
+            asking.append(t)
         seen["since"] = now
         save_seen(seen)
-        time.sleep(20)
+        if not any(t.is_alive() for t in asking):
+            return
+        time.sleep(5)
 
 
 if __name__ == "__main__":
@@ -111,8 +117,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if "--test" in sys.argv:
         notify({"exe": "/usr/bin/test-app", "pid": 0})
-        sys.exit(0)
-    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "crash-catcher$"],
-                      capture_output=True).stdout.count(b"\n") > 1:
-        sys.exit(0)   # already running
-    watch()
+    elif "--check" in sys.argv:
+        check()
+    else:
+        save_seen(dict(load_seen(), since=int(time.time())))      # not about crashes from before you logged in
+        subprocess.run(["systemctl", "--user", "start", "devium-crash.path"])

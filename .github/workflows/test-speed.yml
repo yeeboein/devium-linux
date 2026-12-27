@@ -1,11 +1,11 @@
 name: Test speed settings
 
-# What Devium's speed settings use (kernels, faster packages), on today's Arch. By hand, and when these files change.
+# Devium's speed settings and Devium Boost, on today's Arch. By hand, and when these files change.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/test-speed.yml, tools/test/speed.sh]
+    paths: [.github/workflows/test-speed.yml, tools/test/speed.sh, profile/airootfs/usr/lib/devium/boost]
 
 permissions:
   contents: read

@@ -85,6 +85,7 @@ file_permissions=(
   ["/usr/lib/devium/restart-prompt"]="0:0:755"
   ["/usr/lib/devium/devium-helper"]="0:0:755"
   ["/usr/lib/devium/nvidia-old"]="0:0:755"
+  ["/usr/lib/devium/boost"]="0:0:755"
   ["/usr/lib/devium/nurse_window.py"]="0:0:755"
   ["/usr/lib/devium/devium-setup"]="0:0:755"
   ["/usr/lib/devium/install-progress.py"]="0:0:755"

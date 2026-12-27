@@ -748,10 +748,14 @@ class SpeedPage(Page):
         self.add(row(button(T("Refresh"), self.on_show, icon="view-refresh"),
                      button("System Monitor", lambda: ui.launch("plasma-systemmonitor"), icon="utilities-system-monitor")))
         self.add(card(label(T("Make it faster"), "h2"),
-                      label("Turns on compressed memory (zram), weekly SSD trim, a faster boot and cleans old logs "
-                            "and caches.", "subtitle"),
+                      label("Turns on compressed memory (zram), Devium's memory and disk settings, weekly SSD trim and a faster "
+                            "boot, and cleans old logs and caches.", "subtitle"),
                       row(button(T("Make it faster"), lambda: root(self, T("Make it faster"), "faster"), True,
                                  "speedometer"))))
+        self.boost_text = label("", "subtitle")
+        self.boost_button = button("Turn on", self.boost, True, "speedometer")
+        self.add(card(label("Devium Boost", "h2"), self.boost_text, row(self.boost_button)))
+        self.show_boost()
         gb = ram_gb()
         self.low = QCheckBox(T("Low-RAM mode"))
         self.low.setChecked(os.path.exists("/etc/devium/low-ram"))
@@ -769,6 +773,27 @@ class SpeedPage(Page):
         self.mem.setText(f"<b>Memory:</b> <span style='color:{colour}'>{human(used)} used</span> of "
                          f"{human(m['MemTotal'])} ({pct:.0f}%)")
         self.top.setPlainText(run(["/usr/local/bin/devium-ram"]).strip("\n"))
+
+    def show_boost(self):
+        on = os.path.exists("/etc/devium/boost-ready")
+        if on:
+            text = "On. Your packages and kernel come from CachyOS. Turning it off puts Arch's own versions back."
+        else:
+            new = run(["/usr/lib/devium/boost", "level"]).strip() == "v3"
+            text = (("Your processor can use faster versions of your packages, rebuilt for newer processors, and a kernel that keeps "
+                     "the desktop smooth while the computer is busy. ") if new else
+                    ("Your processor is too old for the faster packages, but it can use a kernel that keeps the desktop smooth "
+                     "while the computer is busy. ")) + (
+                    "They come from the CachyOS project, so its servers are used as well as Arch's. Your normal kernel stays in the "
+                    "boot menu, under Advanced options. How much you notice depends on the computer: often a little, not double.")
+            if os.path.exists("/etc/devium/secure-boot") or run(["mokutil", "--sb-state"]).startswith("SecureBoot enabled"):
+                text += " Secure Boot is on: Devium signs the new kernel if you set up Secure Boot in Devium Tools."
+        self.boost_text.setText(text)
+        self.boost_button.setText("Turn off" if on else "Turn on")
+
+    def boost(self):
+        on = os.path.exists("/etc/devium/boost-ready")
+        root(self, "Devium Boost", "boost-off" if on else "boost-on", done=lambda *_a: self.show_boost())
 
     def toggle_low(self, on):
         r = subprocess.run(["pkexec", HELPER, "lowram", "on" if on else "off"])

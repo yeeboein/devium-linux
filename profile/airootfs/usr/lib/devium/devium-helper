@@ -105,7 +105,7 @@ surface_kernel() {
 }
 # ---- older NVIDIA cards: their drivers are only in the AUR (usr/lib/devium/nvidia-old builds them as you)
 nvidia_branch() { [[ $1 =~ ^(580xx|470xx|390xx)$ ]] || { echo "unknown driver: $1"; return 1; }; }
-kernel_headers() { local k; for k in linux linux-lts linux-zen linux-hardened linux-surface; do pacman -Q "$k" >/dev/null 2>&1 && echo "$k-headers"; done; }
+kernel_headers() { local k; for k in linux linux-lts linux-zen linux-hardened linux-surface linux-cachyos-bore; do pacman -Q "$k" >/dev/null 2>&1 && echo "$k-headers"; done; }
 nvidia_off() {
     local have=() p
     for p in $(pacman -Qq | grep -E '^(lib32-)?(nvidia-(open-dkms|dkms|utils|settings|[0-9]+xx-(dkms|utils|settings))|opencl-nvidia.*)$'); do have+=("$p"); done
@@ -803,9 +803,11 @@ EARLYOOM_ARGS="-r 3600 -m 4 -s 5 --avoid '(^|/)(plasmashell|kwin_wayland|kwin_x1
 EARLYOOM
             systemctl enable --now earlyoom.service
         fi
-        step "Swap only when memory is nearly full"
-        printf 'vm.swappiness=100\nvm.vfs_cache_pressure=50\n' > /etc/sysctl.d/90-devium-faster.conf
+        step "Faster memory and disk settings"
+        rm -f /etc/sysctl.d/90-devium-faster.conf
         sysctl -q --system
+        systemd-tmpfiles --create devium-speed.conf
+        udevadm control --reload; udevadm trigger --subsystem-match=block --action=change
         step "Weekly SSD trim"
         systemctl enable --now fstrim.timer
         step "Faster boot: no waiting for the network"
@@ -954,7 +956,7 @@ EOF
         pacman_unlock || exit 1
         pkgs=()
         headers=()
-        for k in linux linux-lts linux-zen linux-hardened linux-surface; do pacman -Q "$k" >/dev/null 2>&1 && headers+=("$k-headers"); done
+        for k in linux linux-lts linux-zen linux-hardened linux-surface linux-cachyos-bore; do pacman -Q "$k" >/dev/null 2>&1 && headers+=("$k-headers"); done
         for id in "$@"; do
             case "$id" in
                 nvidia)      pkgs+=(nvidia-open-dkms nvidia-utils nvidia-settings "${headers[@]}")
@@ -1172,6 +1174,14 @@ EOF
         g=$2; [[ $g == dialout ]] && g=uucp      # Arch's name for it
         getent group "$g" >/dev/null || { echo "There is no group $g yet: install the app that needs it first."; exit 1; }
         usermod -aG "$g" "$user" && echo "Done. Log out and back in."
+        ;;
+    boost-on|boost-off)
+        # Devium Boost: faster packages and kernel from CachyOS (usr/lib/devium/boost)
+        pacman_unlock || exit 1
+        kernel="$(pacman -Qq linux-cachyos-bore 2>/dev/null)"
+        /usr/lib/devium/boost "${1#boost-}" || exit 1
+        [[ -z $kernel && -f $SB_MARK ]] && command -v sbctl >/dev/null && { sb_sign || exit 1; }
+        exit 0
         ;;
     surface-off)
         # back to the normal kernel (it was never removed)

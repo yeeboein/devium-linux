@@ -78,8 +78,14 @@ enable_services() {
              hv_fcopy_daemon.service hv_kvp_daemon.service hv_vss_daemon.service; do
         [[ -e /usr/lib/systemd/system/$s ]] && systemctl enable "$s" >/dev/null 2>&1 && say "enabled $s"
     done
-    # TLP and power-profiles-daemon fight over the same settings: TLP wins.
-    systemctl mask power-profiles-daemon.service >/dev/null 2>&1 || true
+    # KDE's battery menu (Power Save, Balanced, Performance) talks to TLP through tlp-pd. Without it, the older
+    # power-profiles-daemon would fight with TLP over the same settings.
+    if [[ -e /usr/lib/systemd/system/tlp-pd.service ]]; then
+        systemctl unmask power-profiles-daemon.service >/dev/null 2>&1
+        systemctl enable tlp-pd.service >/dev/null 2>&1 && say "enabled tlp-pd.service"
+    else
+        systemctl mask power-profiles-daemon.service >/dev/null 2>&1 || true
+    fi
     systemctl mask systemd-rfkill.service systemd-rfkill.socket >/dev/null 2>&1 || true
     # Daily "updates available" check for every user.
     systemctl --global enable devium-update-check.timer >/dev/null 2>&1 || true
@@ -344,7 +350,8 @@ ram_settings() {
 zram-size = min($share, 8192)
 compression-algorithm = zstd
 EOF
-    printf 'vm.swappiness=100\nvm.vfs_cache_pressure=50\n' > /etc/sysctl.d/90-devium-faster.conf
+    rm -f /etc/sysctl.d/90-devium-faster.conf       # now in /usr/lib/sysctl.d/90-devium-speed.conf
+    systemctl disable NetworkManager-wait-online.service >/dev/null 2>&1      # starting up doesn't wait for the network
     systemctl enable fstrim.timer >/dev/null 2>&1
     # earlyoom closes the biggest app (a browser tab, an editor) when memory is almost gone, instead of the whole
     # computer freezing. It never picks the desktop itself.

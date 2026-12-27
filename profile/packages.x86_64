@@ -60,7 +60,7 @@ alsa-utils #install
 tlp #install
 ufw #install
 plasma-firewall #install #kde
-power-profiles-daemon #install
+tlp-pd #install #kde
 
 # --- Virtual machine guest support ---
 virtualbox-guest-utils

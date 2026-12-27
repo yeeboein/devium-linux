@@ -1,0 +1,6 @@
+[Unit]
+Description=Devium: notice when an app crashes
+
+[Path]
+PathChanged=/var/lib/systemd/coredump
+Unit=devium-crash.service

@@ -1,0 +1,2 @@
+# Devium: on spinning hard drives, let the app you're using go before background work. SSDs keep the kernel's own choice
+ACTION=="add|change", KERNEL=="sd[a-z]*", ENV{DEVTYPE}=="disk", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
