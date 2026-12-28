@@ -39,6 +39,7 @@ P
 Xvfb :9 -screen 0 1600x900x24 >/dev/null 2>&1 & sleep 1
 dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork
 DISPLAY=:9 kwin_wayland --x11-display :9 --width 1600 --height 900 --socket wayland-5 --no-lockscreen >/tmp/kwin.log 2>&1 & sleep 4
+kill -0 $! 2>/dev/null && [[ -S $XDG_RUNTIME_DIR/wayland-5 ]] || { echo "KWin did not start"; tail -20 /tmp/kwin.log; DISPLAY=:9 xdotool getmouselocation; exit 1; }
 export WAYLAND_DISPLAY=wayland-5 QT_QPA_PLATFORM=wayland XDG_SESSION_TYPE=wayland; dbus-update-activation-environment --all 2>/dev/null
 "$(find /usr/lib /usr/libexec -name kactivitymanagerd -type f 2>/dev/null | head -1)" >/dev/null 2>&1 & sleep 1
 plasmashell --no-respawn >/tmp/plasma.log 2>&1 &
