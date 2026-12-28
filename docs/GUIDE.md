@@ -195,7 +195,7 @@ space each pick needs, and only what you pick is installed.
 - **The first time, you can't close Configure until Devium is fully set up.** Let it finish. It takes a few minutes.
 - At the end, **log out and back in** (or restart) so everything is ready.
 - You can run Configure again whenever you want (type "configure" in Spotlight) to add or remove things.
-- From the next release, KDE starts on **Base KDE**, the standard KDE look. Want the Devium look, with its dock and icons? Pick **Devium** or
+- From gamma4, new KDE installs start on **Base KDE**, the standard KDE look. Want the Devium look, with its dock and icons? Pick **Devium** or
   **Devium Dark** on the "Look and feel" page, now or later.
 - Want your own? Open Devium Tools > Make it yours > **Layout maker** (see the next section).
 
@@ -226,7 +226,7 @@ space each pick needs, and only what you pick is installed.
 **Hyprland edition:** press **Super+/** for the shortcuts cheat sheet. Windows tile themselves.
 **KDE edition:** automatic tiling is optional (Devium Configure > Customise). Meta+Shift+T pauses it, Meta+Shift+Space floats one window.
 
-### Build your own desktop (KDE, from the next release)
+### Build your own desktop (KDE, from gamma4)
 
 Devium Tools > Make it yours > **Layout maker** shows a small picture of your screen.
 
@@ -250,7 +250,7 @@ layouts and `devium-layout use "Like a Mac"` switches to one. It changes your ma
 Devium is rolling, so you update the same system again and again.
 
 1. Open **Devium Updater** (Meta+U). It shows what is waiting. Click **Update**.
-2. When a new **Devium release** is out (for example gamma3.5), use the **Update Devium** button. It updates Devium's
+2. When a new **Devium release** is out (for example gamma4), use the **Update Devium** button. It updates Devium's
    own apps and look, and keeps your files and apps.
 3. Restart now and then, especially after a kernel update.
 4. Something broke after an update? Use **Undo** in Devium Tools > Updates, or Devium Tools > **Fix a problem**.

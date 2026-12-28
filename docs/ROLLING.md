@@ -7,7 +7,7 @@
 | Layer | What it is | How it updates |
 |---|---|---|
 | **The system** | The kernel, KDE Plasma / Xfce / Hyprland, drivers, your apps | Rolling. Normal Arch packages, always the newest versions, through `pacman` |
-| **Devium's own parts** | Devium Configure, Tools, Spotlight, Updater, themes, widgets, wallpapers, the helper scripts | Numbered releases (`gamma2`, `gamma3.5`, ... `v1.0`) |
+| **Devium's own parts** | Devium Configure, Tools, Spotlight, Updater, themes, widgets, wallpapers, the helper scripts | Numbered releases (`gamma3.5`, `gamma4`, ... `v1.0`) |
 
 The ISO you download is a **snapshot** of both layers on release day. A newer ISO is only a fresher starting
 point: if you already have Devium installed you never need one.
@@ -46,7 +46,7 @@ Devium Updater has two channels (Devium Tools > Updates, or `~/.config/devium/up
 - **stable:** only finished releases (`v1.0` and later).
 - **beta:** every beta and gamma too, so you get new features first and help test.
 
-Version order: `beta1` ... `beta20` < `gamma1` < `gamma3.5` < `v1.0-beta1` < `v1.0-rc1` < `v1.0`.
+Version order: `beta1` ... `beta20` < `gamma1` < `gamma3.5` < `gamma4` < `v1.0-beta1` < `v1.0-rc1` < `v1.0`.
 The final `v1.0` ranks above every beta, so beta users move to it automatically.
 
 ## Good habits on a rolling system
