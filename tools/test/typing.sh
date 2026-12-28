@@ -39,7 +39,7 @@ check() { if [[ $1 == 0 ]]; then echo "$(date +%T) OK    $2"; else echo "$(date 
 try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; timeout 5 wl-copy "my old text"; sleep .5; "$@" >/tmp/app.log 2>&1 & local p=$!; sleep ${wait:-2}
     timeout 20 python3 /usr/lib/devium/emoji_menu.py >/tmp/menu.log 2>&1 & local m=$!; sleep 1.6; timeout 10 python3 /tmp/keys.py 'party!' >/tmp/keys.log 2>&1; wait $m; local how=$?; sleep 1.2
     [[ $what == *enter* ]] && { timeout 10 python3 /tmp/keys.py '!' >/dev/null 2>&1; sleep .5; }
-    local clip; clip=$(timeout 3 wl-paste -n 2>&1); echo "   exit $how, in the app: $(cat /tmp/got 2>/dev/null), clipboard: $clip   $(head -1 /tmp/keys.log)"; head -3 /tmp/menu.log
+    local clip; clip=$(timeout 3 wl-paste -n 2>&1); echo "   exit $how, in the app: $(cat /tmp/got 2>/dev/null), clipboard: $clip   $(head -1 /tmp/keys.log)"; tail -6 /tmp/menu.log
     if [[ $want == typed ]]; then [[ $how == 0 && $(cat /tmp/got) == *🎉* ]]; check $? "$what: typed"; [[ $clip == "my old text" ]]; check $? "   the old clipboard is back"
     elif [[ $want == both ]]; then [[ $(cat /tmp/got) == *🎉* && $clip == 🎉 ]]; check $? "$what: typed and copied"
     else [[ $how == 3 && $clip == 🎉 ]]; check $? "$what: copied"; fi
@@ -56,4 +56,4 @@ try "files in the file manager" copied $A list org.kde.dolphin
 try "nothing open" copied true
 tail -3 /tmp/kwin.log; [[ $bad == 0 ]] && echo "ALL GOOD" || echo "$bad WRONG"; kill %1 %2 2>/dev/null; exit $bad
 T
-chmod 755 /tmp/go.sh /tmp/*.py; chmod 1777 /tmp; timeout -k 3 240 su t -c "dbus-run-session bash /tmp/go.sh" >/tmp/out 2>&1; c=$?; cat /tmp/out; exit $c
+chmod 755 /tmp/go.sh /tmp/*.py; chmod 1777 /tmp; timeout -k 3 240 su t -c "dbus-run-session bash /tmp/go.sh" >/tmp/out 2>&1; c=$?; grep -vE "dbus-daemon|xdg-desktop-portal|SpiReg|^$" /tmp/out; exit $c

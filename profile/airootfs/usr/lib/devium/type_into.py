@@ -66,10 +66,10 @@ class Eis:
             return
         self.ctx, self.turn = ctx, 0
 
-    def wait(self, seconds):
-        """Until there is a keyboard to press."""
+    def wait(self, seconds, text=False):
+        """Until there is a keyboard to press (text: and a way to type text)."""
         end = time.monotonic() + seconds
-        while self.ctx and not self.keyboard and time.monotonic() < end:
+        while self.ctx and not (self.keyboard and (self.texter or not text)) and time.monotonic() < end:
             select.select([self.ei.ei_get_fd(self.ctx)], [], [], 0.05)
             self.read()
         return bool(self.keyboard)
@@ -117,7 +117,7 @@ class Eis:
         return True
 
     def type(self, text):
-        if not self.wait(1) or not self.texter:
+        if not self.wait(1, True) or not self.texter:
             return False
 
         def work():
@@ -191,7 +191,7 @@ callDBus("{bus.baseService()}", "/front", "org.devium.TypeInto", "tell", w && w.
         def tidy():
             kwin.call("unloadScript", plugin)
             os.path.exists(path) and os.unlink(path)
-        QTimer.singleShot(1500, self, tidy)
+        QTimer.singleShot(1500, tidy)
         self.tidy = tidy
 
     @pyqtSlot(str)
@@ -257,14 +257,14 @@ class Typist(QObject):
         self.connect()
         if has(name, FILES) and self.kde:
             self.copy(window, None)
-            QTimer.singleShot(200, self, lambda: done("both" if self.keys.type(text) else "copied"))
+            QTimer.singleShot(200, lambda: done("both" if self.keys.type(text) else "copied"))
             return
         board = QGuiApplication.clipboard()
         self.old = None if self.kde else everything(board.mimeData())
         self.offer = Offer(text)
         board.setMimeData(self.offer)      # this needs the focus, so before the window goes away
-        QTimer.singleShot(60, window, window.hide)
-        QTimer.singleShot(260, self, lambda: self.paste(("ctrl", "shift", "v") if has(name, TERMINALS) else ("shift", "insert")))
+        QTimer.singleShot(60, window.hide)
+        QTimer.singleShot(260, lambda: self.paste(("ctrl", "shift", "v") if has(name, TERMINALS) else ("shift", "insert")))
 
     def paste(self, keys):
         self.before = self.offer.taken
@@ -275,11 +275,11 @@ class Typist(QObject):
 
     def look(self):
         if self.offer.taken > self.before:
-            QTimer.singleShot(150, self, self.give_back)      # let it finish reading
+            QTimer.singleShot(150, self.give_back)      # let it finish reading
         elif time.monotonic() > self.end:
             self.not_taken()
         else:
-            QTimer.singleShot(25, self, self.look)
+            QTimer.singleShot(25, self.look)
 
     def give_back(self):
         """KDE: when we leave, Klipper puts the last thing from its history back. Xfce: we put it back ourselves."""
@@ -298,6 +298,6 @@ class Typist(QObject):
         else:
             QGuiApplication.clipboard().setText(self.text)
         if window is not None:
-            QTimer.singleShot(150, window, window.hide)
+            QTimer.singleShot(150, window.hide)
         if word:
-            QTimer.singleShot(400, self, lambda: self.done(word))      # long enough for the clipboard history to get it
+            QTimer.singleShot(400, lambda: self.done(word))      # long enough for the clipboard history to get it
