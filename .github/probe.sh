@@ -10,8 +10,8 @@ echo "== fake users"; grep -rl "fake_input" /usr/share/applications /usr/lib/qt6
 echo "== live"; useradd -m t; cat > /tmp/l.sh <<'T'
 export XDG_RUNTIME_DIR=/tmp/rt; mkdir -m700 -p $XDG_RUNTIME_DIR
 kwin_wayland --virtual --width 1000 --height 700 --no-lockscreen --xwayland >/tmp/kwin.log 2>&1 & sleep 8
-busctl --user tree org.kde.KWin | head -60
-for p in /org/kde/KWin/EIS/RemoteDesktop /org/kde/KWin/EIS/InputCapture /VirtualKeyboard; do busctl --user introspect org.kde.KWin $p | grep -v freedesktop; done
-export WAYLAND_DISPLAY=wayland-0; ls $XDG_RUNTIME_DIR; python3 -c "print(1)"; wl-copy hi; wl-paste; pacman -Fy >/dev/null 2>&1; tail -5 /tmp/kwin.log
+timeout 5 busctl --user tree org.kde.KWin | head -60
+timeout 5 busctl --user list | grep -i kwin; for p in /org/kde/KWin/EIS/RemoteDesktop /org/kde/KWin/EIS/InputCapture /VirtualKeyboard; do timeout 5 busctl --user introspect org.kde.KWin $p | grep -v freedesktop; done
+export WAYLAND_DISPLAY=wayland-0; ls $XDG_RUNTIME_DIR; python3 -c "print(1)"; timeout 3 wl-copy hi; timeout 3 wl-paste; tail -5 /tmp/kwin.log; kill %1; sleep 1; kill -9 %1
 T
-su t -c "dbus-run-session bash /tmp/l.sh" 2>&1 | head -120
+timeout -k 2 60 su t -c "dbus-run-session bash /tmp/l.sh" >/tmp/out 2>&1; head -150 /tmp/out
