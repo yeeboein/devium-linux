@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Emoji
+GenericName=Emoji menu
+Comment=Put an emoji where you are typing (Meta+.)
+Icon=face-smile
+Exec=devium-emoji
+Terminal=false
+Categories=Utility;
+Keywords=emoji;smiley;emoticon;symbols;
+X-KDE-Shortcuts=Meta+.

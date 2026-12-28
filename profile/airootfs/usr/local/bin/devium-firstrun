@@ -102,6 +102,11 @@ if command -v xfconf-query >/dev/null && [[ ! -f $STATE/xfce-spotlight ]]; then 
     touch "$STATE/xfce-spotlight"
 fi
 
+# --- gamma5: Meta+K shows every keybind, Meta+. opens the emoji menu (once, and only if you don't use those keys yourself)
+if [[ ! -f $STATE/keys-emoji ]] && { command -v plasmashell || command -v xfconf-query; } >/dev/null; then
+    python3 /usr/lib/devium/keybinds.py --first && touch "$STATE/keys-emoji"
+fi
+
 # --- Live ISO: a simple preview with just "Install Devium" and "About Devium" ----
 if [[ -d /run/archiso ]]; then
     if [[ ! -f $STATE/live-dock-done ]]; then

@@ -22,3 +22,12 @@ _launch=Meta+Shift+G
 
 [services][devium-shot.desktop]
 _launch=Meta+Ctrl+S
+
+[services][devium-keys.desktop]
+_launch=Meta+K
+
+[services][devium-emoji.desktop]
+_launch=Meta+.
+
+[services][org.kde.plasma.emojier.desktop]
+_launch=none

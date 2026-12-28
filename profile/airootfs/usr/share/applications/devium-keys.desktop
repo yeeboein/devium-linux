@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Keybinds
+GenericName=See and change keybinds
+Comment=Every keybind on this computer: search, change or add one (Meta+K)
+Icon=preferences-desktop-keyboard
+Exec=devium-keys
+Terminal=false
+Categories=Settings;
+Keywords=keybind;keys;shortcut;hotkey;keyboard;
+X-KDE-Shortcuts=Meta+K

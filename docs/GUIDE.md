@@ -211,6 +211,8 @@ space each pick needs, and only what you pick is installed.
 | Find a keybind | type what you want and `keybind` in the search box, like `stop tiling keybind` |
 | Open Devium Tools | **Meta+T** |
 | Open Updates | **Meta+U** |
+| See, change or add keybinds | **Meta+K** |
+| Emoji menu: puts the emoji where you are typing, or copies it if you aren't | **Meta+.** |
 | Take a screenshot and mark it up | **Meta+Ctrl+S** (Devium Screenshot Editor) |
 | Get apps | **Discover** (the shopping bag icon) |
 | See all terminal commands | type `support` |

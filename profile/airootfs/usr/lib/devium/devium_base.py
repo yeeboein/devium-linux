@@ -100,9 +100,10 @@ def kde():
     kset("kdeglobals", "General", "fixed", "Hack,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
     kset("kdeglobals", "KDE", "AnimationDurationFactor", "1")
     run(["systemctl", "--user", "stop", "plasma-kglobalaccel.service"])      # it writes its own copy back when it stops
-    for app in ("devium-spotlight", "devium-shot", "devium-glass"):
+    for app in ("devium-spotlight", "devium-shot", "devium-glass", "devium-keys", "devium-emoji"):
         kset("kglobalshortcutsrc", f"services/{app}.desktop", "_launch", "none")
     kset("kglobalshortcutsrc", "services/org.kde.krunner.desktop", "_launch", None)
+    kset("kglobalshortcutsrc", "services/org.kde.plasma.emojier.desktop", "_launch", None)
     run(["systemctl", "--user", "start", "plasma-kglobalaccel.service"])
     run(["plasma-apply-lookandfeel", "--apply", plasma, "--resetLayout"])
     kset("kdeglobals", "General", "AccentColor", "")
@@ -143,7 +144,7 @@ def xfce():
     xset("xsettings", "/Gtk/CursorThemeName", "Adwaita")
     xset("xfwm4", "/general/theme", "Default")
     xset("xfwm4", "/general/button_layout", "O|SHMC")
-    for key in ("<Super><Shift>s", "<Super>u", "<Super>t", "<Super>space"):
+    for key in ("<Super><Shift>s", "<Super>u", "<Super>t", "<Super>space", "<Super>k", "<Super>period"):
         run(["xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", f"/commands/custom/{key}", "-r"])
     pictures = sorted(glob.glob("/usr/share/backgrounds/xfce/*"))
     picture = next((p for p in pictures if "xfce" in os.path.basename(p)), pictures[0] if pictures else "")

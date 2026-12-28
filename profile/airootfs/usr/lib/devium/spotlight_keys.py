@@ -114,7 +114,7 @@ HYPR = {"killactive": "Close the window", "fullscreen": "Full screen", "togglefl
 SIDE = {"l": "on the left", "r": "on the right", "u": "above", "d": "below"}
 RUNS = {"devium-spotlight": "Search (Spotlight)", "hyprlock": "Lock the screen", "devium-tools": "Open Devium Tools",
         "devium-tools updates": "Open Updates", "kitty": "Open the terminal", "thunar": "Open files", "fuzzel": "Open an app",
-        "devium-shot": "Take a screenshot", "devium-snap-assist --pick": "Pick a place for the window (snap)",
+        "devium-shot": "Take a screenshot", "devium-keys": "Keybinds", "devium-emoji": "Emoji menu", "devium-snap-assist --pick": "Pick a place for the window (snap)",
         "xfce4-terminal": "Open the terminal", "devium-glass": "See-through on / off"}
 
 
@@ -252,9 +252,6 @@ def key_items(raw):
             sub = "Press these keys. Enter copies them"
         items.append((name, sub, "preferences-desktop-keyboard", act or ("copy", keys), keys or "No keybind"))
     if asks:
-        if kde_desktop:
-            items.append(("Change keybinds", "Every keybind, in System Settings > Shortcuts", "preferences-desktop-keyboard",
-                          ("cmd", ["systemsettings", "kcm_keys"]), "Setting"))
-        elif shutil.which("xfce4-keyboard-settings"):
-            items.append(("Change keybinds", "Keyboard settings", "preferences-desktop-keyboard", ("cmd", ["xfce4-keyboard-settings"]), "Setting"))
+        if kde_desktop or shutil.which("xfconf-query"):
+            items.append(("Change keybinds", "Every keybind: see, change or add one", "preferences-desktop-keyboard", ("cmd", ["devium-keys"]), "Setting"))
     return items, asks

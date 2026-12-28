@@ -371,6 +371,7 @@ class HomePage(Page):
                  lambda: ui.launch("devium-wallpaper", "gui")),
                 (T("Screenshot Editor"), "Capture, crop and mark up (Meta+Ctrl+S)",
                  "applets-screenshooter", lambda: ui.launch("devium-shot")),
+                (T("Keybinds"), "See, change and add keybinds (Meta+K)", "preferences-desktop-keyboard", lambda: ui.launch("devium-keys")),
                 (T("Privacy"), "Firewall, Wi-Fi tracking, location", "security-high", lambda: win.go("privacy")),
                 (T("Phone link"), "Files and notifications on your PC", "smartphone",
                  lambda: win.go("phone")),

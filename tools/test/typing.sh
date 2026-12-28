@@ -1,9 +1,10 @@
 #!/bin/bash
 # The emoji menu on real KDE (KWin on a pretend screen, in a container): does the emoji land in the app you were typing in,
 # does your clipboard come back, and is it copied when you weren't typing?
-pacman -Syu --noconfirm --needed kwin plasma-workspace konsole zenity wl-clipboard python-pyqt6 xorg-xwayland noto-fonts-emoji noto-fonts kwindowsystem >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
+pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop konsole zenity wl-clipboard python-pyqt6 xorg-xwayland noto-fonts-emoji noto-fonts kwindowsystem >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
 R=/repo/profile/airootfs/usr
 ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium
+ln -s $R/share/applications/devium-*.desktop /usr/share/applications/; ln -s $R/local/bin/devium-* /usr/local/bin/
 useradd -m t
 cat > /tmp/app.py <<'P'
 # app.py KIND NAME: a small app that writes what is in it to /tmp/got
@@ -33,6 +34,7 @@ cat > /tmp/go.sh <<'T'
 export HOME=/home/t XDG_RUNTIME_DIR=/tmp/rt LANG=C.UTF-8 QT_LOGGING_RULES="*.debug=false" XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true; mkdir -m700 -p $XDG_RUNTIME_DIR; bad=0; cd
 kwin_wayland --virtual --width 1200 --height 800 --no-lockscreen --xwayland >/tmp/kwin.log 2>&1 & for i in $(seq 40); do [[ -S $XDG_RUNTIME_DIR/wayland-0 ]] && break; sleep .3; done; sleep 2
 export WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland DISPLAY=:0
+dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM DISPLAY XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR LANG
 plasmashell >/tmp/plasma.log 2>&1 & for i in $(seq 40); do busctl --user status org.kde.klipper >/dev/null 2>&1 && break; sleep .4; done; sleep 3
 [[ ${1:-} == alone ]] && { kill %2; sleep 2; }      # without Klipper
 busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper setClipboardContents s hello; busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardHistoryMenu; tail -3 /tmp/plasma.log
@@ -46,6 +48,7 @@ try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; timeout 5 wl-copy "my ol
     elif [[ $want == both ]]; then [[ $(cat /tmp/got) == *🎉* && $clip == 🎉 ]]; check $? "$what: typed and copied"
     else [[ $how == 3 && $clip == 🎉 ]]; check $? "$what: copied"; fi
     kill $p 2>/dev/null; pkill -x zenity; sleep .4; }
+python3 /repo/tools/test/keybinds_kde.py 2>&1 | grep -v "^qt\|^kf"; check ${PIPESTATUS[0]} "keybinds on real KDE"
 A="python3 /tmp/app.py"
 try "a text field" typed $A line test.app
 try "a big text field" typed $A text test.app

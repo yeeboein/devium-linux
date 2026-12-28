@@ -47,7 +47,7 @@ function onThisDesktop(w) {
 }
 
 // Windows that must never be tiled: Devium Spotlight (and other pop-up helpers).
-var EXEMPT = ["devium-spotlight", "devium-shot-popup", "xwaylandvideobridge"];
+var EXEMPT = ["devium-spotlight", "devium-shot-popup", "devium-emoji", "xwaylandvideobridge"];
 function exempt(w) {
     var c = String(w.resourceClass || "").toLowerCase();
     var n = String(w.resourceName || "").toLowerCase();

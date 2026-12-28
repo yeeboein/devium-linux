@@ -56,7 +56,7 @@ SETTINGS = [
     ("theme dark mode light mode colours colors", "Colours and theme", ["systemsettings", "kcm_colors"]),
     ("accent colour color", "Accent colour (Devium Tools)", ["devium-tools", "look"]),
     ("keyboard layout language", "Keyboard", ["systemsettings", "kcm_keyboard"]),
-    ("shortcuts keys hotkeys", "Shortcuts", ["systemsettings", "kcm_keys"]),
+    ("shortcuts keys hotkeys keybinds", "Keybinds", ["devium-keys"]),
     ("mouse touchpad trackpad", "Mouse and touchpad", ["systemsettings", "kcm_touchpad"]),
     ("users account password profile picture", "Users", ["systemsettings", "kcm_users"]),
     ("power sleep suspend energy", "Power and sleep", ["systemsettings", "kcm_powerdevilprofilesconfig"]),

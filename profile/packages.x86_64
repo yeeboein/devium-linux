@@ -108,6 +108,7 @@ kdegraphics-thumbnailers #install #kde
 konsole #kde
 kate #install #kde
 spectacle #install #kde
+wl-clipboard #install #kde
 gwenview #install #kde
 okular #install #kde
 ark #install #kde
