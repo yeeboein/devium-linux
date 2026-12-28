@@ -116,3 +116,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: boot-menu, path: out, retention-days: 7}
+
+  typing:
+    name: Emoji menu and keybinds (${{ matrix.on }})
+    if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {on: KDE, run: typing.sh}
+          - {on: KDE without its clipboard history, run: typing.sh alone}
+          - {on: Xfce, run: typing-xfce.sh}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Press real keys on a real desktop
+        run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/${{ matrix.run }}

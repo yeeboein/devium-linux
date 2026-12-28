@@ -48,7 +48,6 @@ try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; timeout 5 wl-copy "my ol
     elif [[ $want == both ]]; then [[ $(cat /tmp/got) == *🎉* && $clip == 🎉 ]]; check $? "$what: typed and copied"
     else [[ $how == 3 && $clip == 🎉 ]]; check $? "$what: copied"; fi
     kill $p 2>/dev/null; pkill -x zenity; sleep .4; }
-python3 /repo/.github/try.py; exit; #TRY
 python3 /repo/tools/test/keybinds_kde.py 2>&1 | grep -v "^qt\|^kf"; check ${PIPESTATUS[0]} "keybinds on real KDE"
 A="python3 /tmp/app.py"
 try "a text field" typed $A line test.app

@@ -54,17 +54,16 @@ b = desk.add("Write a file", num(Qt.Key.Key_J), command='echo "it works 100%" > 
 spin(1)
 eis.press(125, 36)
 spin(1.5)
-if not os.path.exists("/tmp/pressed"):
-    f = os.path.join(B.APPS, b.ident[0])
-    print(open(f).read())
-    subprocess.run(["sh", "-c", f"tail -5 /tmp/kwin.log; kioclient exec {f}; sleep 1; cat /tmp/pressed; rm -f /tmp/pressed; which systemd-run gio; ps aux | grep -c dbus; busctl --user list | grep -i systemd"])
-    eis.press(125, 37)
-    spin(2.5)
-    subprocess.run(["sh", "-c", "pgrep -af 'keybinds.py|devium-keys'; pkill -f lib/devium/keybinds.py; tail -5 /tmp/kwin.log"])
 check(os.path.exists("/tmp/pressed") and open("/tmp/pressed").read().strip() == "it works 100%", "a command of your own runs")
 w.load()
 mine = next(x for x in w.binds if x.ident[0] == b.ident[0])
 check(mine.group == "Yours" and mine.text() == ["Meta+J"], "it is in the list")
+
+k = desk.add("Konsole", num(Qt.Key.Key_V), app="/usr/share/applications/org.kde.konsole.desktop")
+check(k.text() == ["Ctrl+Alt+T", "Meta+V"], f"an app gets more keys next to its own: {k.text()}")
+eis.press(125, 47)
+spin(2.5)
+check(subprocess.run(["pkill", "-x", "konsole"]).returncode == 0, "an app opens")
 
 # change it in the window: click, press Meta+J itself first (must not run), here to something new: Meta+H
 os.path.exists("/tmp/pressed") and os.unlink("/tmp/pressed")

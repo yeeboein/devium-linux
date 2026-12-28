@@ -124,9 +124,16 @@ class KDE:
                 f.write(f"[Desktop Entry]\nType=Application\nName={name}\nExec={run}\nIcon=system-run\nNoDisplay=true\nStartupNotify=false\n"
                         f"X-KDE-GlobalAccel-CommandShortcut=true\n")
             shutil.which("kbuildsycoca6") and subprocess.run(["kbuildsycoca6"], capture_output=True)
-        b = Bind(T("Open an app") if app else T("Yours"), name, [], [], (ident, "_launch", name, name))
-        self.call(*self.MAIN, "doRegister", "as", 4, *b.ident)
-        self.set(b, [key])
+        return self.launcher(ident, name, key, T("Open an app") if app else T("Yours"))
+
+    def launcher(self, ident, name, key, group):
+        """Let KDE read this app file (a pretend shortcut makes it do that), then give it the keys, next to the ones it has."""
+        self.call(*self.MAIN, "doRegister", "as", 4, ident, "", name, "")
+        self.call(*self.MAIN, "unregister", "ss", ident, "")
+        path = self.call(*self.MAIN, "getComponent", "s", ident)[0]
+        has = next((r[6] for r in self.call(path, "org.kde.kglobalaccel.Component", "allShortcutInfos")[0] if r[0] == "_launch"), [])
+        b = Bind(group, name, has, [], (ident, "_launch", name, name))
+        self.set(b, [k for k in b.keys if k != key] + [key])
         return b
 
     def forget(self, bind):
@@ -203,8 +210,9 @@ class Xfce:
         pass      # the window takes the whole keyboard instead
 
     def add(self, name, key, app="", command=""):
-        b = Bind(T("Open an app"), name, [], [], ("commands", f"gtk-launch {os.path.basename(app)[:-8]}" if app else command))
-        self.set(b, [key])
+        what = f"gtk-launch {os.path.basename(app)[:-8]}" if app else command
+        b = next((x for x in self.load() if x.ident == ("commands", what)), None) or Bind(T("Open an app"), name, [], [], ("commands", what))
+        self.set(b, [k for k in b.keys if k != key] + [key])
         return b
 
     def forget(self, bind):
@@ -592,11 +600,9 @@ def first():
         if has_it:
             continue
         if kde:
-            b = Bind("Devium", name, [], [], (app + ".desktop", "_launch", name, name))
-            desk.call(*desk.MAIN, "doRegister", "as", 4, *b.ident)
+            desk.launcher(app + ".desktop", name, key, "Devium")
         else:
-            b = Bind("Devium", name, [], [], ("commands", app))
-        desk.set(b, [key])
+            desk.set(Bind("Devium", name, [], [], ("commands", app)), [key])
     return 0
 
 
