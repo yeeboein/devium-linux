@@ -1,0 +1,62 @@
+name: Test building on Windows
+
+# Runs build-on-windows.cmd on a real Windows computer, the way someone would after downloading it, then starts the ISO.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build-on-windows.cmd, .github/workflows/test-windows-build.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Build on Windows
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - name: Download the file and run it
+        shell: cmd
+        run: |
+          curl -fsSL -o build-on-windows.cmd https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/build-on-windows.cmd || exit /b 1
+          call build-on-windows.cmd -Edition nonsense -Yes && exit /b 1
+          call build-on-windows.cmd -Edition xfce -Yes -Cleanup -Out '%USERPROFILE%\My ISOs' || exit /b 1
+      - name: Is everything there, and is the build system gone?
+        shell: pwsh
+        run: |
+          $env:WSL_UTF8 = 1
+          Get-PSDrive C | Format-Table Used, Free
+          $iso = Get-ChildItem "$HOME\My ISOs\*.iso"
+          Get-ChildItem "$HOME\My ISOs" | Format-Table Name, Length
+          if (@($iso).Count -ne 1) { throw 'no ISO' }
+          $want = (Get-Content "$($iso.FullName).sha256").Split(' ')[0]
+          if ((Get-FileHash $iso).Hash -ne $want) { throw 'wrong checksum' }
+          if ((wsl --list --quiet) -contains 'DeviumBuild') { throw 'the build system is still there' }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-iso
+          path: ~/My ISOs/*.iso
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  boots:
+    name: The ISO starts
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: windows-iso, path: iso}
+      - name: Start it in a virtual machine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 libarchive-tools socat imagemagick
+          sudo chmod 666 /dev/kvm || true
+          mkdir -p boot-test && cd boot-test && ../tools/boot-test.sh ../iso/*.iso
