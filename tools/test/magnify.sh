@@ -1,58 +1,74 @@
 #!/bin/bash
-# Growing icons on real KDE (KWin on a pretend screen, in a container): on KDE's own panel and on the Magnify dock, does the
-# icon grow out of the panel under the mouse, does everything go back, does the panel keep its height, and are there no errors?
+# Growing icons on real KDE (KWin on a screen that isn't there, in a container): on KDE's own panel and on the Magnify dock, does
+# the icon under the mouse grow in a window over the panel, does it all go back, also while the panel is edited, does the panel
+# keep its height, and are there no errors? Pictures need a graphics card, so KWin and the widget say where everything is.
 if [[ ${1:-} != go ]]; then
-    pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt xorg-xwayland xorg-server-xvfb xdotool imagemagick python-pyqt6 noto-fonts breeze konsole dolphin >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
+    pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt xorg-xwayland python-pyqt6 python-gobject noto-fonts breeze konsole dolphin >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
     R=/repo/profile/airootfs/usr
     ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium; ln -s $R/local/bin/devium-* /usr/local/bin/
     for w in $R/share/plasma/plasmoids/org.devium.*; do ln -s "$w" /usr/share/plasma/plasmoids/; done
     useradd -m t; pacman -Q plasma-workspace layer-shell-qt
-    cp "$0" /tmp/magnify.sh; exec runuser -u t -- env -u DISPLAY bash /tmp/magnify.sh go
+    cp "$0" /tmp/magnify.sh; exec runuser -u t -- bash /tmp/magnify.sh go
 fi
 export HOME=/home/t XDG_RUNTIME_DIR=/tmp/rt LANG=C.UTF-8 XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 LIBGL_ALWAYS_SOFTWARE=1 QT_FORCE_STDERR_LOGGING=1
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/rt/bus PATH=$PATH:/usr/lib/qt6/bin
 mkdir -p -m700 $XDG_RUNTIME_DIR; cd; bad=0
-js() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
-mouse() { DISPLAY=:9 xdotool mousemove "$@"; }
-picture() { DISPLAY=:9 import -window root "/tmp/$1.png"; }
-different() { compare -metric AE "/tmp/$1.png[$3]" "/tmp/$2.png[$3]" null: 2>&1 | awk '{printf "%d", $1}'; }      # pixels, in that part
 say() { echo "$2"; [[ $1 == 0 ]] || { echo "   ^^^ WRONG"; bad=1; }; }
-try() {      # NAME: hover the first app on the panel at the bottom
-    mouse 800 200; sleep 1.5; picture rest
-    local p at strip up back
-    p=$(js "panels().forEach(function(p){ if (p.location=='bottom') print(p.height + ' ' + p.widgets('org.devium.growing').length); })")
-    # the first app: found by its place next to the start button, which is where the panel's first pixels are
-    at=$(python3 -B - <<'P'
-import subprocess
-row = subprocess.run(["convert", "/tmp/rest.png[1600x1+0+868]", "-colorspace", "Gray", "-depth", "8", "gray:-"], capture_output=True).stdout
-wall = subprocess.run(["convert", "/tmp/rest.png[1600x1+0+780]", "-colorspace", "Gray", "-depth", "8", "gray:-"], capture_output=True).stdout
-print(next((x for x in range(1600) if abs(row[x] - wall[x]) > 12), 0))
-P
-)
-    strip="1600x24+0+$((900 - ${p%% *} - 24 - ${2:-0}))"
-    mouse $((at + ${3:-70})) 860; sleep .1; mouse $((at + ${3:-70} + 6)) 864; sleep 1.5; picture grown
-    mouse 800 200; sleep 1.5; picture after
-    up=$(different rest grown "$strip"); back=$(different rest after "$strip")
-    say $((up < 150)) "$1: panel ${p% *} high, starts at $at, $up pixels changed above it under the mouse"
-    say $((back > 60)) "$1: $back pixels still different after the mouse left"
+js() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
+mouse() { echo "$@" >&7; sleep .4; }
+height() { js "panels().forEach(function(p){ if (p.location=='bottom') print(p.height); })"; }
+edit() { busctl --user set-property org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell editMode b "$1"; sleep 2; }
+
+# the widget as it is, plus a line in the log that says what it does
+mkdir -p ~/say/plasma/plasmoids; cp -rL /usr/share/plasma/plasmoids/org.devium.growing ~/say/plasma/plasmoids/
+sed -i 's/^    Component { id: hider; Scale {} }/&\n    Timer { interval: 250; running: true; repeat: true; onTriggered: console.warn("NOW", JSON.stringify({works: root.works, shown: big.visible, hidden: root.icons.filter(i => i.hide.xScale === 0).length, first: root.icons.length > 1 ? root.icons[1].icon.mapToGlobal(root.icons[1].icon.width \/ 2, root.icons[1].icon.height \/ 2) : null, name: root.nameOf(root.under), grown: big.icons.map(i => Math.round(i.size + i.more * i.near * root.amount) + "\/" + Math.round(i.size)), panel: root.panel ? [root.panel.width, root.panel.height] : null})) }/' ~/say/plasma/plasmoids/org.devium.growing/contents/ui/main.qml
+now() { grep -a "NOW" /tmp/plasma.log | tail -1 | sed 's/.*NOW //'; }
+part() { python3 -c 'import json, sys; v = json.loads(sys.argv[1]); print(eval(sys.argv[2]))' "$(now)" "$1"; }
+cat > /tmp/where.js <<'J'
+workspace.windowList().forEach(function(w) { if (String(w.resourceClass).indexOf("plasmashell") >= 0 && !w.desktopWindow && w.height > 20) print("WHERE " + (w.dock ? "panel " : "over ") + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" ")); });
+J
+where() {      # every panel and every window over it, as KWin sees them
+    local n; n=$(wc -l < /tmp/kwin.log); qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript w >/dev/null
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/where.js w >/dev/null; qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep .5
+    tail -n +$((n + 1)) /tmp/kwin.log | grep -a WHERE | sed 's/.*WHERE //' | sort -u
 }
-Xvfb :9 -screen 0 1600x900x24 >/dev/null 2>&1 & sleep 1
-dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork
-DISPLAY=:9 kwin_wayland --x11-display :9 --width 1600 --height 900 --socket wayland-5 --no-lockscreen >/tmp/kwin.log 2>&1 & sleep 4
-kill -0 $! 2>/dev/null && [[ -S $XDG_RUNTIME_DIR/wayland-5 ]] || { echo "KWin did not start"; tail -20 /tmp/kwin.log; DISPLAY=:9 xdotool getmouselocation; exit 1; }
+try() {      # NAME: point at the first app on the panel at the bottom
+    mouse 800 200 802 200; sleep 1.2
+    say "$(part 'int(not (v["works"] and not v["shown"] and v["hidden"] == 0))')" "$1, at rest: $(now)"
+    local x y; read -r x y < <(part 'str(round(v["first"]["x"])) + " " + str(round(v["first"]["y"]))')
+    mouse $((x + 8)) "$y" "$x" "$y"; sleep 1
+    say "$(part 'int(not (v["shown"] and v["hidden"] > 0 and any(int(g.split("/")[0]) > 1.4 * int(g.split("/")[1]) for g in v["grown"])))')" "$1, mouse on the first app: $(now)"
+    where > /tmp/where; cat /tmp/where
+    python3 - <<'P'
+rows = [line.split() for line in open("/tmp/where")]
+panel = next([int(n) for n in r[1:]] for r in rows if r[0] == "panel")
+over = [[int(n) for n in r[1:]] for r in rows if r[0] == "over"]
+good = any(o[1] + o[3] == panel[1] + panel[3] and o[3] == panel[3] + 72 and abs(o[0] + o[2] / 2 - panel[0] - panel[2] / 2) < 2 for o in over)
+raise SystemExit(not good)
+P
+    say $? "$1: KWin put the window with the icons right over the panel"
+    mouse 800 200 802 200; sleep 1.2
+    say "$(part 'int(not (not v["shown"] and v["hidden"] == 0))')" "$1, mouse gone: $(now)"
+    edit true; mouse $((x + 8)) "$y" "$x" "$y"; sleep 1
+    say "$(part 'int(v["works"] or v["shown"] or v["hidden"] > 0)')" "$1, while editing the panel: $(now)"
+    edit false; mouse 800 200 802 200
+}
+
+rm -f $XDG_RUNTIME_DIR/bus; dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork
+QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true" kwin_wayland --virtual --width 1600 --height 900 --socket wayland-5 --no-lockscreen >/tmp/kwin.log 2>&1 & sleep 4
+kill -0 $! 2>/dev/null && [[ -S $XDG_RUNTIME_DIR/wayland-5 ]] || { echo "KWin did not start"; tail -20 /tmp/kwin.log; exit 1; }
 export WAYLAND_DISPLAY=wayland-5 QT_QPA_PLATFORM=wayland XDG_SESSION_TYPE=wayland; dbus-update-activation-environment --all 2>/dev/null
 "$(find /usr/lib /usr/libexec -name kactivitymanagerd -type f 2>/dev/null | head -1)" >/dev/null 2>&1 & sleep 1
-plasmashell --no-respawn >/tmp/plasma.log 2>&1 &
+XDG_DATA_DIRS=$HOME/say:/usr/local/share:/usr/share plasmashell --no-respawn >/tmp/plasma.log 2>&1 &
 for _ in $(seq 30); do sleep 1; [[ $(js 'print(panels().length)' 2>/dev/null) == [1-9]* ]] && break; done; sleep 3
-js "desktops().forEach(function(d){ d.wallpaperPlugin='org.kde.color'; d.currentConfigGroup=['Wallpaper','org.kde.color','General']; d.writeConfig('Color','200,60,60'); });
-    panels().forEach(function(p){ p.floating=false; p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('launchers','applications:org.kde.konsole.desktop,applications:org.kde.dolphin.desktop'); w.reloadConfig(); }); });"
-high=$(js "panels().forEach(function(p){ if (p.location=='bottom') print(p.height); })")
+js "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('launchers',['applications:org.kde.konsole.desktop','applications:org.kde.dolphin.desktop']); w.reloadConfig(); }); });"
+rm -f /tmp/mouse; mkfifo /tmp/mouse; python3 -B /repo/tools/test/kde_mouse.py </tmp/mouse >/tmp/mouse.log 2>&1 & exec 7>/tmp/mouse; sleep 1; grep -q ready /tmp/mouse.log || cat /tmp/mouse.log
+high=$(height)
 devium-dock grow on; say $? "devium-dock grow on"; sleep 2
-try "KDE's own panel" 0 70
-[[ $(js "panels().forEach(function(p){ if (p.location=='bottom') print(p.height); })") == "$high" ]]; say $? "KDE's own panel is as high as before ($high)"
+try "KDE's own panel"
+[[ -n $high && $(height) == "$high" ]]; say $? "KDE's own panel is as high as before ($high)"
 devium-dock grow off; sleep 1; [[ $(js "panels().forEach(function(p){ print(p.widgets('org.devium.growing').length); })") == 0 ]]; say $? "off takes it away"
-devium-dock magnify --hiding=none; say $? "the Magnify dock"; sleep 4; try "Magnify" 16 110
-errors=$(grep -a "devium.growing" /tmp/plasma.log | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
-grep -a "layershell\|LayerShell" /tmp/plasma.log | head -3
-[[ $bad == 0 ]] && echo "ALL GOOD" || { echo "NOT GOOD"; tail -15 /tmp/plasma.log; }
+devium-dock magnify --hiding=none; say $? "the Magnify dock"; sleep 4; try "Magnify"
+errors=$(grep -a "devium.growing" /tmp/plasma.log | grep -v NOW | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
+[[ $bad == 0 ]] && echo "ALL GOOD" || { echo "NOT GOOD"; grep -av "NOW\|PipeWire" /tmp/plasma.log | tail -12; }
 exit $bad
