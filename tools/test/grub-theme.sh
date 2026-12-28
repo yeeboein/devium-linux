@@ -2,7 +2,7 @@
 # The boot menu themes on a small real Arch disk: use one, start it (picture in /out), go back to normal. docker --privileged
 set -u; R=/repo/profile/airootfs; M=/m; fail=0; mkdir -p $M /out
 say() { if [[ $2 == 0 ]]; then echo "OK    $1"; else echo "WRONG $1"; fail=1; fi; }
-pacman -Syu --noconfirm --needed arch-install-scripts parted qemu-system-x86 python python-pillow git bubblewrap fontconfig inter-font grub >/dev/null 2>&1 || { echo "WRONG test packages"; exit 1; }
+pacman -Syu --noconfirm --needed arch-install-scripts parted qemu-system-x86 python python-pillow git bubblewrap fontconfig inter-font grub diffutils >/dev/null 2>&1 || { echo "WRONG test packages"; exit 1; }
 truncate -s 3G /disk; parted -s /disk mklabel msdos mkpart primary ext4 1MiB 100% set 1 boot on; L=$(losetup -fP --show /disk); sleep 1
 mkfs.ext4 -q "${L}p1"; mount "${L}p1" $M; pacstrap -c $M bash coreutils sed grep gawk findutils tar util-linux grub shadow pacman >/dev/null 2>&1
 useradd -m t; arch-chroot $M useradd -m t; mkdir -p $M/usr/lib/devium $M/usr/share/devium
@@ -18,9 +18,9 @@ picture() { sync; qemu-system-x86_64 -m 512 -drive file="$L",format=raw,snapshot
     python3 - "$1" <<'P'
 import socket, sys, time
 from PIL import Image
-s = socket.socket(socket.AF_UNIX); s.connect("/mon"); s.recv(999); s.send(b"screendump /shot.ppm\n"); time.sleep(2); im = Image.open("/shot.ppm"); im.save(f"/out/{sys.argv[1]}.png"); print(sys.argv[1], im.size, len(im.convert("RGB").getcolors(1 << 24)), "colours")
+s = socket.socket(socket.AF_UNIX); s.connect("/mon"); s.recv(999); s.send(b"screendump /shot.ppm\n"); time.sleep(2); im = Image.open("/shot.ppm"); im.save(f"/out/{sys.argv[1]}.png"); n = len(im.convert("RGB").getcolors(1 << 24)); print(sys.argv[1], im.size, n, "colours"); sys.exit(n < 200)
 P
-    kill $q; wait $q 2>/dev/null; }
+    say "   you see it when it starts" $?; kill $q; wait $q 2>/dev/null; }
 make() { su t -c "cd; python3 -c \"import sys; sys.path.insert(0,'/usr/lib/devium'); import grub_theme as g; print(g.ready('$1', w=1280, h=720))\"" | tail -1; }
 d=$(make mountains); rm -rf $M/home/t/x; cp -a "$d" $M/home/t/x; chown -R "$(arch-chroot $M id -u t)" $M/home/t/x
 ln -s /etc/shadow $M/home/t/x/evil.png; echo 'rm -rf /' > $M/home/t/x/run.sh

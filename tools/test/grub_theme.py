@@ -53,10 +53,15 @@ try:
     raise SystemExit("a folder without theme.txt was accepted")
 except g.Problem:
     pass
+import shutil      # noqa: E402
+for n in ("two/blue-grub-theme", "two/blue", "two/red"):
+    os.makedirs(f"{home}/{n}")
+    shutil.copy(src + "/theme.txt", f"{home}/{n}/theme.txt")
 import get_apps as G      # noqa: E402
 G.boxed = lambda work, *c, **k: __import__("subprocess").run([a if a != "bsdtar" else "tar" for a in c if not a.startswith("--no-same")]).returncode == 0
 G.shutil.which = lambda n: "/usr/bin/" + n
 __import__("subprocess").run(["tar", "-C", home + "/repo", "-czf", home + "/Cool-Theme.tar.gz", "."])
 assert g.add(home + "/Cool-Theme.tar.gz") == ["Cool-Theme"] and g.added() == ["Cool-Theme"] and g.ready("cool-theme").endswith("Cool-Theme")
 assert g.main(["remove", "Cool-Theme"]) == 0 and not g.added()
+assert g.add(home + "/two") == ["red", "blue"], g.added()
 print("   themes are complete, and only pictures, fonts and text get in")

@@ -355,8 +355,13 @@ def add(where):
             raise Problem("There is no ready boot menu theme in that. Some projects put it together with a script: look on their page for a "
                           "download under Releases, and add that file.")
         print("### Getting it ready", flush=True)
-        names = []
-        for inner, folder in found:
+        names, seen = [], {}
+        for inner, folder in sorted(found, key=lambda x: (len(x[0]), x[0])):
+            with open(os.path.join(folder, "theme.txt"), "rb") as f:
+                same = f.read(1 << 20)
+            if same in seen and inner.startswith(seen[same]):
+                continue      # the same theme, packed twice
+            seen.setdefault(same, inner)
             label = tidy_name(name if len(found) == 1 or inner in ("opened", os.path.basename(opened)) else inner)
             while label in names or label.lower() in STYLES:
                 label += " 2"

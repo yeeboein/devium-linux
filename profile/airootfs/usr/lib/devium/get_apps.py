@@ -496,7 +496,8 @@ def best_release(releases, repo):
     return None, None
 
 
-TOOLS = {"rust": "Rust", "go": "Go", "nodejs": "Node.js", "npm": "Node.js", "base-devel": "the building tools", "tk": "Tk", "bubblewrap": "the closed box"}
+TOOLS = {"rust": "Rust", "go": "Go", "nodejs": "Node.js", "npm": "Node.js", "base-devel": "the building tools", "tk": "Tk", "bubblewrap": "the closed box",
+         **dict.fromkeys(("nss", "gtk3", "alsa-lib", "libcups", "mesa"), "the parts for its window")}
 WINDOWS = re.compile(r"^\s*(import|from)\s+(tkinter|customtkinter|PyQt\d|PySide\d|pygame\w*|kivy\w*|wx|gi|arcade|pyglet|flet|webview|dearpygui|nicegui|ttkbootstrap)\b", re.M)
 
 
@@ -942,10 +943,12 @@ def build_node(v, work, code, new, about):
     command = p.get("bin") if isinstance(p.get("bin"), str) else next(iter(d("bin").values()), "")
     if not electron and not command and "start" not in d("scripts"):
         raise Problem("It is a set of parts for other programs, not an app.")
-    tools("nodejs", "npm", keep=True)
+    tools("nodejs", "npm", *(("nss", "gtk3", "alsa-lib", "libcups", "mesa") if electron else ()), keep=True)
     step("Getting the parts it needs")
     if not boxed(work, "npm", "install", "--no-audit", "--no-fund", "--loglevel=error", cwd=code):
         raise Problem("Its parts could not be installed. Its README may say what else it needs.")
+    if electron and os.path.isfile(os.path.join(code, "node_modules/electron/install.js")):      # new versions only download themselves at the first start
+        boxed(work, "node", "node_modules/electron/install.js", cwd=code)
     if "build" in d("scripts"):
         step("Building it")
         if not boxed(work, "npm", "run", "build", cwd=code):
