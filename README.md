@@ -116,28 +116,18 @@ rebooting.
 
 ## Building it yourself
 
-The ISOs are built by GitHub Actions (`.github/workflows/build-iso.yml`). On an Arch machine you can
-build one locally:
+**On Windows:** download [build-on-windows.cmd](build-on-windows.cmd), double-click it and pick an edition. It builds in a separate
+Linux inside WSL and puts the ISO in your Downloads folder.
 
-```bash
-git clone https://github.com/yeeboein/devium-linux.git
-```
+**On Arch or Devium:** clone this repository and run `sudo ./build.sh`.
 
-```bash
-cd devium-linux
-```
-
-```bash
-sudo ./build.sh
-```
-
-Use `sudo EDITION=xfce ./build.sh` for the Xfce version. The ISO ends up in `out/`, and
-`sudo ./build.sh --clean` starts from scratch.
+Every step, and what to do if it doesn't work: [docs/BUILDING.md](docs/BUILDING.md).
 
 ### Where things are
 
 ```
 build.sh                      builds the ISO (wraps mkarchiso)
+build-on-windows.cmd          the same on Windows, with WSL
 profile/packages.x86_64       package list (#install = installed systems only, #kde = KDE edition only)
 profile/airootfs/             everything that goes into the system
   usr/local/bin/devium-*      the Devium apps
