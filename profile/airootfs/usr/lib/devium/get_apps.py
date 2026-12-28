@@ -67,7 +67,13 @@ def fetch(url, limit=8 << 20, timeout=25):
 def online(url, **kw):
     """fetch, with a readable problem when it doesn't work."""
     try:
-        return fetch(url, **kw)
+        for wait in (2, 5, 0):
+            try:
+                return fetch(url, **kw)
+            except urllib.error.HTTPError as e:
+                if e.code < 500 or not wait:
+                    raise
+                time.sleep(wait)      # a hiccup on their side: try again
     except urllib.error.HTTPError as e:
         if e.code in (403, 429) and "github" in url:
             wait = e.headers.get("X-RateLimit-Reset", "")

@@ -128,6 +128,21 @@ G.remove("o__r")
 assert not G.all_apps() and not os.listdir(home + "/Desktop") and not os.path.lexists(G.BIN + "/r") and not os.listdir(G.MENU)
 
 assert G.nice_name("my-cool_app") == "My cool app" and G.nice_name("cli", "httpie") == "Httpie" and G.nice_name("LocalSend") == "LocalSend"
+real, naps, answers = G.fetch, [], [504, 502, b"fine"]
+def shaky(url, **_k):
+    a = answers.pop(0)
+    if isinstance(a, int):
+        raise G.urllib.error.HTTPError(url, a, "", {}, None)
+    return a
+G.fetch, nap, G.time.sleep = shaky, G.time.sleep, naps.append
+assert G.online("https://x.example") == b"fine" and naps == [2, 5]
+answers[:] = [404, b"no"]
+try:
+    G.online("https://x.example")
+    raise SystemExit("a missing page was tried again")
+except G.Problem:
+    pass
+G.fetch, G.time.sleep = real, nap
 p = {"Name": "x", "Maintainer": None, "OutOfDate": time.time() - 9e5, "FirstSubmitted": time.time() - 5, "LastModified": time.time(), "NumVotes": 0}
 assert len(G.doubts(p)) == 4 and G.ago(time.time() - 400 * 86400) == "1 year ago"
 print("   addresses, releases, recipes, folders and menu entries are right")
