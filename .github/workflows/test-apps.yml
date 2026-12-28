@@ -129,6 +129,7 @@ jobs:
           - {on: KDE, run: typing.sh}
           - {on: KDE without its clipboard history, run: typing.sh alone}
           - {on: Xfce, run: typing-xfce.sh}
+          - {on: growing icons, run: magnify.sh}
     steps:
       - uses: actions/checkout@v4
       - name: Press real keys on a real desktop

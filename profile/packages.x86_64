@@ -79,6 +79,7 @@ xorg-xwayland
 # --- KDE Plasma (core only, no PIM/Akonadi) ---
 plasma-desktop #kde
 plasma-workspace #kde
+layer-shell-qt #kde
 sddm #kde
 sddm-kcm #install #kde
 kscreen #kde

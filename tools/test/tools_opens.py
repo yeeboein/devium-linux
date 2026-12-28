@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Devium Tools' Home page opens and shows its quick switches (needs PyQt6; skipped without it)."""
+"""Devium Tools' Home page opens and shows its quick switches, and every window of "Make it yours" opens
+(needs PyQt6; skipped without it)."""
 import importlib.machinery
 import importlib.util
 import os
@@ -34,4 +35,16 @@ with tempfile.TemporaryDirectory() as tmp:
     on = {k: b.isChecked() for k, b in window.pages["home"].switch_buttons.items()}
     good = on == {"focus": True, "lite": False, "glass": False}
     print("   Home page opens" if good else f"   wrong switches: {on}", flush=True)
+    page = window.pages["home"]
+    for name, _icon, _text, make, _here in tools.studio.features():      # also the ones for another desktop
+        try:
+            made = make(page)
+            made.show()
+            app.processEvents()
+            made.close()
+        except Exception as e:
+            good = False
+            print(f"   {name} does not open: {type(e).__name__}: {e}", flush=True)
+    if good:
+        print("   Every window of Make it yours opens", flush=True)
     os._exit(0 if good else 1)

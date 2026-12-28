@@ -204,6 +204,11 @@ if [[ ! -f $STATE/privacy-dots ]]; then
     fi
 fi
 
+# --- gamma6: docks with growing icons get their real height (once)
+if [[ ! -f $STATE/growing-fixed ]] && command -v plasmashell >/dev/null; then
+    (sleep 6; python3 /usr/lib/devium/devium_dock.py fix-growing >/dev/null 2>&1 && touch "$STATE/growing-fixed") &
+fi
+
 # --- 1.0: Meta+Shift+G turns glass mode off (and back on) (KDE; new users get it from /etc/skel)
 if command -v plasmashell >/dev/null && command -v kwriteconfig6 >/dev/null && [[ ! -f $STATE/glass-key ]]; then
     if ! grep -q "devium-glass.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc" 2>/dev/null; then

@@ -87,6 +87,7 @@ cmd "devium-look"                     "Undo a change to how Devium looks, or sha
 cmd "devium"                          "Every Devium command in one place (devium nurse, devium update ...)"
 cmd "devium-ram"                      "What is using your memory"
 cmd "devium-dock magnify"             "The dock whose icons grow under your mouse (KDE)"
+cmd "devium-dock grow on"             "Icons grow under your mouse on every panel, KDE's own too (off: they don't)"
 cmd "devium-dock bin off"             "No bin on the taskbar (on: back again)"
 cmd "devium-setup-wizard"             "Pick apps, languages, games and theme"
 cmd "devium-tools updates  (update)"  "Update Arch: update the whole system, with undo (Meta+U)"

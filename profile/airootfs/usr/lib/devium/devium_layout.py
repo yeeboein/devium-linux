@@ -354,6 +354,8 @@ def put(layout):
             break
     if layout["desk"] is not None:
         done["missing"] += [m for m in put_widgets(v) if m not in done["missing"]]
+    if D.extras()["grow"]:
+        D.grow_everywhere()
     if done["missing"]:
         print("Not installed here, so left out: " + ", ".join(ITEMS.get(m, (m,))[0] for m in done["missing"]))
     return None

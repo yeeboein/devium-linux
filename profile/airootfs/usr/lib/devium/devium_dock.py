@@ -7,6 +7,7 @@
   devium-dock pill on          the clock, Wi-Fi and sound in a small pill at the top (off: back on the taskbar)
   devium-dock pill archpill    ArchPill instead: the clock, music, battery and notifications in one pill
   devium-dock bin off          no bin on the taskbar (on: back again)
+  devium-dock grow on          icons grow under your mouse, on every panel you have, KDE's own too (off: they don't)
   devium-dock refresh          draw the current style again (Devium runs this when the accent colour changes)
 
 A style is a small Plasma theme (made here, in your own folder) plus how the dock is laid out. Your pinned apps
@@ -31,7 +32,6 @@ SCHEMES = "/usr/share/color-schemes"
 STATE = os.path.join(CONFIG, "dock-style.json")
 MINE = os.path.join(CONFIG, "docks.json")
 TOP = os.path.join(CONFIG, "top-pill")                # there: the clock, Wi-Fi and sound sit in a small pill at the top
-STAYS = os.path.join(CONFIG, "dock-stays")            # there: the dock never hides
 ARCHPILL = os.path.join(CONFIG, "archpill-wanted")    # there: ArchPill shows them, and the dock has just the apps
 
 COLOURS = {"light": "Light glass", "dark": "Dark glass", "accent": "Your accent colour", "black": "Solid black",
@@ -91,7 +91,7 @@ def save_mine(styles):
         json.dump(styles, f, indent=1)
 
 
-EXTRAS = {"marks": "dot", "spacing": 2, "start": "", "bin": None}      # Dock extras. bin None: as the style has it
+EXTRAS = {"marks": "dot", "spacing": 2, "start": "", "bin": None, "grow": None}      # Dock extras. None: as the style has it
 MARKS = {"dot": "A dot", "line": "A line", "glow": "A glow", "none": "Nothing"}
 
 
@@ -104,8 +104,9 @@ def clean_extras(v):
         out["spacing"] = min(max(v["spacing"], 0), 8)
     if isinstance(v.get("start"), str) and v["start"].startswith("/") and os.path.isfile(v["start"]):
         out["start"] = v["start"]
-    if isinstance(v.get("bin"), bool):
-        out["bin"] = v["bin"]
+    for key in ("bin", "grow"):
+        if isinstance(v.get(key), bool):
+            out[key] = v[key]
     return out if out != EXTRAS else None
 
 
@@ -127,6 +128,36 @@ def choose_bin(style, on):
     import look_studio
     v = dict(extras(), bin=None if on == (style["layout"] == "mac") else on)
     look_studio.save_part("dock_extras", clean_extras(v))
+
+
+def grows(style):
+    """Do the icons grow under the mouse? What you chose, or else what the style comes with."""
+    return style["magnify"] if extras()["grow"] is None else extras()["grow"]
+
+
+def grow_choice(on):
+    """What to remember for on or off. The same as the style has it: nothing (a layout of your own has no style)."""
+    import look_studio
+    return None if on == current()["magnify"] and not look_studio.part("layout") else on
+
+
+GROWING = """panels().forEach(function(p) {
+    var g = p.widgets('org.devium.growing');
+    if (ON && !g.length && ['kickoff', 'kicker', 'kickerdash', 'icontasks', 'trash', 'icon', 'quicklaunch'].some(function(t) { return p.widgets('org.kde.plasma.' + t).length; }))
+        p.addWidget('org.devium.growing');
+    if (!ON) g.forEach(function(w) { w.remove(); });
+});"""
+
+
+def grow_everywhere():
+    """Put the growing icons on every panel, or take them off. Your panels stay as they are."""
+    want = extras()["grow"]
+    if want is None:
+        import look_studio
+        if look_studio.part("layout"):
+            return True      # the layout says which bars have it
+        want = current()["magnify"]
+    return plasma(f"var ON = {json.dumps(want)};" + GROWING) is not None
 
 
 def new_id(name):
@@ -225,9 +256,8 @@ def pill_radius(style, height):
 
 
 # ----------------------------------------------------------------- the Plasma theme
-def frame(prefix, r, k, x0, alpha, head=0):
-    """The nine pieces of a rounded box with corner radius r, and the mask that tells Plasma where to blur.
-    head: invisible room above the box, for icons that grow out of it."""
+def frame(prefix, r, k, x0, alpha):
+    """The nine pieces of a rounded box with corner radius r, and the mask that tells Plasma where to blur."""
     p = f"{prefix}-" if prefix else ""
     m = 32                   # the middle part, repeated along the edges
     s = r * 2 + m
@@ -245,18 +275,15 @@ def frame(prefix, r, k, x0, alpha, head=0):
         arc = (f"M{cx + dx * r},{cy} A{r},{r} 0 0 {sweep} {cx},{cy + dy * r} V{cy + dy * q} "
                f"A{q},{q} 0 0 {1 - sweep} {cx + dx * q},{cy} Z")
         # an invisible box keeps the piece exactly r wide
-        up = head if dy < 0 else 0
-        box = f'<rect x="{min(cx, cx + dx * r)}" y="{min(cy, cy + dy * r) - up}" width="{r}" height="{r + up}" fill="none"/>'
+        box = f'<rect x="{min(cx, cx + dx * r)}" y="{min(cy, cy + dy * r)}" width="{r}" height="{r}" fill="none"/>'
         out.append(f'<g id="{p}{name}">{box}<path d="{pie}" {fill}/><path d="{arc}" {line}/></g>')
-        full = box.replace('fill="none"', 'fill="#000"') if up else ""      # Plasma cuts off what is outside the mask
-        out.append(f'<g id="mask-{p}{name}">{full or box}<path d="{pie}" fill="#000"/></g>')
+        out.append(f'<g id="mask-{p}{name}">{box}<path d="{pie}" fill="#000"/></g>')
     sides = {"top": (x1, 0, m, r, (x1, 0, m, 1)), "bottom": (x1, ye - r, m, r, (x1, ye - 1, m, 1)),
              "left": (x0, y1, r, m, (x0, y1, 1, m)), "right": (xe - r, y1, r, m, (xe - 1, y1, 1, m))}
     for name, (x, y, w, h, d) in sides.items():
         rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" '
-        room = f'<rect x="{x}" y="{y - head}" width="{w}" height="{h + head}" fill="none"/>' if head and name == "top" else ""
-        out.append(f'<g id="{p}{name}">{room}{rect}{fill}/><rect x="{d[0]}" y="{d[1]}" width="{d[2]}" height="{d[3]}" {line}/></g>')
-        out.append(f'<g id="mask-{p}{name}">{room.replace('"none"', '"#000"')}{rect}fill="#000"/></g>')
+        out.append(f'<g id="{p}{name}">{rect}{fill}/><rect x="{d[0]}" y="{d[1]}" width="{d[2]}" height="{d[3]}" {line}/></g>')
+        out.append(f'<g id="mask-{p}{name}">{rect}fill="#000"/></g>')
     rect = f'<rect x="{x1}" y="{y1}" width="{m}" height="{m}" '
     out += [f'{rect}id="{p}center" {fill}/>', f'{rect}id="mask-{p}center" fill="#000"/>']
     return "\n".join(out), xe + 10
@@ -273,15 +300,6 @@ def svg(body):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">\n{body}\n</svg>\n'
 
 
-GROW = 20      # growing icons: how far they stick out above the dock...
-LABEL = 32     # ...and the room for the name above them
-
-
-def room(style):
-    """Invisible room above the dock. Without the name when the dock never hides: windows would stay away from that room."""
-    return 0 if not style["magnify"] else GROW if os.path.exists(STAYS) else GROW + LABEL
-
-
 PILL = 34      # height of the small pill at the top right (off unless you turn it on)
 
 
@@ -296,13 +314,11 @@ def panel_svg(style, solid):
     small = pill_radius(style, PILL)
     for prefix, rr, top in (("", small, 1), ("north", small, 1), ("south", r, 0), ("west", r, 0), ("east", r, 0)):
         # the clock in the top pill has to stay readable on a white wallpaper, even with the clearest glass
-        head = room(style) if prefix == "south" else 0
-        part, x = frame(prefix, rr, k, x, max(alpha, 0.5) if top and alpha else alpha, head)
+        part, x = frame(prefix, rr, k, x, max(alpha, 0.5) if top and alpha else alpha)
         body.append(part)
     side = 4 + round(r * 0.35)      # rounder ends need more room before the first icon
-    up = room(style)
-    margins = {"": (2, 8, 2, 8), "north": (2, 8, 2, 8), "south": (4 + up, side, 4, side), "west": (side, 4, side, 4),
-               "east": (side, 4, side, 4), "thick": (4 + up, side, 4, side), "floating": (8, 8, 8, 8)}
+    margins = {"": (2, 8, 2, 8), "north": (2, 8, 2, 8), "south": (4, side, 4, side), "west": (side, 4, side, 4),
+               "east": (side, 4, side, 4), "thick": (4, side, 4, side), "floating": (8, 8, 8, 8)}
     for i, (prefix, m) in enumerate(margins.items()):
         body.append(hints(prefix, *m, i * 160))
     body.append('<rect id="floating-center" x="1130" y="300" width="8" height="8" fill="none"/>')
@@ -327,7 +343,7 @@ def tasks_svg(style):
         states.update(normal=(0, 0, .10), minimized=(0, 0, .05), focus=(0, 0, .26), hover=(0, 0, .18), attention=(0, 0, .45))
     elif marks == "none":
         states.update(normal=(0, 0, 0), minimized=(0, 0, 0), focus=(0, 0, 0), attention=(0, 0, .30))
-    if style["magnify"]:      # the growing icon says enough, and the box behind it would stick out of the dock
+    if grows(style):      # the growing icon says enough
         states["hover"] = (0, 0, 0)
     x = 0
     for side in ("", "north", "west", "east"):
@@ -338,7 +354,7 @@ def tasks_svg(style):
                 f'<g id="{p}-{name}"><rect x="{gx}" y="{gy}" width="{w}" height="{h}" {glow}/>{extra}</g>')
             d = ""
             if dot and side in ("", "north"):
-                yy = e + mid + e - (3.5 if style["magnify"] else 6.5) if side == "" else 3
+                yy = e + mid + e - 6.5 if side == "" else 3
                 d = (f'<rect x="{x + e + (mid - dot) / 2}" y="{yy}" width="{dot}" height="3.5" rx="1.75" '
                      f'fill="{ink}" fill-opacity="{seen}"/>')
             elif dot:
@@ -356,8 +372,7 @@ def tasks_svg(style):
             g("left", x, e, e, mid, d if side == "west" else "")
             g("right", x + e + mid, e, e, mid, d if side == "east" else "")
             g("center", x + e, e, mid, mid)
-            m = 0 if style["magnify"] else 4
-            body.append(hints(p, m, 4, m, 4, x))
+            body.append(hints(p, 4, 4, 4, 4, x))
             body.append(f'<rect id="{p}-hint-stretch-borders" x="{x}" y="340" width="4" height="4" fill="#f0f"/>')
             x += e * 2 + mid + 8
     return svg("\n".join(body)).replace('width="1200" height="400" viewBox="0 0 1200 400"',
@@ -396,8 +411,8 @@ def build_theme(style, folder=THEMES):
     files = {"widgets/panel-background.svg": panel_svg(style, False),
              "solid/widgets/panel-background.svg": panel_svg(style, True),
              "widgets/tasks.svg": tasks_svg(style),
-             # islands and growing icons: blur would show as a strip behind the empty parts
-             "plasmarc": f"[BlurBehindEffect]\nenabled={'false' if style['layout'] == 'islands' or style['magnify'] else 'true'}\n\n[ContrastEffect]\nenabled=false\n"}
+             # islands: blur would show as a strip behind the empty parts
+             "plasmarc": f"[BlurBehindEffect]\nenabled={'false' if style['layout'] == 'islands' else 'true'}\n\n[ContrastEffect]\nenabled=false\n"}
     colours = colours_file(k["dark"])
     if colours:
         files["colors"] = colours
@@ -432,7 +447,7 @@ def layout_js(style, launchers="", hiding=None, where="taskbar", force_pins=Fals
     k = look(style) if style["colour"] else None
     v = {"launchers": ",".join(first) or "applications:org.kde.konsole.desktop", "after": after, "keep": not force_pins,
          "gap": layout == "islands", "pill": where == "pill", "hiding": hiding,
-         "size": style["size"], "room": room(style), "grow": GROW, "pillSize": PILL, "logo": start_logo(style), "spacing": extras()["spacing"],
+         "size": style["size"], "grow": grows(style), "pillSize": PILL, "logo": start_logo(style), "spacing": extras()["spacing"],
          "island": {"fill": k["fill"], "alpha": max(k["alpha"], 0.8), "line": k["line"], "lineAlpha": k["line_alpha"],
                     "corners": style["corners"]} if k else None}
     return "var V = " + json.dumps(v) + ";" + r"""
@@ -464,7 +479,7 @@ function place(p) {
     if (V.hiding) p.hiding = V.hiding;
 }
 place(dock);
-dock.height = V.size + V.room || 2 * Math.ceil(gridUnit * 3.4 / 2);
+dock.height = V.size || 2 * Math.ceil(gridUnit * 3.4 / 2);
 var k = dock.addWidget('org.kde.plasma.kickoff');
 k.currentConfigGroup = ['General'];
 k.writeConfig('icon', V.logo);
@@ -491,13 +506,7 @@ function clock(p, date, size) {
     c.writeConfig('fontWeight', 600);
     c.reloadConfig();
 }
-if (V.room) {
-    var grow = dock.addWidget('org.devium.growing');
-    grow.currentConfigGroup = ['General'];
-    grow.writeConfig('room', V.room);
-    grow.writeConfig('grow', V.grow);
-    grow.reloadConfig();
-}
+if (V.grow) dock.addWidget('org.devium.growing');
 V.after.forEach(function(x) {
     if (x == 'org.devium.dockgap') gap();
     else if (x == 'org.kde.plasma.digitalclock' && V.size) clock(dock, '2', V.size < 56 ? 9 : 11);
@@ -554,9 +563,6 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
     if archpill is not None:
         mark(ARCHPILL, archpill)
     where = bar()
-    if style["magnify"] or hiding:
-        now = hiding or plasma("panels().forEach(function(p) { if (p.widgets('org.kde.plasma.icontasks').length) print(p.hiding); });")
-        mark(STAYS, now == "none")
     try:
         pins = open(os.path.join(CONFIG, "dock-launchers")).readline().strip()
     except OSError:
@@ -571,8 +577,8 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
     pins = plasma(js)
     if pins is None:
         return False
-    # Plasma still counts the edges of the dock before for a moment (Magnify's are high), and makes the new one too high
-    high = style["size"] + room(style) if style["size"] else 0
+    # Plasma still counts the edges of the dock before for a moment , and can make the new one too high
+    high = style["size"]
     for _try in range(6 if high else 0):
         time.sleep(.4)
         r = plasma("panels().forEach(function(p) { if (p.widgets('org.kde.plasma.icontasks').length) { print(p.height + ' '); "
@@ -590,6 +596,8 @@ def apply(style, hiding=None, archpill=None, new_pins=None):
     if re.fullmatch(r"[\w:./@+, -]+", pins):      # and puts these back if they ever go missing
         with open(os.path.join(CONFIG, "dock-launchers"), "w") as f:
             f.write(pins + "\n")
+    if extras()["grow"]:
+        grow_everywhere()      # the other panels too
     return True
 
 
@@ -603,12 +611,39 @@ def apply_extras():
         apply(current())
         return
     refresh()
-    v = json.dumps({"logo": start_logo(current()), "spacing": extras()["spacing"]})
+    grow_everywhere()
+    # KDE's own panel keeps its own start button, unless you picked a picture (or go back from one)
+    v = json.dumps({"logo": start_logo(current()), "always": current()["id"] != "original" or bool(extras()["start"]), "spacing": extras()["spacing"]})
     plasma(f"var V = {v};" + """panels().forEach(function(p) {
         if (!p.widgets('org.kde.plasma.icontasks').length) return;
         p.widgets('org.kde.plasma.icontasks').forEach(function(w) { w.currentConfigGroup = ['General']; w.writeConfig('iconSpacing', V.spacing); w.reloadConfig(); });
-        p.widgets('org.kde.plasma.kickoff').forEach(function(w) { w.currentConfigGroup = ['General']; w.writeConfig('icon', V.logo); w.reloadConfig(); });
+        p.widgets('org.kde.plasma.kickoff').forEach(function(w) { w.currentConfigGroup = ['General'];
+            if (V.always || String(w.readConfig('icon', '')).indexOf('/devium/start-') >= 0) { w.writeConfig('icon', V.logo); w.reloadConfig(); } });
     });""")
+
+
+def fix_old_growing():
+    """Until gamma5 a dock with growing icons was secretly higher than it looked, which made editing it messy. Make it its real size."""
+    old = plasma("""panels().forEach(function(p) { p.widgets('org.devium.growing').forEach(function(w) {
+        w.currentConfigGroup = ['General'];
+        var room = Number(w.readConfig('room', 0));
+        if (room > 0) { w.writeConfig('room', 0); p.height = Math.max(p.height - room, 30); print('fixed '); }
+    }); });""")
+    if old is None:
+        return False
+    if "fixed" in old:
+        refresh()
+        js = os.path.join(CONFIG, "dock.js")
+        if os.path.exists(js):      # the copy that repairs the dock at login
+            try:
+                pins = open(os.path.join(CONFIG, "dock-launchers")).readline().strip()
+            except OSError:
+                pins = ""
+            with open(js, "w") as f:
+                f.write(layout_js(current(), pins, None, bar()))
+    if os.path.exists(os.path.join(CONFIG, "dock-stays")):
+        os.remove(os.path.join(CONFIG, "dock-stays"))
+    return True
 
 
 def refresh():
@@ -808,6 +843,20 @@ def main():
     if a[0] == "refresh":
         refresh()
         return 0
+    if a[0] == "fix-growing":      # once, after updating (devium-firstrun)
+        return 0 if fix_old_growing() else 1
+    if a[0] in ("grow", "magnify") and len(a) == 2 and a[1] in ("on", "off") or a == ["grow"]:
+        if len(a) == 1:
+            print(f"Growing icons are {'on' if grows(current()) else 'off'}.\nChange it:  devium-dock grow on | off")
+            return 0
+        if not shutil.which("plasmashell"):
+            print("Growing icons are for the KDE Plasma edition.", file=sys.stderr)
+            return 1
+        import look_studio
+        look_studio.remember("Dock extras")
+        look_studio.save_part("dock_extras", clean_extras(dict(extras(), grow=grow_choice(a[1] == "on"))))
+        refresh()
+        return 0 if plasma(f"var ON = {json.dumps(a[1] == 'on')};" + GROWING) is not None else 1
     if a[0] in ("set", "use"):
         a = a[1:]
     if a[0] == "pill":

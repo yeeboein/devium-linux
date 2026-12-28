@@ -264,6 +264,12 @@ Devium Tools > Make it yours > **Layout maker** shows a small picture of your sc
 Keyboard: select something, then the arrow keys move it along its bar and Delete removes it. In a terminal, `devium-layout` lists the
 layouts and `devium-layout use "Like a Mac"` switches to one. It changes your main screen only, and picking a Devium dock replaces it.
 
+## Icons that grow under your mouse (KDE, from gamma6)
+Works on every panel, KDE's own plain one too, on any side of the screen: Devium Tools > Make it yours > Dock extras >
+**Icons grow under your mouse**. In a terminal: `devium-dock grow on` and `devium-dock grow off`. Only on one panel? Right-click
+that panel, choose **Add or manage widgets** and drag **Growing icons (Devium)** onto it. While you edit a panel the icons stay
+small, so everything is where you see it.
+
 **Tip for beginners:** if you break the look, Devium Tools > Look > **Reset desktop** puts it back.
 
 ---

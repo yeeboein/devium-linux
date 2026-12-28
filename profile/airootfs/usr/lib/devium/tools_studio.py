@@ -779,7 +779,7 @@ class Dock(Dialog):
         self.marks = picker(dd.MARKS, s["marks"])
         self.space, space = slider(0, 8, s["spacing"])
         self.fields(("Under open apps:", self.marks), ("Space between icons:", space))
-        self.bar = dd.bar(dd.current())
+        self.bar = dd.bar()
         places = {"taskbar": "On the taskbar", "pill": "In a small pill at the top", "archpill": "ArchPill"}
         if not dd.archpill_ok() and self.bar != "archpill":
             del places["archpill"]
@@ -789,14 +789,18 @@ class Dock(Dialog):
         self.bin.setChecked(dd.has_bin(dd.current()))
         self.usual_bin = dd.current()["layout"] == "mac"
         self.add(self.bin)
+        self.grow = QCheckBox(T("Icons grow under your mouse, on every panel"))
+        self.grow.setChecked(dd.grows(dd.current()))
+        self.grow_choice = dd.grow_choice
+        self.add(self.grow)
         self.pic = QLabel()
         self.pic.setFixedSize(56, 56)
         self.back = X.button(T("Use the Devium logo"), lambda: self.logo(""), icon="edit-undo")
         self.add(X.label(T("Start button"), "h2"),
                  X.row(self.pic, X.button(T("Choose a picture…"), self.choose, icon="document-open"), self.back))
         if dd.current()["id"] == "original":
-            self.add(X.label(T("You use KDE's own panel, which has its own marks for open apps. The spacing and the start button "
-                               "work there too."), "subtitle"))
+            self.add(X.label(T("You use KDE's own panel, which has its own marks for open apps. The spacing, the start button and "
+                               "growing icons work there too."), "subtitle"))
         self.logo(self.start)
         self.finish(X.button(T("Use this"), self.go, True, "dialog-ok"),
                     X.button(T("Back to normal"), lambda: self.use("dock_extras", None), icon="edit-undo"))
@@ -819,7 +823,7 @@ class Dock(Dialog):
 
     def go(self):
         v = json.dumps({"marks": self.marks.currentData(), "spacing": self.space.value(), "start": self.start,
-                        "bin": None if self.bin.isChecked() == self.usual_bin else self.bin.isChecked()})
+                        "bin": None if self.bin.isChecked() == self.usual_bin else self.bin.isChecked(), "grow": self.grow_choice(self.grow.isChecked())})
         where = self.where.currentData()
         if where == self.bar:
             return self.work([STUDIO, "set", "dock_extras", v])
