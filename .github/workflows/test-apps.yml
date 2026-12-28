@@ -19,7 +19,7 @@ concurrency:
 jobs:
   python-exe:
     name: Make a Python .exe on Windows
-    if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]')
+    if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]') && !contains(github.event.head_commit.message, '[get]')
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -56,6 +56,7 @@ jobs:
 
   android:
     name: Android (${{ matrix.kind }}, ${{ matrix.memory }} MB)
+    if: "!contains(github.event.head_commit.message, '[get]')"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -87,3 +88,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "android-${{ matrix.kind }}", path: "out/*.[pt][nx][gt]", retention-days: 7}
+
+  get-apps:
+    name: Get apps (${{ matrix.from }})
+    if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {from: [aur, github]}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install real apps with devium-get
+        run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/get-apps.sh ${{ matrix.from }}

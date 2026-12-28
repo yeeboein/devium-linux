@@ -103,6 +103,7 @@ cmd "pacman -Qe"                      "List packages you installed"
 cmd "flatpak search <word>"           "Search Flathub apps"
 cmd "flatpak install flathub <app>"   "Install a Flathub app"
 cmd "flatpak list --app"              "List Flathub apps"
+cmd "devium-get"                      "Apps from the AUR or a GitHub address: devium-get aur NAME, devium-get github ADDRESS (or Devium Tools > Get apps)"
 cmd "yay -S <package>"                "Install from the AUR (if you picked yay)"
 cmd "sudo paccache -rk1"              "Free space: remove old package versions"
 

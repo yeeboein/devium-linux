@@ -203,13 +203,13 @@ shell, ArchPill, dock), Summary (sizes + free space), Installing, Done.
 - [ ] Real screenshots from a VM for the website
 
 ## V1 (1.0): more desktops (no GNOME)
-ISOs: KDE Plasma (main), Xfce (old laptops), Hyprland (tiling showcase).
+ISOs: KDE Plasma (main), Xfce (old laptops), Devium for Mac.
 Installer gets a "Desktop" page to install any of these from any ISO, each with Devium theming,
 Devium apps, support, fastfetch, a Devium-style dock/bar, and ArchPill where supported.
 Tiling desktops ship a beginner-friendly starter config and a shortcuts cheat sheet.
 - [x] KDE Plasma
 - [x] Xfce
-- [x] Hyprland (Waybar, fuzzel, mako, hyprlock/hypridle, starter keybinds + SUPER+/ cheat sheet) - first ISO in beta14
+- [x] Hyprland (Waybar, fuzzel, mako, hyprlock/hypridle, starter keybinds + SUPER+/ cheat sheet) - first ISO in beta14, last one in gamma3.5
 - [ ] Cinnamon
 - [ ] COSMIC
 - [ ] LXQt

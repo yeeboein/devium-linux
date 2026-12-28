@@ -8,6 +8,8 @@
 #   devium-helper snapshot
 #   devium-helper setup PLAN.json   apply the Devium Configure wizard's choices
 #   devium-helper install-local FILE.pkg.tar.zst...   install packages built from the AUR
+#   devium-helper get-prepare temp|keep PKG...   what devium-get needs from Arch (temp: removed again after the next AUR install)
+#   devium-helper get-install app|part FILE...   install packages devium-get built from the AUR
 #   devium-helper refresh TAG       update Devium's own files to release TAG (Devium Updater)
 #   devium-helper brave-origin      install or update Brave Origin (official build from Brave)
 #   devium-helper profound          install or update Profound (offline AI coding buddy, from github.com/yeeboein/profound)
@@ -909,6 +911,43 @@ EOF
                         systemctl restart systemd-resolved NetworkManager 2>/dev/null ;;
             *) echo "usage: privacy firewall|mac|location|hostname|hardening|dnstls on|off"; exit 1 ;;
         esac
+        ;;
+    get-prepare)      # get-prepare temp|keep PACKAGE...
+        kind=${2:-}; shift 2
+        [[ $kind == temp || $kind == keep ]] && (( $# )) || exit 1
+        stay=(); go=()
+        for p in "$@"; do
+            [[ $p =~ ^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*([\<\>=]{1,2}[A-Za-z0-9:._+~-]+)?$ ]] || { echo "bad package name: $p"; exit 1; }
+            if [[ $kind == keep || $p == base-devel || $p == git ]]; then stay+=("$p"); else go+=("$p"); fi
+        done
+        pacman_unlock || exit 1
+        # what nothing needed before this: only what is new on that list is removed again afterwards
+        before=/run/devium-get-${PKEXEC_UID:-0}.unused
+        (( ${#go[@]} )) && [[ ! -e $before ]] && { pacman -Qdtq | sort > "$before"; }
+        pacman -Sy || exit 1
+        (( ${#stay[@]} == 0 )) || pacman -S --needed --noconfirm "${stay[@]}" || exit 1
+        (( ${#go[@]} == 0 )) || pacman -S --needed --noconfirm --asdeps "${go[@]}" || exit 1
+        ;;
+    get-install)      # get-install app|part FILE...
+        kind=${2:-}; shift 2; me=${PKEXEC_UID:-0}
+        [[ $kind == app || $kind == part ]] && (( $# )) || exit 1
+        for f in "$@"; do
+            [[ $f =~ ^/var/tmp/devium-get-$me/out-[a-z0-9@._+-]+/[A-Za-z0-9@._+:~-]+\.pkg\.tar\.zst$ && $f != *..* && -f $f && ! -L $f && $(stat -c %u "$f") == "$me" ]] ||
+                { echo "refusing: $f"; exit 1; }
+        done
+        pacman_unlock || exit 1
+        if [[ $kind == part ]]; then pacman -U --noconfirm --asdeps "$@"; exit; fi
+        pacman -U --noconfirm "$@" || exit 1
+        before=/run/devium-get-$me.unused
+        if [[ -f $before ]]; then
+            mapfile -t extra < <(comm -13 "$before" <(pacman -Qdtq | sort))
+            rm -f "$before"
+            if (( ${#extra[@]} )); then
+                step "Removing what was only needed for building"
+                pacman -Rns --noconfirm "${extra[@]}" >/dev/null && echo "${extra[*]}"
+            fi
+        fi
+        exit 0
         ;;
     nvidia-old)      # nvidia-old prepare|install BRANCH [FILES]
         nvidia_branch "$3" || exit 1

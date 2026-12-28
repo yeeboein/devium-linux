@@ -37,6 +37,9 @@ python3 tools/test/keybinds_tiling.py || bad "tools/test/keybinds_tiling.py"
 echo "== Layout maker"
 python3 tools/test/layouts.py || bad "tools/test/layouts.py"
 
+echo "== Apps from the AUR and GitHub"
+python3 tools/test/get_apps.py || bad "tools/test/get_apps.py"
+
 echo "== JSON"
 mapfile -t js < <(find "${roots[@]}" -name '*.json' 2>/dev/null | sort)
 for f in "${js[@]}"; do python3 -m json.tool "$f" >/dev/null 2>&1 || bad "$f is not valid JSON"; done

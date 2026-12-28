@@ -6,10 +6,10 @@ Devium's own code (scripts, apps, widgets, KWin scripts, config) is © Yeeboein 
 ## Built on
 - [Arch Linux](https://archlinux.org) and [archiso](https://gitlab.archlinux.org/archlinux/archiso). Devium is based
   on Arch Linux but is not an official Arch product and is not made or supported by the Arch Linux team.
-- [KDE Plasma](https://kde.org/plasma-desktop), [Xfce](https://xfce.org), [Hyprland](https://hyprland.org)
+- [KDE Plasma](https://kde.org/plasma-desktop), [Xfce](https://xfce.org)
 - [Calamares](https://calamares.io) installer (GPL-3.0)
 - [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT)
-- [Quickshell](https://quickshell.outfoxxed.me) (LGPL-3.0) for desk widgets on Hyprland and ArchPill
+- [Quickshell](https://quickshell.outfoxxed.me) (LGPL-3.0) for ArchPill
 
 ## Icons
 - **Devium icon theme** (`usr/share/icons/Devium*`): made by `tools/make-icons.py` and `tools/make-folder-icons.py`.

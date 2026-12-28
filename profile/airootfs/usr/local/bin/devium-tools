@@ -3,7 +3,7 @@
 help for people coming from Windows, accessibility, language and support - in one app.
 
   devium-tools            open on the Home page (Devium Hub)
-  devium-tools <page>     open a page: apps, updates, look, backup, drivers, health, phone, clean, coding, speed,
+  devium-tools <page>     open a page: apps, getapps, updates, look, backup, drivers, health, phone, clean, coding, speed,
                           battery, privacy, printers, developer, windows, accessibility, language,
                           help, report
 """
@@ -40,6 +40,7 @@ import tools_controllers as controllers_page
 import tools_keyboard as keyboard_page          # noqa: E402
 import tools_fix as fix_page          # noqa: E402
 import tools_secureboot as secureboot_page          # noqa: E402
+import tools_getapps as getapps_page          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -356,6 +357,7 @@ class HomePage(Page):
             ]),
             (T("Apps and setup"), [
                 ("Devium Configure", "Add or remove apps and the look", "devium", lambda: ui.launch("devium-setup-wizard")),
+                (T("Get apps"), "Explore the AUR, or paste a GitHub address", "download", lambda: win.go("getapps")),
                 (T("App Manager"), "Size, RAM and remove apps", "view-list-details", lambda: win.go("apps")),
                 (T("Background apps"), "Turn off apps that run quietly",
                  "preferences-system-startup", lambda: win.go("background")),
@@ -1539,6 +1541,7 @@ studio.win_tile = Tile
 PAGES = [
     ("home", T("Home"), "go-home", HomePage),
     ("apps", T("App Manager"), "view-list-details", AppsPage),
+    ("getapps", T("Get apps"), "download", getapps_page.make_page),
     ("updates", T("Update Arch"), "system-software-update", UpdatesPage),
     ("devium-updates", T("Devium updates"), "devium", DeviumUpdatesPage),
     ("yours", T("Make it yours"), "preferences-desktop-theme", studio.make_page),
@@ -1574,7 +1577,7 @@ PAGE_WORDS = {
     "controllers": "gamepad joystick xbox playstation ps5 ps4 switch 8bitdo steam bluetooth rumble game pad test",
     "myface": "face unlock windows hello camera login sudo biometric",
     "settings": "screen sound wifi bluetooth mouse keyboard default apps date time power users task manager middle click scroll",
-    "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "updates": "update upgrade undo restore point pacman arch system",
+    "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "getapps": "aur github repo repository install download app store appimage git clone yay paru package", "updates": "update upgrade undo restore point pacman arch system",
     "devium-updates": "devium version beta stable release new features iso updater",
     "yours": "customise customize look undo redo day night code share accent gradient icon shape folder colour color window buttons corners round pointer cursor font widget calendar battery login boot terminal theme sound dock start button",
     "look": "accent colour color reset desktop widgets", "backup": "backup restore usb move export import",

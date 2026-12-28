@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [kde, xfce, hyprland]
+        edition: [kde, xfce]
     steps:
       - uses: actions/checkout@v4
       - run: sudo docker run --rm --privileged -v "$PWD:/repo" archlinux:latest bash /repo/tools/measure-disk.sh ${{ matrix.edition }} 10

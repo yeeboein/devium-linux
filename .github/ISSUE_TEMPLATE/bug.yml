@@ -11,7 +11,7 @@ body:
     id: edition
     attributes:
       label: Edition
-      options: [KDE Plasma, Xfce, Hyprland]
+      options: [KDE Plasma, Xfce, Devium for Mac, Hyprland (gamma3.5 or older)]
     validations: { required: true }
   - type: input
     id: version

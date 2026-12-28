@@ -11,7 +11,7 @@ on:
       editions:
         description: "Editions (space separated)"
         required: false
-        default: "kdeplasma xfce hyprland"
+        default: "kdeplasma xfce mac"
 
 permissions:
   contents: read

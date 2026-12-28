@@ -6,7 +6,7 @@
 
 **Devium 1.0**, the first full release.
 
-## New since gamma4 (in the next release)
+## New since gamma4.5 (in the next release)
 Nothing yet.
 
 ## Planned

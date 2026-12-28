@@ -62,6 +62,7 @@ SETTINGS = [
     ("power sleep suspend energy", "Power and sleep", ["systemsettings", "kcm_powerdevilprofilesconfig"]),
     ("battery charge limit health", "Battery (Devium Tools)", ["devium-tools", "battery"]),
     ("update updates upgrade arch system pacman", "Update Arch (Devium Tools)", ["devium-tools", "updates"]),
+    ("get apps aur github repo install download packages", "Get apps from the AUR or GitHub (Devium Tools)", ["devium-tools", "getapps"]),
     ("apps uninstall remove programs", "App Manager (Devium Tools)", ["devium-tools", "apps"]),
     ("install add apps configure setup", "Configure (Devium Tools)", ["devium-setup-wizard"]),
     ("updater new version beta stable release features", "Updater (Devium Tools)", ["devium-tools", "devium-updates"]),

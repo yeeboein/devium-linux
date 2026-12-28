@@ -8,7 +8,7 @@ Everything you need to make a website, a video, a Discord banner or a post that 
 - Tagline: **An Arch-based distro for coding. Light enough for old laptops, easy enough for your first Linux.**
 - Short lines: "Arch Linux, made easy." / "Choose only what you need." / "Runs on 4 GB."
 - Voice: plain, friendly, honest. No jargon, no hype. Say "beta" while it is beta.
-- Editions: **KDE Plasma** (main), **Xfce** (light), **Hyprland** (tiling).
+- Editions: **KDE Plasma** (main), **Xfce** (light), **Devium for Mac** (Beta).
 - Features to name the same way everywhere: Devium Configure, Devium Tools, Devium Spotlight (Meta+Space), Devium Updater, Devium widgets.
 
 ## Colours

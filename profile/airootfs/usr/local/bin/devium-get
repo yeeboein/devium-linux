@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+# devium-get - apps from the AUR and from GitHub addresses: devium-get aur NAME, devium-get github ADDRESS (Devium Tools > Get apps)
+import sys
+sys.path.insert(0, "/usr/lib/devium")
+import get_apps      # noqa: E402
+sys.exit(get_apps.main(sys.argv[1:]))

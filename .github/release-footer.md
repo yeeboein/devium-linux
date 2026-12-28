@@ -5,7 +5,6 @@
 Pick one edition below and follow the [guide](https://github.com/yeeboein/devium-linux/blob/main/docs/GUIDE.md):
 - **Devium KDE Plasma** (`devium-kdeplasma-<version>-x86_64.iso`): the main one, for most computers
 - **Devium Xfce** (`devium-xfce-<version>-x86_64.iso`): lighter, for old laptops
-- **Devium Hyprland** (`devium-hyprland-<version>-x86_64.iso`): a tiling desktop for keyboard lovers
 
 Secure Boot must be off to start Devium (see [Secure Boot](https://github.com/yeeboein/devium-linux/blob/main/docs/SECURE-BOOT.md)).
 

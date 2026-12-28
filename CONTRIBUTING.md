@@ -18,7 +18,7 @@ Thanks for wanting to help! Join the [Devium Discord](https://discord.gg/YTMattg
 - Run `tools/check-code.sh` before pushing; pull requests run the same checks (`.github/workflows/checks.yml`).
 
 ## Building an ISO
-On an Arch machine: `sudo EDITION=kdeplasma ./build.sh` (or `xfce`, `hyprland`). Or run the "Build Devium ISO"
+On an Arch machine: `sudo EDITION=kdeplasma ./build.sh` (or `xfce`, `mac`). Or run the "Build Devium ISO"
 workflow on GitHub.
 
 By contributing you agree your work is released under the [GPL-3.0](LICENSE).

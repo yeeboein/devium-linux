@@ -1,19 +1,29 @@
-# Devium gamma4
+# Devium gamma4.5
 
-Build your own desktop, fix problems with buttons, and a faster system underneath. Four downloads: **KDE Plasma**, **Xfce**, **Hyprland**
-and **Devium for Mac (Beta)** for Intel MacBooks.
+Apps from the AUR and from GitHub with a button, your own desktop layout, repairs without a terminal, and a faster system underneath.
+Three downloads: **KDE Plasma**, **Xfce** and **Devium for Mac (Beta)** for Intel MacBooks.
 
 ## Updating
 From beta19 or later, press **Update Devium** in Devium Tools > Devium updates, then log out and back in.
 
 **On gamma3.5, Devium Tools can close as soon as it opens.** Open the update page from a terminal instead: `devium-tools devium-updates`.
-Or update right there with `pkexec /usr/lib/devium/devium-helper refresh gamma4`.
+Or update right there with `pkexec /usr/lib/devium/devium-helper refresh gamma4.5`.
 
 ## Minimum
 A 64-bit Intel or AMD computer with 2 cores, 4 GB of memory and a 10 GB SSD or hard drive. Android apps need 6 GB more disk
 space and are nicer with 8 GB of memory. Devium Boost needs 5 GB of free space.
 
 ## New
+- **Get apps** (new page in Devium Tools):
+  - **Explore the AUR:** look around by kind or search, see votes, warnings and the recipe, and install with one button. Devium also gets
+    what an app needs, and removes what was only needed for building it.
+  - **From GitHub:** paste an address like `github.com/owner/name`. Devium finds the best way to install it and makes a normal app of it,
+    with an icon in the menu and on your desktop. It uses the ready-made Linux version if there is one. If not, it can build Python, Rust, Go,
+    Node and Electron projects, and open web pages and web games. For the rest it tells you it can't.
+  - **Your apps:** update or remove them in the same place.
+  - Everything is unpacked and built where it can't see your files, and recipes that do something shady are stopped. Still, nobody checks
+    the AUR or GitHub first, so install only what you trust. In a terminal: `devium-get`.
+- **The Hyprland edition is gone.** gamma3.5 was its last download. If you use it, updating Devium still works.
 - **Layout maker: build your own desktop** (KDE, Devium Tools > Make it yours). You see a small picture of your screen and drag things
   around on it:
   - Add up to 8 bars, on any side. Choose each one's length, thickness, position and background, if it floats and when it hides.
