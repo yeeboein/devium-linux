@@ -51,11 +51,11 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
   - **Coding tools:** databases in one click, a secret guard that stops you committing passwords, `.env`
     checks, HTTPS on localhost, a public link for your local site, per-project language versions and snippets.
   - **Guest account:** let a friend use your laptop; it's wiped when they log out.
-- **Tuned, not just themed** (new in gamma4.5). Memory, disk and shutdown settings are set up for speed on every install. **Devium Boost** is one button that
+- **Tuned, not just themed**. Memory, disk and shutdown settings are set up for speed on every install. **Devium Boost** is one button that
   swaps your packages for ones rebuilt for newer processors and adds a kernel made to stay smooth when the computer is busy (both by [CachyOS](https://cachyos.org)), and
   one button to go back.
-- **Get apps** (new in gamma4.5). Explore the AUR with buttons, or paste a GitHub address and get a normal app with an icon.
-- **Layout maker** (KDE, new in gamma4.5). Build your own desktop by dragging bars, buttons and widgets around on a picture of your screen,
+- **Get apps**. Explore the AUR with buttons, or paste a GitHub address and get a normal app with an icon.
+- **Layout maker** (KDE). Build your own desktop by dragging bars, buttons and widgets around on a picture of your screen,
   or start from a ready-made layout.
 - **Devium widgets** for the desktop: sea conditions (waves, swell, water temperature, tide), weather,
   system rings, a big clock, a focus timer, your Git projects and your running dev servers.
@@ -96,11 +96,11 @@ More in [docs/screenshots/real](docs/screenshots/real).
 
 ## Download
 
-**Latest: gamma3.5** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma3.5))
+**Latest: gamma4.5** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma4.5))
 
-- **[Devium KDE Plasma (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-kdeplasma-gamma3.5-x86_64.iso)**: the main one, for most computers (1.9 GB)
-- **[Devium Xfce (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-xfce-gamma3.5-x86_64.iso)**: lighter, for old laptops (1.6 GB)
-- **[Devium for Mac, Beta (gamma3.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma3.5/devium-mac-gamma3.5-x86_64.iso)**: for Intel MacBooks (Air and Pro), still in beta; Apple chip Macs: see [docs/MACBOOK.md](docs/MACBOOK.md) (2.0 GB)
+- **[Devium KDE Plasma (gamma4.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma4.5/devium-kdeplasma-gamma4.5-x86_64.iso)**: the main one, for most computers (1.9 GB)
+- **[Devium Xfce (gamma4.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma4.5/devium-xfce-gamma4.5-x86_64.iso)**: lighter, for old laptops (1.6 GB)
+- **[Devium for Mac, Beta (gamma4.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma4.5/devium-mac-gamma4.5-x86_64.iso)**: for Intel MacBooks (Air and Pro), still in beta; Apple chip Macs: see [docs/MACBOOK.md](docs/MACBOOK.md) (2.0 GB)
 
 First time? The [guide](docs/GUIDE.md) walks you through putting it on a USB stick or in a VM.
 
