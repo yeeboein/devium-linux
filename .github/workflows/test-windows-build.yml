@@ -23,7 +23,7 @@ jobs:
       - name: Free some space on the test computer
         shell: cmd
         run: |
-          rmdir /s /q C:\Android C:\hostedtoolcache\windows\CodeQL 2>nul
+          rmdir /s /q C:\Android C:\hostedtoolcache\windows C:\tools\ghcup C:\ghcup 2>nul
           powershell -NoProfile -Command "(Get-CimInstance Win32_OptionalFeature -Filter \"Name='HypervisorPlatform'\").InstallState; Get-PSDrive C"
           exit /b 0
       - name: Download the file and run it
