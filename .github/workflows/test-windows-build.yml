@@ -20,6 +20,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
+      - name: Free some space on the test computer
+        shell: cmd
+        run: |
+          rmdir /s /q C:\Android C:\hostedtoolcache\windows\CodeQL 2>nul
+          exit /b 0
       - name: Download the file and run it
         shell: cmd
         run: |

@@ -9,7 +9,7 @@ exit /b %ERRORLEVEL%
 # It makes a small, separate Arch Linux inside WSL (Windows' own way to run Linux), builds the ISO in there and puts it
 # in your Downloads folder. Other Linux systems you have in WSL are left alone.
 param(
-    [ValidateSet('', 'kdeplasma', 'xfce', 'mac')][string]$Edition = '',   # empty: ask
+    [string]$Edition = '',   # empty: ask
     [string]$Version = 'main',                                           # a branch or a release, like gamma5
     [string]$Repo = 'https://github.com/yeeboein/devium-linux',          # or your own copy (fork)
     [string]$Out = '',                                                   # empty: Downloads\Devium
@@ -34,6 +34,7 @@ Write-Host 'Build a Devium ISO' -ForegroundColor White
 Write-Host ''
 if ($Version -notmatch '^[A-Za-z0-9._/-]+$' -or $Version.StartsWith('-')) { Stop-Here "That isn't a version name: $Version" }
 if ($Repo -notmatch '^https://[A-Za-z0-9._/-]+$') { Stop-Here "That isn't a web address of a repository: $Repo" }
+if (@('', 'kdeplasma', 'xfce', 'mac') -notcontains $Edition) { Stop-Here "There is no edition called $Edition. Use kdeplasma, xfce or mac." }
 if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { Stop-Here 'This needs a 64-bit Intel or AMD computer.' }
 if ([Environment]::OSVersion.Version.Build -lt 19041) { Stop-Here 'This needs Windows 11, or Windows 10 version 2004 or newer. Run Windows Update first.' }
 
@@ -110,8 +111,8 @@ sum=$(sha256sum "$iso" | cut -d' ' -f1)
 [[ $(sha256sum "$DEVIUM_OUT/$name.part" | cut -d' ' -f1) == "$sum" ]] || { echo "The copy is damaged. Is the drive full?"; rm -f "$DEVIUM_OUT/$name.part"; exit 1; }
 mv -f "$DEVIUM_OUT/$name.part" "$DEVIUM_OUT/$name"
 printf '%s  %s\n' "$sum" "$name" > "$DEVIUM_OUT/$name.sha256"
+df -h --output=used / | tail -n1 | sed 's/^ */Space used while building: /'
 cd /
-du -sh /devium 2>/dev/null | sed 's/^/Used while building: /'
 rm -rf /devium
 '@
 $script = Join-Path $env:TEMP "devium-build-$PID.sh"
