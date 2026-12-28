@@ -6,4 +6,4 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/.github/probe.sh
+      - run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/typing.sh
