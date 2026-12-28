@@ -579,16 +579,16 @@ def first():
         return 0
     kde = isinstance(desk, KDE)
     mods = Qt.KeyboardModifier.MetaModifier
+    dot = QKeyCombination(mods, Qt.Key.Key_Period).toCombined()
+    for b in desk.load() if kde else []:
+        if b.ident[0] == "org.kde.plasma.emojier.desktop" and dot in b.keys:
+            desk.set(b, [])
     for app, name, key in (("devium-keys", "Keybinds", Qt.Key.Key_K), ("devium-emoji", "Emoji", Qt.Key.Key_Period)):
         key = QKeyCombination(mods, key).toCombined() if kde else {"devium-keys": "<Super>k", "devium-emoji": "<Super>period"}[app]
         binds = desk.load()
         if any(b.ident[0] == app + ".desktop" or b.ident[-1] == app for b in binds if b.keys):
             continue
         has_it = [b for b in binds if key in b.keys]
-        for b in has_it:
-            if kde and b.ident[0] == "org.kde.plasma.emojier.desktop":
-                desk.set(b, [])
-                has_it = []
         if has_it:
             continue
         if kde:

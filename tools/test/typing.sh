@@ -37,7 +37,7 @@ export WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland DISPLAY=:0
 dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM DISPLAY XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR LANG
 plasmashell >/tmp/plasma.log 2>&1 & for i in $(seq 40); do busctl --user status org.kde.klipper >/dev/null 2>&1 && break; sleep .4; done; sleep 3
 [[ ${1:-} == alone ]] && { kill %2; sleep 2; }      # without Klipper
-busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper setClipboardContents s hello; busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardHistoryMenu; tail -3 /tmp/plasma.log
+busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper setClipboardContents s hello; busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardHistoryMenu; true
 check() { if [[ $1 == 0 ]]; then echo "$(date +%T) OK    $2"; else echo "$(date +%T) WRONG $2"; bad=$((bad+1)); fi; }
 # try WHAT WANT(typed|copied) COMMAND...
 try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; timeout 5 wl-copy "my old text"; sleep .5; "$@" >/tmp/app.log 2>&1 & local p=$!; sleep ${wait:-2}
