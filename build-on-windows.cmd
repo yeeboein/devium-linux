@@ -159,7 +159,7 @@ $pc = Get-CimInstance Win32_ComputerSystem
 $memory = [math]::Max(3072, [math]::Min(8192, [math]::Floor($pc.TotalPhysicalMemory / 1MB / 2)))
 $cores = [math]::Max(1, [math]::Min(16, [int]$pc.NumberOfLogicalProcessors))
 $accel = if ($fast) { @('-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg') } else { @('-accel', 'tcg') }
-Say "Building $Edition ($Version). This takes under an hour on a fast computer, and a few hours on an older one. You can keep using your computer, but don't let it sleep."
+Say "Building $Edition ($Version). This takes about half an hour on a fast computer, and a few hours on an older one. You can keep using your computer, but don't let it sleep."
 $ErrorActionPreference = 'Continue'      # what QEMU says on the side is not an error
 & .\qemu\qemu-system-x86_64.exe @accel -m $memory -smp $cores -display none -monitor none -serial stdio -no-reboot `
     -drive 'file=disk.qcow2,if=none,id=system,discard=unmap,cache=unsafe' -device 'virtio-blk-pci,drive=system,bootindex=1' `

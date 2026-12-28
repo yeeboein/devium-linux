@@ -9,7 +9,7 @@ You need:
 
 - Windows 11, or Windows 10 version 1809 or newer, on a 64-bit Intel or AMD computer
 - About 30 GB of free space on drive C:
-- Internet, and some time: under an hour on a fast computer and connection, a few hours on an older laptop
+- Internet, and some time: about half an hour on a fast computer and connection, a few hours on an older laptop
 
 Steps:
 
