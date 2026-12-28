@@ -18,12 +18,13 @@ jobs:
   windows:
     name: Build on Windows
     runs-on: windows-2025
-    timeout-minutes: 120
+    timeout-minutes: 200
     steps:
       - name: Free some space on the test computer
         shell: cmd
         run: |
           rmdir /s /q C:\Android C:\hostedtoolcache\windows\CodeQL 2>nul
+          powershell -NoProfile -Command "(Get-CimInstance Win32_OptionalFeature -Filter \"Name='HypervisorPlatform'\").InstallState; Get-PSDrive C"
           exit /b 0
       - name: Download the file and run it
         shell: cmd
@@ -34,14 +35,13 @@ jobs:
       - name: Is everything there, and is the build system gone?
         shell: pwsh
         run: |
-          $env:WSL_UTF8 = 1
           Get-PSDrive C | Format-Table Used, Free
           $iso = Get-ChildItem "$HOME\My ISOs\*.iso"
           Get-ChildItem "$HOME\My ISOs" | Format-Table Name, Length
           if (@($iso).Count -ne 1) { throw 'no ISO' }
           $want = (Get-Content "$($iso.FullName).sha256").Split(' ')[0]
           if ((Get-FileHash $iso).Hash -ne $want) { throw 'wrong checksum' }
-          if ((wsl --list --quiet) -contains 'DeviumBuild') { throw 'the build system is still there' }
+          if (Test-Path "$env:LOCALAPPDATA\DeviumBuild") { throw 'the build system is still there' }
           exit 0
       - uses: actions/upload-artifact@v4
         with:

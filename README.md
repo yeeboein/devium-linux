@@ -116,8 +116,8 @@ rebooting.
 
 ## Building it yourself
 
-**On Windows:** download [build-on-windows.cmd](build-on-windows.cmd), double-click it and pick an edition. It builds in a separate
-Linux inside WSL and puts the ISO in your Downloads folder.
+**On Windows:** download [build-on-windows.cmd](build-on-windows.cmd), double-click it and pick an edition. It builds in a small
+virtual machine (no WSL) and puts the ISO in your Downloads folder.
 
 **On Arch or Devium:** clone this repository and run `sudo ./build.sh`.
 
@@ -127,7 +127,7 @@ Every step, and what to do if it doesn't work: [docs/BUILDING.md](docs/BUILDING.
 
 ```
 build.sh                      builds the ISO (wraps mkarchiso)
-build-on-windows.cmd          the same on Windows, with WSL
+build-on-windows.cmd          the same on Windows, in a virtual machine
 profile/packages.x86_64       package list (#install = installed systems only, #kde = KDE edition only)
 profile/airootfs/             everything that goes into the system
   usr/local/bin/devium-*      the Devium apps
