@@ -8,6 +8,7 @@ Wayland doesn't let one app write into another, and no desktop tells which app h
 """
 import ctypes as C
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -156,9 +157,10 @@ def x_front():
     """The program of the window in front (Xfce)."""
     try:
         text = subprocess.run(["xprop", "-root", "_NET_ACTIVE_WINDOW"], capture_output=True, text=True, timeout=2).stdout
-        wid = text.split()[-1]
-        if not wid.startswith("0x") or int(wid, 16) == 0:
+        found = re.search(r"0x[0-9a-f]+", text)      # some window managers add a second number
+        if not found or int(found[0], 16) == 0:
             return ""
+        wid = found[0]
         text = subprocess.run(["xprop", "-id", wid, "WM_CLASS"], capture_output=True, text=True, timeout=2).stdout
         return text.split('"')[-2].lower() if '"' in text else ""
     except FileNotFoundError:

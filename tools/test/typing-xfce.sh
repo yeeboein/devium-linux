@@ -22,7 +22,7 @@ try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; printf "my old text" | x
     timeout 20 python3 /usr/lib/devium/emoji_menu.py >/tmp/menu.log 2>&1 & local m=$!; sleep 1.6; python3 /tmp/keys.py 'party!'; sleep .3; wait $m; local how=$?; sleep .5
     [[ $what == *enter* ]] && { python3 /tmp/keys.py '!'; sleep .5; }
     local clip; clip=$(timeout 2 xclip -selection clipboard -o 2>&1); echo "   exit $how, in the app: $(cat /tmp/got 2>/dev/null), clipboard: $clip"; tail -4 /tmp/menu.log
-    if [[ $want == typed ]]; then [[ $how == 0 && $(cat /tmp/got) == *🎉* ]]; check $? "$what: typed"; else [[ $how == 3 ]]; check $? "$what: copied"; fi
+    if [[ $want == typed ]]; then [[ $how == 0 && $(cat /tmp/got) == *🎉* ]]; check $? "$what: typed"; [[ $clip == "my old text" ]]; check $? "   the old clipboard is back"; else [[ $how == 3 && $clip == 🎉 ]]; check $? "$what: copied"; fi
     kill $p 2>/dev/null; sleep .4; }
 A="python3 /tmp/app.py"
 try "a text field" typed $A line test.app
