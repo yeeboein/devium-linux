@@ -6,11 +6,8 @@
 
 **Devium 1.0**, the first full release.
 
-## New since gamma4.5 (in the next release)
-- **Keybinds window** (Meta+K, that's Super+K): every keybind on your computer in one place. Search them, click one to change it, or add your own
-  for any app or command. It tells you when keys are already used for something else.
-- **Emoji menu** (Meta+.): click an emoji and it goes straight into the text you're typing. Your clipboard stays as it was. If you aren't
-  typing anywhere, it's copied instead. With search, the ones you used last, and skin colours.
+## New since gamma5 (in the next release)
+Nothing yet.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so
