@@ -5,13 +5,11 @@ if you want to try changes that aren't released yet, or make your own version.
 
 ## On Windows
 
-> This is new and still being tested. If it goes wrong, please tell us on [Discord](https://discord.gg/YTMattgyG3).
-
 You need:
 
 - Windows 11, or Windows 10 version 2004 or newer, on a 64-bit Intel or AMD computer
 - About 25 GB of free space on drive C:
-- Internet, and an hour or more (it depends on your computer and connection)
+- Internet, and some time: about 20 minutes on a fast computer and connection, over an hour on an older laptop
 
 Steps:
 

@@ -124,7 +124,7 @@ $env:DEVIUM_OUT = $Out
 $env:DEVIUM_SH = $script
 $old = $env:WSLENV
 $env:WSLENV = 'EDITION/u:DEVIUM_WANT/u:DEVIUM_FROM/u:DEVIUM_OUT/up:DEVIUM_SH/up'
-Say "Building $Edition ($Version). This can take an hour or more. You can keep using your computer, but don't let it sleep."
+Say "Building $Edition ($Version). This takes about 20 minutes on a fast computer, and over an hour on an older one. You can keep using your computer, but don't let it sleep."
 wsl.exe -d $Name -u root --cd / --exec bash -c 'IFS=; exec bash $DEVIUM_SH'      # IFS=: spaces in the path are fine
 $code = $LASTEXITCODE
 $env:WSLENV = $old
