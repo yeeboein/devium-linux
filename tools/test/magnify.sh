@@ -1,7 +1,7 @@
 #!/bin/bash
 # Growing icons on real KDE (KWin on a pretend screen, in a container): on KDE's own panel and on the Magnify dock, does the
 # icon grow out of the panel under the mouse, does everything go back, does the panel keep its height, and are there no errors?
-if command -v pacman >/dev/null; then
+if [[ ${1:-} != go ]]; then
     pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt xorg-xwayland xorg-server-xvfb xdotool imagemagick python-pyqt6 noto-fonts breeze konsole dolphin >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
     R=/repo/profile/airootfs/usr
     ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium; ln -s $R/local/bin/devium-* /usr/local/bin/
