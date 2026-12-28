@@ -4,6 +4,9 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: {with: [klipper, alone]}
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/typing.sh
+      - run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/typing.sh ${{ matrix.with }}

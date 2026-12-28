@@ -1,7 +1,7 @@
 #!/bin/bash
 # The emoji menu on real KDE (KWin on a pretend screen, in a container): does the emoji land in the app you were typing in,
 # does your clipboard come back, and is it copied when you weren't typing?
-pacman -Syu --noconfirm --needed kwin plasma-workspace konsole zenity wl-clipboard python-pyqt6 xorg-xwayland noto-fonts-emoji noto-fonts >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
+pacman -Syu --noconfirm --needed kwin plasma-workspace konsole zenity wl-clipboard python-pyqt6 xorg-xwayland noto-fonts-emoji noto-fonts kwindowsystem >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
 R=/repo/profile/airootfs/usr
 ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium
 useradd -m t
@@ -34,10 +34,12 @@ export HOME=/home/t XDG_RUNTIME_DIR=/tmp/rt LANG=C.UTF-8 QT_LOGGING_RULES="*.deb
 kwin_wayland --virtual --width 1200 --height 800 --no-lockscreen --xwayland >/tmp/kwin.log 2>&1 & for i in $(seq 40); do [[ -S $XDG_RUNTIME_DIR/wayland-0 ]] && break; sleep .3; done; sleep 2
 export WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland DISPLAY=:0
 plasmashell >/tmp/plasma.log 2>&1 & for i in $(seq 40); do busctl --user status org.kde.klipper >/dev/null 2>&1 && break; sleep .4; done; sleep 3
+[[ ${1:-} == alone ]] && { kill %2; sleep 2; }      # without Klipper
+busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper setClipboardContents s hello; busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardHistoryMenu; tail -3 /tmp/plasma.log
 check() { if [[ $1 == 0 ]]; then echo "$(date +%T) OK    $2"; else echo "$(date +%T) WRONG $2"; bad=$((bad+1)); fi; }
 # try WHAT WANT(typed|copied) COMMAND...
 try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; timeout 5 wl-copy "my old text"; sleep .5; "$@" >/tmp/app.log 2>&1 & local p=$!; sleep ${wait:-2}
-    timeout 20 python3 /usr/lib/devium/emoji_menu.py >/tmp/menu.log 2>&1 & local m=$!; sleep 1.6; timeout 10 python3 /tmp/keys.py 'party!' >/tmp/keys.log 2>&1; wait $m; local how=$?; sleep 1.2
+    timeout 20 python3 /usr/lib/devium/emoji_menu.py >/tmp/menu.log 2>&1 & local m=$!; sleep 1.6; timeout 10 python3 /tmp/keys.py 'party!' >/tmp/keys.log 2>&1; wait $m; local how=$?; sleep 1.8
     [[ $what == *enter* ]] && { timeout 10 python3 /tmp/keys.py '!' >/dev/null 2>&1; sleep .5; }
     local clip; clip=$(timeout 3 wl-paste -n 2>&1); echo "   exit $how, in the app: $(cat /tmp/got 2>/dev/null), clipboard: $clip   $(head -1 /tmp/keys.log)"; tail -6 /tmp/menu.log
     if [[ $want == typed ]]; then [[ $how == 0 && $(cat /tmp/got) == *🎉* ]]; check $? "$what: typed"; [[ $clip == "my old text" ]]; check $? "   the old clipboard is back"
@@ -56,4 +58,4 @@ try "files in the file manager" copied $A list org.kde.dolphin
 try "nothing open" copied true
 tail -3 /tmp/kwin.log; [[ $bad == 0 ]] && echo "ALL GOOD" || echo "$bad WRONG"; kill %1 %2 2>/dev/null; exit $bad
 T
-chmod 755 /tmp/go.sh /tmp/*.py; chmod 1777 /tmp; timeout -k 3 240 su t -c "dbus-run-session bash /tmp/go.sh" >/tmp/out 2>&1; c=$?; grep -vE "dbus-daemon|xdg-desktop-portal|SpiReg|^$" /tmp/out; exit $c
+chmod 755 /tmp/go.sh /tmp/*.py; chmod 1777 /tmp; timeout -k 3 240 su t -c "dbus-run-session bash /tmp/go.sh $1" >/tmp/out 2>&1; c=$?; grep -vE "dbus-daemon|xdg-desktop-portal|SpiReg|^$" /tmp/out; exit $c

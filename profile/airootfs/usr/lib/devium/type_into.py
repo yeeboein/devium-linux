@@ -214,6 +214,22 @@ class Offer(QMimeData):
         return super().retrieveData(mime, kind)
 
 
+def keep(mime):
+    """KDE: when this program ends, what it had on the clipboard is gone. Klipper then puts its newest entry back by itself. If Klipper isn't
+    there, a small helper does it: this gives it `mime`, once we are gone and only if the clipboard is empty."""
+    if not shutil.which("wl-copy") or not mime.formats():
+        return
+    kinds = mime.formats()
+    kind = next((k for k in ("image/png", "text/uri-list", "text/plain;charset=utf-8", "text/plain") if k in kinds), "")
+    data = bytes(mime.data(kind)) if kind else mime.text().encode()
+    if not data or len(data) > 30 << 20:
+        return
+    p = subprocess.Popen(["sh", "-c", 'f=$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}") && cat > "$f" && sleep 0.7; wl-paste -l 2>/dev/null | grep -q . || wl-copy -t "$1" < "$f"; rm -f "$f"',
+                          "sh", kind or "text/plain;charset=utf-8"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    p.stdin.write(data)
+    p.stdin.close()
+
+
 def everything(mime):
     """A copy of what is on the clipboard now."""
     out, size = QMimeData(), 0
@@ -257,10 +273,10 @@ class Typist(QObject):
         self.connect()
         if has(name, FILES) and self.kde:
             self.copy(window, None)
-            QTimer.singleShot(200, lambda: done("both" if self.keys.type(text) else "copied"))
+            QTimer.singleShot(250, lambda: self.copied("both" if self.keys.type(text) else "copied"))
             return
         board = QGuiApplication.clipboard()
-        self.old = None if self.kde else everything(board.mimeData())
+        self.old = everything(board.mimeData())
         self.offer = Offer(text)
         board.setMimeData(self.offer)      # this needs the focus, so before the window goes away
         QTimer.singleShot(60, window.hide)
@@ -282,8 +298,9 @@ class Typist(QObject):
             QTimer.singleShot(25, self.look)
 
     def give_back(self):
-        """KDE: when we leave, Klipper puts the last thing from its history back. Xfce: we put it back ourselves."""
-        if self.old is not None and self.old.formats():
+        if self.kde:
+            keep(self.old)
+        elif self.old.formats():
             QGuiApplication.clipboard().setMimeData(self.old)
         self.done("typed")
 
@@ -294,10 +311,18 @@ class Typist(QObject):
         if window is None and self.kde:      # without the focus Wayland ignores us, but Klipper can do it
             r = QDBusInterface("org.kde.klipper", "/klipper", "org.kde.klipper.klipper").call("setClipboardContents", self.text)
             if r.type() == QDBusMessage.MessageType.ErrorMessage and shutil.which("wl-copy"):
-                subprocess.run(["wl-copy", "--", self.text], check=False)
+                subprocess.run(["wl-copy", "--", self.text], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
             QGuiApplication.clipboard().setText(self.text)
         if window is not None:
             QTimer.singleShot(150, window.hide)
         if word:
-            QTimer.singleShot(400, lambda: self.done(word))      # long enough for the clipboard history to get it
+            QTimer.singleShot(400, lambda: self.copied(word))      # long enough for the clipboard history to get it
+
+    def copied(self, word):
+        if self.kde:
+            m = QMimeData()
+            m.setText(self.text)
+            m.setData("text/plain;charset=utf-8", self.text.encode())
+            keep(m)
+        self.done(word)
