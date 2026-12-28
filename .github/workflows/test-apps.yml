@@ -99,6 +99,8 @@ jobs:
       matrix: {from: [aur, github]}
     steps:
       - uses: actions/checkout@v4
+      - name: Let programs use their own sandbox, as on Arch (Ubuntu limits it)
+        run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
       - name: Install real apps with devium-get
         run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/get-apps.sh ${{ matrix.from }}
 

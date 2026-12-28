@@ -359,9 +359,9 @@ def add(where):
         for inner, folder in sorted(found, key=lambda x: (len(x[0]), x[0])):
             with open(os.path.join(folder, "theme.txt"), "rb") as f:
                 same = f.read(1 << 20)
-            if same in seen and inner.startswith(seen[same]):
+            if any(inner.startswith(n) for n in seen.get(same, [])):
                 continue      # the same theme, packed twice
-            seen.setdefault(same, inner)
+            seen.setdefault(same, []).append(inner)
             label = tidy_name(name if len(found) == 1 or inner in ("opened", os.path.basename(opened)) else inner)
             while label in names or label.lower() in STYLES:
                 label += " 2"
