@@ -21,7 +21,7 @@ edit() { busctl --user set-property org.kde.plasmashell /PlasmaShell org.kde.Pla
 
 # the widget as it is, plus a line in the log that says what it does
 mkdir -p ~/say/plasma/plasmoids; cp -rL /usr/share/plasma/plasmoids/org.devium.growing ~/say/plasma/plasmoids/
-sed -i 's/^    Component { id: hider; Scale {} }/&\n    Timer { interval: 250; running: true; repeat: true; onTriggered: console.warn("NOW", JSON.stringify({works: root.works, shown: big.visible, hidden: root.icons.filter(i => i.hide.xScale === 0).length, first: root.icons.length > 1 ? root.icons[1].icon.mapToGlobal(root.icons[1].icon.width \/ 2, root.icons[1].icon.height \/ 2) : null, name: root.nameOf(root.under), grown: big.icons.map(i => Math.round(i.size + i.more * i.near * root.amount) + "\/" + Math.round(i.size)), panel: root.panel ? [root.panel.width, root.panel.height] : null})) }/' ~/say/plasma/plasmoids/org.devium.growing/contents/ui/main.qml
+sed -i 's/^    Component { id: hider; Scale {} }/&\n    Timer { interval: 250; running: true; repeat: true; onTriggered: { if (root.row \&\& ++root.told === 10) root.tell(root.row, 0); console.warn("NOW", JSON.stringify({works: root.works, shown: big.visible, hidden: root.icons.filter(i => i.hide.xScale === 0).length, first: root.icons.length > 1 ? root.icons[1].icon.mapToGlobal(root.icons[1].icon.width \/ 2, root.icons[1].icon.height \/ 2) : null, name: root.nameOf(root.under), grown: big.icons.map(i => Math.round(i.size + i.more * i.near * root.amount) + "\/" + Math.round(i.size)), panel: root.panel ? [root.panel.width, root.panel.height] : null})) } }\n    property int told: 0\n    function tell(i, d) { console.warn("TREE", " ".repeat(d) + i.toString().replace(\/\\(0x.*\/, "") + " " + Math.round(i.width) + "x" + Math.round(i.height) + (i.visible ? "" : " hidden") + (i.source !== undefined ? " source " + i.source : "")); if (d < 14) for (const c of i.children) tell(c, d + 1) }/' ~/say/plasma/plasmoids/org.devium.growing/contents/ui/main.qml
 now() { grep -a "NOW" /tmp/plasma.log | tail -1 | sed 's/.*NOW //'; }
 part() { python3 -c 'import json, sys; v = json.loads(sys.argv[1]); print(eval(sys.argv[2]))' "$(now)" "$1"; }
 cat > /tmp/where.js <<'J'
@@ -69,6 +69,6 @@ try "KDE's own panel"
 [[ -n $high && $(height) == "$high" ]]; say $? "KDE's own panel is as high as before ($high)"
 devium-dock grow off; sleep 1; [[ $(js "panels().forEach(function(p){ print(p.widgets('org.devium.growing').length); })") == 0 ]]; say $? "off takes it away"
 devium-dock magnify --hiding=none; say $? "the Magnify dock"; sleep 4; try "Magnify"
-errors=$(grep -a "devium.growing" /tmp/plasma.log | grep -v NOW | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
-[[ $bad == 0 ]] && echo "ALL GOOD" || { echo "NOT GOOD"; grep -av "NOW\|PipeWire" /tmp/plasma.log | tail -12; }
+errors=$(grep -a "devium.growing" /tmp/plasma.log | grep -v 'NOW\|TREE' | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
+[[ $bad == 0 ]] && echo "ALL GOOD" || { echo "NOT GOOD"; grep -a TREE /tmp/plasma.log | sed "s/.*TREE //" | head -150; js "panels().forEach(function(p){ print(p.location + ' ' + p.height + ' ' + p.widgets().map(function(w){ return w.type; }).join(' ') + ' | '); })"; cat ~/.config/devium/dock.js | head -60; grep -av "NOW\|TREE\|PipeWire\|udisks" /tmp/plasma.log | tail -12; }
 exit $bad
