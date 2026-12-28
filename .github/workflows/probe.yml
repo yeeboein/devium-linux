@@ -1,0 +1,9 @@
+name: Probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/.github/probe.sh
