@@ -29,7 +29,7 @@ if [[ $1 == aur ]]; then
     python3 - <<'P'
 import sys; sys.path.insert(0, "/usr/lib/devium"); import get_apps as G, os
 w = G.workspace(); os.mkdir(w + "/bad")
-open(w + "/bad/PKGBUILD", "w").write('pkgname=bad\npkgver=1\npkgrel=1\narch=(any)\npackage() { ls -A /home/t > "$startdir/saw"; cat /home/t/Documents/secret.txt >> "$startdir/saw" 2>&1; echo x > /home/t/written; touch /usr/x /etc/x; ls /tmp >> "$startdir/saw"; true; }\n')
+open(w + "/bad/PKGBUILD", "w").write('pkgname=bad\npkgver=1\npkgrel=1\narch=(any)\npackage() { ls -A /home/t > "$startdir/saw"; cat /home/t/Documents/secret.txt >> "$startdir/saw" 2>&1 || true; echo x > /home/t/written; ls /tmp >> "$startdir/saw"; chown 0:0 "$startdir/saw"; touch /usr/x || true; }\n')
 open(w + "/bad/.SRCINFO", "w").write("pkgbase = bad\n\tarch = any\n\npkgname = bad\n")
 G.build(G.Recipe("bad", w + "/bad", "bad"), w)
 saw = open(w + "/bad/saw").read(); print(saw)
@@ -47,7 +47,7 @@ else
     one sharkdp/hexyl sharkdp__hexyl "built from Rust code" --way=source; echo hi | $A/sharkdp__hexyl/hexyl >/dev/null; check $? "   it runs"
     one charmbracelet/glow charmbracelet__glow "built from Go code" --way=source; $A/charmbracelet__glow/glow --version; check $? "   it runs"
     one httpie/cli httpie__cli "a Python program" --way=source; p=$(python3 -c "import json;print(json.load(open('$A/httpie__cli/app.json'))['command'][0])"); $A/httpie__cli/$p --version; check $? "   it runs ($p)"
-    one electron/electron-quick-start electron__electron-quick-start "an Electron app" --way=source; opens electron__electron-quick-start; check $? "   it opens a window"
+    one electron/electron-quick-start electron__minimal-repro "an Electron app (it was renamed on GitHub)" --way=source; opens electron__minimal-repro; check $? "   it opens a window"
     get github torvalds/linux; [[ $? == 1 ]]; check $? "something that isn't an app is refused"
     grep -v "^$" /tmp/log-t | tail -2
     devium-get list; devium-get update | tail -4

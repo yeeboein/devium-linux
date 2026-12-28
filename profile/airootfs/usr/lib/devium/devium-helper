@@ -35,6 +35,7 @@
 #   devium-helper login-wallpaper PICTURE|default   the login screen picture (devium-wallpaper uses this)
 #   devium-helper login-style KEY=VALUE...|default   the login screen's clock, layout and greeting (Make it yours)
 #   devium-helper boot-style STYLE BACKGROUND A B [LOGO] | boot-style devium   the boot screen (Make it yours)
+#   devium-helper grub-theme use FOLDER | grub-theme off   the look of the boot menu (made by grub_theme.py)
 #   devium-helper devpack ID...      install developer tools from Devium Tools > Developer
 #   devium-helper local-https USER   install mkcert and trust its local certificate authority (https://localhost)
 #   devium-helper guest on|off       add or remove the Guest account (wiped every time it logs out)
@@ -1294,6 +1295,45 @@ EOF
         rm -f /etc/devium/android-plain /etc/devium/android-play
         pacman -Q waydroid >/dev/null 2>&1 && { pacman_unlock || exit 1; pacman -Rns --noconfirm waydroid; }
         echo "Android is removed."
+        ;;
+    grub-theme)      # grub-theme use FOLDER | off
+        conf=/etc/default/grub cfg=/boot/grub/grub.cfg place=/boot/grub/themes/devium kept=/var/lib/devium/grub-before
+        keys='^GRUB_(THEME|BACKGROUND|TERMINAL|TERMINAL_OUTPUT|GFXMODE)='
+        [[ -f $conf && -f $cfg ]] || { echo "This computer doesn't use Devium's boot menu (GRUB)."; exit 1; }
+        old=$(mktemp -d /boot/grub/.devium-theme-XXXXXX) || exit 1
+        trap 'rm -rf "$old"' EXIT
+        cp -a "$conf" "$old/conf"
+        if [[ ${2:-} == use ]]; then
+            who=$(id -un "${PKEXEC_UID:-x}" 2>/dev/null) || { echo "Who are you? Run this from Devium Tools."; exit 1; }
+            step "Copying the theme"
+            mkdir "$old/new"
+            # read as you, so it can only be your own files; then only pictures, fonts and the text are kept
+            runuser -u "$who" -- tar -C "${3:?}" -cf - . | head -c 90M | tar -C "$old/new" --no-same-owner --no-same-permissions -xf - 2>/dev/null
+            find "$old/new" -mindepth 1 ! -type d ! \( -type f -links 1 \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.pf2' -o -name theme.txt \) \) -delete
+            find "$old/new" -maxdepth 1 -name '*[!A-Za-z0-9._-]*.pf2' -delete
+            chown -R root:root "$old/new"; chmod -R u=rwX,go=rX "$old/new"
+            [[ -s $old/new/theme.txt ]] || { echo "That theme is not complete. Nothing was changed."; exit 1; }
+            (( $(df --output=avail -m /boot/grub | tail -1) >= 20 )) || { echo "There is too little space in /boot. Nothing was changed."; exit 1; }
+            [[ -f $kept ]] || { mkdir -p "${kept%/*}"; grep -E "$keys" "$conf" > "$kept"; }
+            sed -i -E "/$keys/d" "$conf"
+            printf 'GRUB_TERMINAL_OUTPUT="gfxterm"\nGRUB_GFXMODE="auto"\nGRUB_THEME="%s/theme.txt"\n' "$place" >> "$conf"
+            [[ -d $place ]] && mv "$place" "$old/before"
+            mkdir -p "${place%/*}"; mv "$old/new" "$place"
+        elif [[ ${2:-} == off ]]; then
+            [[ -f $kept ]] || { echo "The boot menu already has its normal look."; exit 0; }
+            sed -i -E "/$keys/d" "$conf"; cat "$kept" >> "$conf"
+        else exit 1; fi
+        step "Making the boot menu again"
+        said=$(grub-mkconfig -o "$old/cfg" 2>&1)
+        if [[ -s $old/cfg ]] && grep -q '^menuentry\|^submenu' "$old/cfg" && grub-script-check "$old/cfg" && { [[ $2 == off ]] || grep -q "set theme=.*themes/devium/theme.txt" "$old/cfg"; }; then
+            chmod 600 "$old/cfg"; mv "$old/cfg" "$cfg"; sync
+            if [[ $2 == off ]]; then rm -rf "$place" "$kept"; echo "The boot menu has its normal look again."
+            else echo "You see it the next time your computer starts."; fi
+        else
+            cp -a "$old/conf" "$conf"
+            if [[ $2 == use ]]; then rm -rf "$place"; [[ -d $old/before ]] && mv "$old/before" "$place"; fi
+            tail -5 <<<"$said"; echo "The boot menu could not be made with it. Your old one is still there."; exit 1
+        fi
         ;;
     boot-style)
         shift

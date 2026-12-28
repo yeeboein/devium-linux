@@ -23,6 +23,10 @@ space and are nicer with 8 GB of memory. Devium Boost needs 5 GB of free space.
   - **Your apps:** update or remove them in the same place.
   - Everything is unpacked and built where it can't see your files, and recipes that do something shady are stopped. Still, nobody checks
     the AUR or GitHub first, so install only what you trust. In a terminal: `devium-get`.
+- **Boot menu themes** (Devium Tools > Make it yours > Boot menu): the list where you pick Devium or Windows can look good too. Click a
+  picture and press **Use it**. Normal GRUB stays the default. There is Tux the penguin, five of Devium's own, and
+  one with your own picture. Add others with a GitHub address or a downloaded
+  file. If one doesn't work, your old menu stays, and **Back to normal** brings normal GRUB back. In a terminal: `devium-grub-theme`.
 - **The Hyprland edition is gone.** gamma3.5 was its last download. If you use it, updating Devium still works.
 - **Layout maker: build your own desktop** (KDE, Devium Tools > Make it yours). You see a small picture of your screen and drag things
   around on it:

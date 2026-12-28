@@ -46,6 +46,7 @@ file_permissions=(
   ["/usr/local/bin/devium-dock"]="0:0:755"
   ["/usr/local/bin/devium-layout"]="0:0:755"
   ["/usr/local/bin/devium-get"]="0:0:755"
+  ["/usr/local/bin/devium-grub-theme"]="0:0:755"
   ["/usr/local/bin/devium-keyboard"]="0:0:755"
   ["/usr/local/bin/devium-look"]="0:0:755"
   ["/usr/local/bin/devium-open-app"]="0:0:755"

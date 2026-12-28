@@ -395,7 +395,8 @@ def build(r, work):
     if keys:
         say("Getting the maker's signing key")
         boxed(work, "gpg", "--batch", "--keyserver", "hkps://keyserver.ubuntu.com", "--recv-keys", *keys, quiet=True)
-    env = {"PKGDEST": out, "PKGEXT": ".pkg.tar.zst"}
+    # in the box only you exist, so files can't really be given to root: pretending is enough for a package
+    env = {"PKGDEST": out, "PKGEXT": ".pkg.tar.zst", "FAKEROOTDONTTRYCHOWN": "1"}
     if not boxed(work, "makepkg", "--nocheck", "--noconfirm", "--noprogressbar", env=env, cwd=r.folder):
         raise Problem(f"{r.want[0]} could not be built. This is usually a mistake in its recipe: look at the comments on its AUR page, or try "
                       "another version of it (names that end in -bin are ready-made).")
@@ -447,7 +448,7 @@ def address(text):
 
 def api(path):
     try:
-        return json.loads(online(API + path))
+        return json.loads(online(API + path, limit=40 << 20))
     except ValueError:
         raise Problem("GitHub gave a strange answer. Try again later.")
 
@@ -791,7 +792,9 @@ def tools(*names, keep=False):
             raise Problem("What it needs could not be installed. Update your computer first (Devium Tools > Update Arch) and try again.")
 
 
-def nice_name(repo):
+def nice_name(repo, owner=""):
+    if repo.lower() in ("cli", "app", "desktop", "client", "gui", "core", "main", "web", "code", "source") and owner:
+        repo = owner
     n = re.sub(r"[-_]+", " ", repo).strip() or repo
     return n[:1].upper() + n[1:] if n == n.lower() else n
 
@@ -1006,7 +1009,7 @@ def install_github(text, way="", desktop=True, sure=False):
         step("Getting the parts it needs from Arch (asks for your password)")
         admin("get-prepare", "keep", *lost) or say("Some parts could not be installed, so it may not start.")
     old = record(aid)
-    name = old["name"] if old else re.sub(r"[\x00-\x1f\\]", " ", about.get("Name") or nice_name(v["repo"]))[:60].strip()
+    name = old["name"] if old else re.sub(r"[\x00-\x1f\\]", " ", about.get("Name") or nice_name(v["repo"], v["owner"]))[:60].strip()
     if old:
         rec["gui"] = old["gui"] if "asked" in old else rec["gui"]
         if "asked" in old:

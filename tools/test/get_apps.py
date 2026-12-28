@@ -127,6 +127,7 @@ assert "Terminal=true" in open(G.MENU + "/" + G.entry_name("o__r")).read() and o
 G.remove("o__r")
 assert not G.all_apps() and not os.listdir(home + "/Desktop") and not os.path.lexists(G.BIN + "/r") and not os.listdir(G.MENU)
 
+assert G.nice_name("my-cool_app") == "My cool app" and G.nice_name("cli", "httpie") == "Httpie" and G.nice_name("LocalSend") == "LocalSend"
 p = {"Name": "x", "Maintainer": None, "OutOfDate": time.time() - 9e5, "FirstSubmitted": time.time() - 5, "LastModified": time.time(), "NumVotes": 0}
 assert len(G.doubts(p)) == 4 and G.ago(time.time() - 400 * 86400) == "1 year ago"
 print("   addresses, releases, recipes, folders and menu entries are right")

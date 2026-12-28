@@ -21,6 +21,7 @@ import boot_screen
 import auto_icons
 import devium_icons
 import devium_ui as ui
+import grub_theme
 import look_fonts
 import look_pointer
 import look_sounds
@@ -1046,6 +1047,110 @@ class Boot(Dialog):
                *([os.path.realpath(self.pic.logo)] if self.pic.logo else []))
 
 
+# ----------------------------------------------------------------- boot menu
+class BootMenu(Dialog):
+    """Pictures of the boot menu themes: click one, press Use. More come from a GitHub address or a file."""
+
+    def __init__(self, page):
+        super().__init__(page, "Boot menu", "The list where you pick Devium or Windows when the computer starts. It is normal GRUB until you pick something else.", 760)
+        self.shots, self.list, self.picture = tempfile.TemporaryDirectory(), QListWidget(), ""
+        self.list.setViewMode(QListWidget.ViewMode.IconMode)
+        self.list.setResizeMode(QListWidget.ResizeMode.Adjust)
+        self.list.setMovement(QListWidget.Movement.Static)
+        self.list.setIconSize(QSize(208, 117))
+        self.list.setGridSize(QSize(220, 150))
+        self.list.setWordWrap(True)
+        self.list.setMinimumHeight(330)
+        self.list.itemSelectionChanged.connect(self.picked)
+        self.list.itemDoubleClicked.connect(lambda _i: self.go())
+        self.add(self.list)
+        self.where = QLineEdit()
+        self.where.setPlaceholderText("https://github.com/owner/name")
+        self.where.returnPressed.connect(self.from_github)
+        self.add(X.label(T("Add more themes"), "h2"),
+                 X.label(T("Paste the GitHub address of a theme, or add the .zip or .tar file you downloaded, from gnome-look.org for example."), "subtitle"),
+                 X.row(self.where, X.button(T("Add"), self.from_github, icon="list-add"), X.button(T("From a file…"), self.from_file, icon="document-open"),
+                       stretch=False),
+                 X.label(T("The pictures here are close to the real thing. Using one asks for your password. If it doesn't work, your old menu stays."), "subtitle"))
+        self.use_it = X.button(T("Use it"), self.go, True, "dialog-ok")
+        self.drop = X.button(T("Remove it from this list"), self.remove, icon="edit-delete")
+        self.finish(self.use_it, X.button(T("Back to normal"), lambda: X.root(self, T("Boot menu"), "grub-theme", "off"), icon="edit-undo"), self.drop)
+        self.picked()
+        QTimer.singleShot(0, self.fill)
+
+    def fill(self, pick=""):
+        self.list.clear()
+        a, b = L.accent()
+        for name in [*grub_theme.STYLES, *grub_theme.added()]:
+            it = QListWidgetItem(T(grub_theme.STYLES.get(name, name)))
+            it.setData(Qt.ItemDataRole.UserRole, name)
+            shot = os.path.join(self.shots.name, f"{len(self.shots.name)}-{self.list.count()}.png")
+            try:
+                if name == "picture" and not self.picture:
+                    it.setIcon(QIcon.fromTheme("insert-image"))
+                else:
+                    folder = os.path.join(self.shots.name, "t")
+                    if name == "normal":
+                        im = grub_theme.plain(416)
+                    elif name in grub_theme.STYLES and name != "tux":
+                        im = grub_theme.preview(grub_theme.draw(name, folder, 960, 540, a, b, self.picture), 416, 960, 540)
+                    else:
+                        im = grub_theme.preview(grub_theme.ready(name), 416, 1280, 720)
+                    im.save(shot)
+                    it.setIcon(QIcon(QPixmap(shot)))
+            except (grub_theme.Problem, OSError, ValueError):
+                it.setIcon(QIcon.fromTheme("image-missing"))
+            self.list.addItem(it)
+            if name == pick:
+                self.list.setCurrentItem(it)
+            QGuiApplication.processEvents()
+
+    def name(self):
+        it = self.list.currentItem()
+        return it.data(Qt.ItemDataRole.UserRole) if it else ""
+
+    def picked(self):
+        n = self.name()
+        self.use_it.setEnabled(bool(n))
+        self.drop.setVisible(bool(n) and n not in grub_theme.STYLES)
+
+    def go(self):
+        n = self.name()
+        if n == "picture":
+            f, _x = QFileDialog.getOpenFileName(self, T("Choose a picture"), L.HOME, T("Pictures") + PHOTOS)
+            if not f:
+                return
+            self.picture = f
+            self.fill("picture")
+        if n:
+            s = self.screen()
+            size = s.size() * s.devicePixelRatio()
+            X.RunDialog(self, T("Boot menu"), "devium-grub-theme",
+                        ["use", f"--size={size.width()}x{size.height()}", n, *([os.path.realpath(self.picture)] if n == "picture" else [])]).exec()
+
+    def from_github(self):
+        if self.where.text().strip():
+            self.bring(self.where.text().strip())
+
+    def from_file(self):
+        f, _x = QFileDialog.getOpenFileName(self, T("Choose a theme"), L.HOME, T("Themes") + " (*.zip *.tar *.tar.* *.tgz *.7z *.rar theme.txt)")
+        if f:
+            self.bring(f)
+
+    def bring(self, where):
+        before = set(grub_theme.added())
+
+        def after(ok):
+            if ok:
+                self.where.clear()
+                new = [n for n in grub_theme.added() if n not in before]
+                self.fill(new[0] if new else "")
+        self.work(["add", where], "Added. Pick it and press Use it.", after, "devium-grub-theme")
+
+    def remove(self):
+        self.work(["remove", self.name()], "Removed.", lambda _ok: self.fill(), "devium-grub-theme")
+
+
 # ----------------------------------------------------------------- day and night, codes, widgets
 class DayNight(Dialog):
     def __init__(self, page):
@@ -1177,6 +1282,7 @@ def features():
         ("Microphone and camera dots", "audio-input-microphone", state_of("dots"), Dots, True),
         ("Login screen", "system-users", T("Clock, layout, greeting and picture"), Login,
          os.path.isdir(SDDM) or os.path.exists("/etc/lightdm/lightdm-gtk-greeter.conf")),
+        ("Boot menu", "view-list-details", T("Themes for the list where you pick Devium or Windows"), BootMenu, grub_theme.available()),
         ("Boot screen", "system-reboot", T("What you see while the computer starts"), Boot, shutil.which("plymouth") is not None),
     ]
 

@@ -238,6 +238,15 @@ Devium Tools > **Get apps**.
 Nobody checks the AUR or GitHub before you install. Devium builds things where they can't see your files and stops recipes with known tricks,
 but an installed app can do what every app can. Install only what you trust.
 
+### Themes for the boot menu (from gamma4.5)
+
+The boot menu is the list where you pick Devium or Windows when the computer starts. Devium Tools > Make it yours > **Boot menu** shows
+pictures of the themes: click one and press **Use it**. Devium comes with normal GRUB, and it stays that way until you pick something.
+
+To add more, paste the GitHub address of a theme and press **Add**, or download one (gnome-look.org has many) and press **From a file**.
+Some projects only have a script that puts the theme together: get the ready file from their Releases page. **Back to normal** brings the
+plain list back.
+
 ### Build your own desktop (KDE, from gamma4.5)
 
 Devium Tools > Make it yours > **Layout maker** shows a small picture of your screen.

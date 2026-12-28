@@ -101,3 +101,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install real apps with devium-get
         run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/get-apps.sh ${{ matrix.from }}
+
+  boot-menu:
+    name: Boot menu themes
+    if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use themes on a real disk and start it
+        run: mkdir out; sudo docker run --rm --privileged -v /dev:/dev -v "$PWD:/repo:ro" -v "$PWD/out:/out" archlinux:latest bash /repo/tools/test/grub-theme.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: boot-menu, path: out, retention-days: 7}

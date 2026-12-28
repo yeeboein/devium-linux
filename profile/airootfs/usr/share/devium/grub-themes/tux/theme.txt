@@ -1,0 +1,50 @@
+title-text: ""
+desktop-color: "#000000"
+terminal-font: "Tux Sans Regular 14"
+
++ boot_menu {
+  left = 50%-230
+  top = 12%
+  width = 460
+  height = 74%
+  item_font = "Tux Sans Regular 18"
+  item_color = "#999999"
+  selected_item_color = "#ffffff"
+  icon_width = 40
+  icon_height = 40
+  item_icon_space = 18
+  item_height = 44
+  item_padding = 6
+  item_spacing = 26
+  selected_item_pixmap_style = "select_*.png"
+  scrollbar = false
+}
+
++ image {
+  left = 100%-258
+  top = 100%-294
+  width = 230
+  height = 272
+  file = "tux.png"
+}
+
++ label {
+  left = 0
+  top = 100%-58
+  width = 100%
+  align = "center"
+  id = "__timeout__"
+  text = "Starting in %d s"
+  font = "Tux Sans Regular 14"
+  color = "#777777"
+}
+
++ label {
+  left = 0
+  top = 100%-32
+  width = 100%
+  align = "center"
+  text = "Up / Down to choose, Enter to boot, E to edit"
+  font = "Tux Sans Regular 14"
+  color = "#777777"
+}

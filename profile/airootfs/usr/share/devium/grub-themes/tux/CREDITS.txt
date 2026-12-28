@@ -1,0 +1,3 @@
+Tux by Larry Ewing (lewing@isc.tamu.edu), created with The GIMP.
+Source file: https://commons.wikimedia.org/wiki/File:Tux.svg
+Fonts are generated from DejaVu Sans. Icons are simple placeholders, not official logos.
