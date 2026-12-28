@@ -3,12 +3,12 @@
 # the icon under the mouse grow in a window over the panel, does it all go back, also while the panel is edited, does the panel
 # keep its height, and are there no errors? Pictures need a graphics card, so KWin and the widget say where everything is.
 if [[ ${1:-} != go ]]; then
-    pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt xorg-xwayland python-pyqt6 python-gobject noto-fonts breeze konsole dolphin >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
+    pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt mesa xorg-xwayland python-pyqt6 python-gobject noto-fonts breeze konsole dolphin >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
     R=/repo/profile/airootfs/usr
     ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium; ln -s $R/local/bin/devium-* /usr/local/bin/
     for w in $R/share/plasma/plasmoids/org.devium.*; do ln -s "$w" /usr/share/plasma/plasmoids/; done
     useradd -m t; pacman -Q plasma-workspace layer-shell-qt
-    cp "$0" /tmp/magnify.sh; exec runuser -u t -- bash /tmp/magnify.sh go
+    cp "$0" /tmp/magnify.sh; chmod a+rw /dev/dri/* 2>/dev/null; exec runuser -u t -- bash /tmp/magnify.sh go
 fi
 export HOME=/home/t XDG_RUNTIME_DIR=/tmp/rt LANG=C.UTF-8 XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 LIBGL_ALWAYS_SOFTWARE=1 QT_FORCE_STDERR_LOGGING=1
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/rt/bus PATH=$PATH:/usr/lib/qt6/bin
@@ -57,6 +57,7 @@ P
 rm -f $XDG_RUNTIME_DIR/bus; dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork
 QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true" kwin_wayland --virtual --width 1600 --height 900 --socket wayland-5 --no-lockscreen >/tmp/kwin.log 2>&1 & sleep 4
 kill -0 $! 2>/dev/null && [[ -S $XDG_RUNTIME_DIR/wayland-5 ]] || { echo "KWin did not start"; tail -20 /tmp/kwin.log; exit 1; }
+qdbus6 org.kde.KWin /KWin supportInformation | grep -i "^Compositing Type\|OpenGL renderer"
 export WAYLAND_DISPLAY=wayland-5 QT_QPA_PLATFORM=wayland XDG_SESSION_TYPE=wayland; dbus-update-activation-environment --all 2>/dev/null
 "$(find /usr/lib /usr/libexec -name kactivitymanagerd -type f 2>/dev/null | head -1)" >/dev/null 2>&1 & sleep 1
 XDG_DATA_DIRS=$HOME/say:/usr/local/share:/usr/share plasmashell --no-respawn >/tmp/plasma.log 2>&1 &

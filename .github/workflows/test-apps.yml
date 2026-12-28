@@ -132,5 +132,11 @@ jobs:
           - {on: growing icons, run: magnify.sh}
     steps:
       - uses: actions/checkout@v4
+      - name: A pretend graphics card (KDE only draws its panels with one)
+        if: matrix.on == 'growing icons'
+        run: |
+          sudo modprobe vgem || { sudo apt-get update -qq; sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; sudo modprobe vgem; }
+          sudo modprobe vkms || true
+          ls -l /dev/dri
       - name: Press real keys on a real desktop
         run: docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/${{ matrix.run }}
