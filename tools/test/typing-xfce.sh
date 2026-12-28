@@ -16,7 +16,7 @@ time.sleep(.2)
 P
 cat > /tmp/go.sh <<'T'
 export HOME=/home/t XDG_RUNTIME_DIR=/tmp/rt LANG=C.UTF-8 XDG_CURRENT_DESKTOP=XFCE DISPLAY=:9 QT_QPA_PLATFORM=xcb; mkdir -m700 -p $XDG_RUNTIME_DIR; bad=0; cd
-Xvfb :9 -screen 0 1200x800x24 >/dev/null 2>&1 & sleep 1; xfsettingsd >/dev/null 2>&1; xfwm4 >/dev/null 2>&1 & sleep 3
+Xvfb :9 -screen 0 1200x800x24 >/dev/null 2>&1 & sleep 1; xfsettingsd >/dev/null 2>&1 & xfwm4 >/dev/null 2>&1 & sleep 3
 check() { if [[ $1 == 0 ]]; then echo "OK    $2"; else echo "WRONG $2"; bad=$((bad+1)); fi; }
 try() { local what=$1 want=$2; shift 2; rm -f /tmp/got; printf "my old text" | xclip -selection clipboard; "$@" >/dev/null 2>&1 & local p=$!; sleep 2
     timeout 20 python3 /usr/lib/devium/emoji_menu.py >/tmp/menu.log 2>&1 & local m=$!; sleep 1.6; python3 /tmp/keys.py 'party!'; sleep .3; wait $m; local how=$?; sleep .5
@@ -54,6 +54,6 @@ d.set(win, ["<Super>q"]); now = next(q for q in d.load() if q.ident == win.ident
 d.forget(mine); check(len([q for q in d.load() if q.keys]) == before, "nothing else changed")
 sys.exit(bool(bad))
 P
-[[ $bad == 0 ]] && echo "ALL GOOD" || echo "$bad WRONG"; kill %1; exit $bad
+[[ $bad == 0 ]] && echo "ALL GOOD" || echo "$bad WRONG"; kill %1 %2 %3; exit $bad
 T
 chmod 1777 /tmp; chmod 755 /tmp/*.py /tmp/go.sh; timeout -k 3 200 su t -c "dbus-run-session bash /tmp/go.sh" >/tmp/out 2>&1; c=$?; grep -vE "dbus-daemon|^$" /tmp/out; exit $c
