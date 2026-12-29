@@ -15,6 +15,7 @@ localedef -i en_US -f UTF-8 en_US.UTF-8; echo LANG=en_US.UTF-8 > /etc/locale.con
 H=/home/devium; C=$H/.config; S=$C/devium; mkdir -p $S $C/autostart $H/Projects $H/Documents $H/Music $H/Videos $H/Downloads
 touch $S/setup-done $S/terminal-tip-shown $S/growing-fixed
 printf '[Daemon]\nAutolock=false\nTimeout=0\n' > $C/kscreenlockerrc
+printf '[AC][Display]\nDimDisplayWhenIdle=false\nTurnOffDisplayWhenIdle=false\n\n[AC][SuspendAndShutdown]\nAutoSuspendAction=0\n' > $C/powerdevilrc
 printf '[DoNotDisturb]\nUntil=2030,1,1,1,1,1\n' > $C/plasmanotifyrc
 printf '[Windows]\nPlacement=Centered\n\n[Plugins]\ndevium-remember-windowsEnabled=false\n' >> $C/kwinrc
 printf '[Desktop Entry]\nHidden=true\n' | tee $C/autostart/org.kde.discover.notifier.desktop > $C/autostart/vboxclient.desktop

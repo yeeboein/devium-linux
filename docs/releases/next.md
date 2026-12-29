@@ -11,6 +11,7 @@
   `build-on-windows.cmd` again to get the fix.
 - **Fixed on KDE:** apps open where you left them again, and swiping past the last workspace makes a new one again.
 - **Fixed on Xfce:** Devium's mountain picture is the wallpaper, instead of Xfce's own.
+- **Fixed:** an extra scroll bar in Devium Tools, and the missing icon next to Health check.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

@@ -349,7 +349,7 @@ class HomePage(Page):
                  lambda: win.go("devium-updates")),
                 (T("System storage"), "See where your disk space went", "drive-harddisk", lambda: win.go("storage")),
                 (T("Clean up"), "Find what takes space and free it", "edit-clear", lambda: win.go("clean")),
-                (T("Health check"), "Disks, temperatures and battery wear", "heart", lambda: win.go("health")),
+                (T("Health check"), "Disks, temperatures and battery wear", "utilities-system-monitor", lambda: win.go("health")),
                 (T("Make it faster"), "Safe tweaks for speed and memory", "speedometer", lambda: win.go("speed")),
                 (T("Start-up"), "Boot time and what starts at login", "system-run", lambda: win.go("startup")),
                 (T("Drivers"), "NVIDIA, Wi-Fi and other drivers", "preferences-system-hardware",
@@ -1553,7 +1553,7 @@ PAGES = [
     ("look", T("Look"), "preferences-desktop-color", extra.make_look_page),
     ("backup", T("Backup and move"), "document-save", extra.make_backup_page),
     ("drivers", T("Drivers"), "preferences-system-hardware", extra.make_drivers_page),
-    ("health", T("Health check"), "heart", extra.make_health_page),
+    ("health", T("Health check"), "utilities-system-monitor", extra.make_health_page),
     ("phone", T("Phone link"), "smartphone", extra.make_phone_page),
     ("storage", T("System storage"), "drive-harddisk", storage.make_storage_page),
     ("controllers", T("Controllers"), "input-gamepad", controllers_page.make_page),
@@ -1607,6 +1607,7 @@ class Tools(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(8, 8, 8, 8)
         self.nav = QListWidget()
+        self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.nav.setObjectName("nav")
         self.nav.setIconSize(QSize(22, 22))
         self.search = QLineEdit()

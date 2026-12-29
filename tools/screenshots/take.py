@@ -137,7 +137,7 @@ def quit_apps():
 
 
 def app(name, command, *actions, secs=5, full=False):
-    if only and name not in only:
+    if only and only != {"check"} and name not in only:
         return
     path = command.split()[0]
     if path.startswith("devium-") or path.startswith("/usr/lib/devium"):
@@ -146,6 +146,8 @@ def app(name, command, *actions, secs=5, full=False):
         secs += .7 * len(actions) + sum(float(a[5:]) for a in actions if a.startswith("wait:"))
     else:
         run = command
+    for x in (1900, 1895):       # nobody at the computer: the screen would go dim
+        mouse(x, 500)
     sh(f"u -b {run}")
     time.sleep(secs)
     trouble = [line for line in sh("cat /tmp/u.log").split("\n") if re.search(r"NO (BUTTON|ROW|BOX)|Error|Traceback", line)]
