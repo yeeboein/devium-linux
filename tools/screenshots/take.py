@@ -19,6 +19,7 @@ os.makedirs(out, exist_ok=True)
 work = "/tmp/devium-shots"
 lists = [f"{HERE}/../../profile/packages.x86_64"] + ([f"{HERE}/../../editions/xfce/packages.x86_64"] if edition == "xfce" else [])
 subprocess.run(f"rm -rf {work}; mkdir -p {work}/share; cd {work}; bsdtar -xf {iso} arch/boot boot/syslinux; cp {HERE}/* {HERE}/../../profile/airootfs/usr/local/bin/devium-{{firstrun,wallpaper}} share/; "
+               f"for s in remember-windows gestures; do cp {HERE}/../../profile/airootfs/usr/share/kwin/scripts/devium-$s/contents/ui/main.qml share/$s.qml; done; "
                f"cat {' '.join(lists)} > share/packages", shell=True, check=True, executable="/bin/bash")
 os.chdir(work)
 params = re.search(r"archisobasedir=\S+ archisosearchuuid=\S+", "".join(open(f, errors="ignore").read() for f in glob.glob("boot/syslinux/*.cfg")))[0]
@@ -176,6 +177,7 @@ else:
     vm.kill()
     sys.exit(1)
 time.sleep(18)
-exec(compile(open(f"{HERE}/tour_{edition}.py").read(), f"tour_{edition}.py", "exec"))
+tour = "check" if only == {"check"} else edition
+exec(compile(open(f"{HERE}/tour_{tour}.py").read(), f"tour_{tour}.py", "exec"))
 vm.kill()
 os._exit(0)      # the web server goes with it
