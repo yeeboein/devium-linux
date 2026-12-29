@@ -59,6 +59,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 40
     steps:
+      - name: Free some space on the test computer
+        shell: cmd
+        run: |
+          rmdir /s /q C:\Android C:\hostedtoolcache\windows C:\tools\ghcup C:\ghcup 2>nul
+          exit /b 0
       - name: Build in the slow mode until the first packages are in
         shell: pwsh
         run: |
