@@ -7,7 +7,10 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma5.5 (in the next release)
-Nothing yet.
+- **Fixed:** building Devium on Windows could stop with "Kernel panic ... IO-APIC + timer doesn't work". Download
+  `build-on-windows.cmd` again to get the fix.
+- **Fixed on KDE:** apps open where you left them again, and swiping past the last workspace makes a new one again.
+- **Fixed on Xfce:** Devium's mountain picture is the wallpaper, instead of Xfce's own.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

@@ -102,7 +102,11 @@ def set_home(path):
         target = path or HOME_DEFAULT
         props = subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-l"], capture_output=True, text=True).stdout
         found = [p for p in props.splitlines() if p.endswith("last-image")]
-        for prop in found or ["/backdrop/screen0/monitor0/workspace0/last-image"]:
+        # Xfce names the setting after the screen (monitoreDP-1), and it isn't there until a picture has been picked
+        ask = "from PyQt6.QtGui import QGuiApplication as Q; a = Q([]); print(*[s.name() for s in a.screens()], sep='\\n')"
+        screens = subprocess.run([sys.executable, "-c", ask], capture_output=True, text=True).stdout.splitlines()
+        names = [f"/backdrop/screen0/monitor{name}/workspace0/last-image" for name in screens if name]
+        for prop in sorted({*found, *names}) or ["/backdrop/screen0/monitor0/workspace0/last-image"]:
             run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-n", "-t", "string", "-s", target])
         return True
     if HYPR:
