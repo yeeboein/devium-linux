@@ -3,6 +3,8 @@
 rem Build a Devium ISO on Windows 10 or 11. Double-click this file, or see docs/BUILDING.md.
 setlocal
 set "DEVIUM_SELF=%~f0"
+rem started from PowerShell 7, its list of modules would reach the older PowerShell below, which can't load them
+set "PSModulePath="
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create([IO.File]::ReadAllText($env:DEVIUM_SELF))) %*"
 exit /b %ERRORLEVEL%
 #>
