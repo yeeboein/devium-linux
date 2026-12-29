@@ -7,7 +7,7 @@ on:
       only: {description: 'android = skip Windows', default: ''}
   push:
     branches: [main]
-    paths: [.github/workflows/test-apps.yml, tools/test/**]
+    paths: [.github/workflows/test-apps.yml, tools/test/**, profile/airootfs/usr/lib/devium/setup_catalog.py]
 
 permissions:
   contents: read

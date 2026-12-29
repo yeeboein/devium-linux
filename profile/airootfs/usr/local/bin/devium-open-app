@@ -47,7 +47,7 @@ NATIVE = {
     "telegram": "org.telegram.desktop", "signal": "org.signal.Signal", "chrome": "com.google.Chrome", "brave": "com.brave.Browser",
     "firefox": "org.mozilla.firefox", "gimp": "org.gimp.GIMP", "blender": "org.blender.Blender", "audacity": "org.audacityteam.Audacity",
     "krita": "org.kde.krita", "libreoffice": "org.libreoffice.LibreOffice", "vscode": "com.visualstudio.code",
-    "roblox": "org.vinegarhq.Sober", "minecraft": "org.prismlauncher.PrismLauncher", "thunderbird": "org.mozilla.Thunderbird",
+    "roblox": "org.vinegarhq.Sober", "minecraft": "org.prismlauncher.PrismLauncher", "thunderbird": "org.mozilla.thunderbird",
 }
 
 

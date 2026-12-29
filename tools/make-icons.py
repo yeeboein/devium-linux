@@ -84,7 +84,7 @@ ICONS = {
                        "org.libreoffice.LibreOffice.calc", "org.libreoffice.LibreOffice.impress"],
     "si:gimp": ["gimp", "org.gimp.GIMP"],
     "si:obsstudio": ["obs", "com.obsproject.Studio"],
-    "si:thunderbird": ["thunderbird", "org.mozilla.Thunderbird"],
+    "si:thunderbird": ["thunderbird", "org.mozilla.thunderbird"],
     "si:vlcmediaplayer": ["vlc", "org.videolan.VLC"],
     "bz:actions/16/media-playback-start": ["multimedia-video-player", "org.kde.haruna", "mpv"],
     "si:krita": ["krita", "org.kde.krita"],

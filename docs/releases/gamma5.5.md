@@ -26,6 +26,7 @@ space and are nicer with 8 GB of memory. Unity needs 8 GB of memory and up to 15
 - **Fixed:** the "Dock extras" window in Devium Tools didn't open.
 - **Build the ISO yourself on Windows, without WSL:** download
   [build-on-windows.cmd](https://github.com/yeeboein/devium-linux/blob/main/build-on-windows.cmd), double-click it and pick an edition.
+- **Fixed:** Thunderbird and IntelliJ IDEA can be installed from Devium Configure again (both had moved).
 - Something small is hiding in Devium Tools.
 
 ## Good to know
