@@ -25,6 +25,15 @@ aur = {r["Name"] for r in json.load(urllib.request.urlopen(url, timeout=30))["re
 bad = [f"{i['name']}: {x} is not in {where}" for i in items for key, there, where in
        (("pacman", arch, "Arch"), ("flatpak", hub, "Flathub"), ("aur", aur, "the AUR")) for x in i.get(key, []) if x not in there]
 print("\n".join(bad) or f"All {len(items)} things in Devium Configure exist")
+for b in bad:       # where did it go? names that look like it
+    word = b.split(": ")[1].split(" is not")[0].split(".")[-1].split("-")[0].lower()
+    near = sorted(x for x in arch | hub if word in x.lower())[:8]
+    try:
+        found = json.load(urllib.request.urlopen("https://aur.archlinux.org/rpc/v5/search/" + word, timeout=30))["results"]
+    except (OSError, ValueError):
+        found = []
+    top = sorted(found, key=lambda r: -r["Popularity"])[:6]
+    print("  like it:", ", ".join(near), "| AUR:", ", ".join(f"{r['Name']} {r['Version']}" for r in top))
 page = next(p for p in setup_catalog.PAGES if p["id"] == "gamedev")
 for i in page["items"]:
     print(f"  {i['name']}: {'OK' if not any(b.startswith(i['name'] + ':') for b in bad) else 'MISSING'}, says {i['mb']} MB")
