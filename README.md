@@ -37,7 +37,7 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
 - **A real installer.** Click Install Devium, pick your disk, done. Works next to Windows too.
   Fits on a 10 GB SSD or hard drive (3 to 4 GB stays free for you); 20 GB or more is nicer.
 - **Devium Configure.** Runs after install. Browser, file manager, terminal, code editor, languages
-  (Python, C/C++, Rust, Go, Java, Node...), Python libraries, dev tools, games, apps. Run it again any
+  (Python, C/C++, Rust, Go, Java, Node...), Python libraries, dev tools, games, game engines, apps. Run it again any
   time to add or remove stuff.
 - **Devium Tools** (Meta+T). App manager with size and RAM use, updates with undo, a "make it faster"
   button, low-RAM mode, battery charge limit, privacy switches, printers, Docker, Git/GitHub setup,
@@ -66,7 +66,7 @@ It's still in beta, so expect the odd bug. If you find one, tell me on
 - **[ArchPill](https://github.com/yeeboein/archpill)** if you want it: a little pill at the top of the
   screen with the time, music, volume and battery, and a control centre when you click it.
 - **A dock that grows under your mouse**, like on a Mac, with the app's name on top. Built in: pick "Magnify" in Devium
-  Configure > Look and feel. From the next release it works on any KDE panel (`devium-dock grow on`).
+  Configure > Look and feel. From gamma5.5 it works on any KDE panel (`devium-dock grow on`).
 - **`support`** in the terminal lists about 100 useful commands. `support fix` checks for common
   problems and fixes what it can, and `support learn` teaches you the terminal in 10 short lessons.
 - **`devium-new-project`** starts a Python, web, Node, Flask, Rust, Go, C, C++, Java or Discord bot

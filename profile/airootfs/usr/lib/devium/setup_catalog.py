@@ -271,6 +271,25 @@ PAGES = [
         ],
     },
     {
+        "id": "gamedev", "title": "Make games", "single": False,
+        "intro": "Game engines, and tools for the art. New to this? Godot is free, small and runs well on older laptops.",
+        "items": [
+            {"id": "godot", "name": "Godot", "desc": "Free and open 2D and 3D engine. No account needed", "mb": 160, "pacman": ["godot"]},
+            {"id": "godot-mono", "name": "Godot with C#", "desc": "The same engine for writing games in C#, with .NET inside", "mb": 900,
+             "flatpak": ["org.godotengine.GodotSharp"]},
+            {"id": "unity", "name": "Unity Hub", "desc": "Unity's own app. You sign in and download an editor in it: 5 to 15 GB more, 8 GB of memory",
+             "mb": 500, "flatpak": ["com.unity.UnityHub"]},
+            {"id": "roblox-studio", "name": "Roblox Studio", "desc": "Runs the Windows version through Vinegar, not made by Roblox. It downloads "
+                                                                     "Studio on the first start", "mb": 900, "flatpak": ["org.vinegarhq.Vinegar"]},
+            {"id": "gdevelop", "name": "GDevelop", "desc": "Make 2D and simple 3D games without writing code", "mb": 700,
+             "flatpak": ["io.gdevelop.ide"]},
+            {"id": "love2d", "name": "LÖVE", "desc": "Tiny 2D engine for games in Lua", "mb": 15, "pacman": ["love"]},
+            {"id": "blender", "name": "Blender", "desc": "3D models and animation for your games", "mb": 1200, "pacman": ["blender"]},
+            {"id": "pixelorama", "name": "Pixelorama", "desc": "Draw and animate pixel art", "mb": 200,
+             "flatpak": ["com.orama_interactive.Pixelorama"]},
+        ],
+    },
+    {
         "id": "others", "title": "Windows and Android apps", "single": False,
         "intro": "Open apps made for other systems by double-clicking them. Leave these off if you're not sure: Devium offers them when "
                  "you first open such a file.",

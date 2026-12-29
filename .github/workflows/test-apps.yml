@@ -117,6 +117,23 @@ jobs:
         if: always()
         with: {name: boot-menu, path: out, retention-days: 7}
 
+  catalog:
+    name: Everything in Devium Configure exists
+    if: inputs.only != 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Arch, Flathub and the AUR
+        run: |
+          docker run --rm --privileged -v "$PWD:/repo:ro" archlinux:latest bash -c '
+            printf "[multilib]\nInclude = /etc/pacman.d/mirrorlist\n" >> /etc/pacman.conf
+            pacman -Syu --noconfirm --needed python flatpak >/dev/null 2>&1 || exit 1
+            flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+            for a in org.godotengine.GodotSharp com.unity.UnityHub org.vinegarhq.Vinegar io.gdevelop.ide com.orama_interactive.Pixelorama; do
+              flatpak remote-info flathub $a | grep -E "ID:|Version|Installed|Runtime:|End-of-life"; done
+            pacman -Si godot love blender | grep -E "^(Name|Version|Installed)"
+            python3 /repo/tools/test/catalog.py'
   typing:
     name: Emoji menu and keybinds (${{ matrix.on }})
     if: inputs.only != 'android' && !contains(github.event.head_commit.message, '[android]')

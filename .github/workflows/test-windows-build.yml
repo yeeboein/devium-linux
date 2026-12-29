@@ -3,6 +3,9 @@ name: Test building on Windows
 # Runs build-on-windows.cmd on a real Windows computer, the way someone would after downloading it, then starts the ISO.
 on:
   workflow_dispatch:
+    inputs:
+      edition: {description: 'kdeplasma, xfce or mac', default: xfce}
+      version: {description: 'a release like gamma5.5, or main', default: main}
   push:
     branches: [main]
     paths: [build-on-windows.cmd, .github/workflows/test-windows-build.yml]
@@ -31,7 +34,7 @@ jobs:
         run: |
           curl -fsSL -o build-on-windows.cmd https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/build-on-windows.cmd || exit /b 1
           call build-on-windows.cmd -Edition nonsense -Yes && exit /b 1
-          call build-on-windows.cmd -Edition xfce -Yes -Cleanup -Out '%USERPROFILE%\My ISOs' || exit /b 1
+          call build-on-windows.cmd -Edition ${{ inputs.edition || 'xfce' }} -Version ${{ inputs.version || 'main' }} -Yes -Cleanup -Out '%USERPROFILE%\My ISOs' || exit /b 1
       - name: Is everything there, and is the build system gone?
         shell: pwsh
         run: |

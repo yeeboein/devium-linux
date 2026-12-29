@@ -10,7 +10,7 @@ exit /b %ERRORLEVEL%
 # Downloads folder. Everything it needs is in one folder, %LOCALAPPDATA%\DeviumBuild, which it can remove afterwards.
 param(
     [string]$Edition = '',   # empty: ask
-    [string]$Version = 'main',                                           # a branch or a release, like gamma5
+    [string]$Version = 'main',                                           # a branch or a release, like gamma5.5
     [string]$Repo = 'https://github.com/yeeboein/devium-linux',          # or your own copy (fork)
     [string]$Out = '',                                                   # empty: Downloads\Devium
     [switch]$Yes,                                                        # don't ask anything

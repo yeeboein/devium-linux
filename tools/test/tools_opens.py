@@ -35,6 +35,12 @@ with tempfile.TemporaryDirectory() as tmp:
     on = {k: b.isChecked() for k, b in window.pages["home"].switch_buttons.items()}
     good = on == {"focus": True, "lite": False, "glass": False}
     print("   Home page opens" if good else f"   wrong switches: {on}", flush=True)
+    if os.environ.get("PICTURE"):
+        home = window.pages["home"]
+        window.grab().save(os.environ["PICTURE"] + "-top.png")
+        home.verticalScrollBar().setValue(home.verticalScrollBar().maximum())
+        app.processEvents()
+        window.grab().save(os.environ["PICTURE"] + "-end.png")
     page = window.pages["home"]
     for name, _icon, _text, make, _here in tools.studio.features():      # also the ones for another desktop
         try:

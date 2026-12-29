@@ -193,7 +193,10 @@ space each pick needs, and only what you pick is installed.
 - Go through the pages, click **Skip** on any you don't need, then **Install**.
 - **The first time, you can't close Configure until Devium is fully set up.** Let it finish. It takes a few minutes.
 - At the end, **log out and back in** (or restart) so everything is ready.
-- You can run Configure again whenever you want (type "configure" in Spotlight) to add or remove things.
+- You can run Configure again whenever you want to add or remove things: the **Configure** button in Devium Tools, or type
+  "configure" in Spotlight.
+- **Making games?** The "Make games" page has Godot, Unity Hub, Roblox Studio (through Vinegar, not made by Roblox), GDevelop,
+  LÖVE, Blender and Pixelorama.
 - From gamma4.5, new KDE installs start on **Base KDE**, the standard KDE look. Want the Devium look, with its dock and icons? Pick **Devium** or
   **Devium Dark** on the "Look and feel" page, now or later.
 - Want your own? Open Devium Tools > Make it yours > **Layout maker** (see the next section).
@@ -264,7 +267,7 @@ Devium Tools > Make it yours > **Layout maker** shows a small picture of your sc
 Keyboard: select something, then the arrow keys move it along its bar and Delete removes it. In a terminal, `devium-layout` lists the
 layouts and `devium-layout use "Like a Mac"` switches to one. It changes your main screen only, and picking a Devium dock replaces it.
 
-## Icons that grow under your mouse (KDE, from gamma6)
+## Icons that grow under your mouse (KDE, from gamma5.5)
 Works on every panel, KDE's own plain one too, on any side of the screen: Devium Tools > Make it yours > Dock extras >
 **Icons grow under your mouse**. In a terminal: `devium-dock grow on` and `devium-dock grow off`. Only on one panel? Right-click
 that panel, choose **Add or manage widgets** and drag **Growing icons (Devium)** onto it. While you edit a panel the icons stay

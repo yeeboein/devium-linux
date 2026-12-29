@@ -6,14 +6,8 @@
 
 **Devium 1.0**, the first full release.
 
-## New since gamma5 (in the next release)
-- **Magnify on any panel:** the icons can grow under your mouse on every KDE panel, also KDE's own plain one, at the
-  bottom, the top or a side of the screen. Devium Tools > Make it yours > Dock extras > "Icons grow under your mouse", or
-  `devium-dock grow on` (and `off`). For one panel only: right-click it > Add or manage widgets > "Growing icons (Devium)".
-- **Editing a Magnify dock works like any other panel:** the empty strip above it, the icons in the wrong place and the
-  odd height are gone. A Magnify dock you already use is put right by itself after updating.
-- **Window previews on a Magnify dock:** point at an open app and KDE shows its windows again.
-- **Fixed:** the "Dock extras" window in Devium Tools didn't open.
+## New since gamma5.5 (in the next release)
+Nothing yet.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

@@ -402,6 +402,10 @@ class HomePage(Page):
             links.setText(links.text() + f" &nbsp;·&nbsp; <a href='{invite}'>Discord</a>")
         self.add(links)
         self.finish()
+        egg = QLabel("If FKB12 is reading this, hey - yeeboein")
+        egg.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        egg.setStyleSheet("color: rgba(128, 128, 128, 60); font-size: 9px;")
+        self.add(egg)
 
     def switch_state(self, key):
         """Is this quick switch on right now?"""
@@ -1616,6 +1620,9 @@ class Tools(QWidget):
         sl.setSpacing(8)
         sl.addWidget(self.search)
         sl.addWidget(self.nav, 1)
+        self.configure = button(T("Configure"), lambda: ui.launch("devium-setup-wizard"), primary=True, icon="configure")
+        self.configure.setToolTip(T("Add or remove apps and the look"))
+        sl.addWidget(self.configure)
         self.stack = QStackedWidget()
         self.pages = {}
         for key, name, icon, cls in PAGES:
