@@ -17,8 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, SCALE = 1920, 1200, 1.5
 os.makedirs(out, exist_ok=True)
 work = "/tmp/devium-shots"
+lists = [f"{HERE}/../../profile/packages.x86_64"] + ([f"{HERE}/../../editions/xfce/packages.x86_64"] if edition == "xfce" else [])
 subprocess.run(f"rm -rf {work}; mkdir -p {work}/share; cd {work}; bsdtar -xf {iso} arch/boot boot/syslinux; cp {HERE}/* share/; "
-               f"cp {HERE}/../../{'editions/xfce/' if edition == 'xfce' else 'profile/'}packages.x86_64 share/packages", shell=True, check=True)
+               f"cat {' '.join(lists)} > share/packages", shell=True, check=True)
 os.chdir(work)
 params = re.search(r"archisobasedir=\S+ archisosearchuuid=\S+", "".join(open(f, errors="ignore").read() for f in glob.glob("boot/syslinux/*.cfg")))[0]
 subprocess.Popen([sys.executable, "-m", "http.server", "8199", "--bind", "127.0.0.1", "-d", "share"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -52,6 +53,9 @@ def qmp(cmd, **a):
         r = json.loads(qf.readline())
         if "return" in r or "error" in r:
             return r.get("return", r)
+
+
+qmp("qmp_capabilities")
 
 
 def wait(text, limit, start=0):
@@ -95,8 +99,14 @@ def mouse(x, y, click=False):
 
 
 def picture(name, crop=None):
-    qmp("screendump", filename=f"{work}/s.ppm")
+    for _ in range(5):
+        said = qmp("screendump", filename=f"{work}/s.ppm")
+        if os.path.exists("s.ppm"):
+            break
+        print("   no picture yet:", said)
+        time.sleep(2)
     subprocess.run(["convert", "s.ppm"] + (["-crop", "%dx%d+%d+%d" % crop, "+repage"] if crop else []) + [f"{out}/{name}.png"], check=True)
+    os.remove("s.ppm")
     print("picture", name, crop or "", flush=True)
 
 
