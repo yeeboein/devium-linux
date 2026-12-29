@@ -58,7 +58,7 @@ Item {
     }
 
     function otherOpen(w) {
-        const list = Workspace.windowList()
+        const list = Workspace.windows
         for (let i = 0; i < list.length; i++) {
             const o = list[i]
             if (o !== w && o.normalWindow && !o.minimized && key(o) === key(w)) return true
@@ -100,7 +100,7 @@ Item {
     }
 
     Component.onCompleted: {
-        const list = Workspace.windowList()
+        const list = Workspace.windows
         for (let i = 0; i < list.length; i++) watch(list[i])
     }
 }

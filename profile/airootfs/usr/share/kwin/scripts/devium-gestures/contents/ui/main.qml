@@ -29,7 +29,7 @@ Item {
     }
 
     function inUse(desktop) {
-        const wins = Workspace.windowList();
+        const wins = Workspace.windows;
         for (let i = 0; i < wins.length; i++) {
             const w = wins[i];
             if (!w.normalWindow || w.skipTaskbar) continue;
