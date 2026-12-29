@@ -1,5 +1,11 @@
 # The Xfce edition: the desktop, and some apps (take.py runs this).
 time.sleep(10)
 picture("xfce")
+print(sh("tail -5 /home/devium/.config/devium/firstrun.log; u xfconf-query -c xfce4-keyboard-shortcuts -l -v | grep -i devium; u xfconf-query -c xfce4-desktop -l -v | grep last-image"))
+keys("meta_l", "k")
+time.sleep(4)
+picture("xfce-keys")
+quit_apps()
+sh("pkill -f keybinds.py")
 app("xfce-tools", "devium-tools home", "size:1120x700", "wait:3", full=True)
 app("xfce-files", "thunar /home/devium", secs=4, full=True)

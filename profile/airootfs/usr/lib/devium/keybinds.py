@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PyQt6.QtCore import QKeyCombination, Qt, QTimer, pyqtSignal      # noqa: E402
 from PyQt6.QtGui import QIcon, QKeySequence      # noqa: E402
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QCompleter, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,      # noqa: E402
-                             QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
+                             QMessageBox, QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 import devium_ui as ui      # noqa: E402
 import spotlight_keys as K      # noqa: E402
@@ -321,7 +321,8 @@ class Row(QFrame):
         r.setContentsMargins(12, 5, 6, 5)
         name = QLabel(bind.name)
         name.setTextFormat(Qt.TextFormat.PlainText)
-        name.setToolTip(bind.group)
+        name.setToolTip(f"{bind.name} ({bind.group})")
+        name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)      # a long name gives way, not the keys
         r.addWidget(name, 1)
         if sorted(map(str, bind.keys)) != sorted(map(str, bind.usual)) and bind.usual:
             changed = QLabel(usual_label)
@@ -429,6 +430,7 @@ class Keys(QWidget):
         self.area = QScrollArea()
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         col.addWidget(self.area, 1)
         self.note = QLabel()
         self.note.setObjectName("subtitle")

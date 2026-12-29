@@ -12,8 +12,10 @@
 - **Fixed on KDE:** apps open where you left them again, and swiping past the last workspace makes a new one again.
 - **Fixed on KDE:** after picking a dock or a layout, your pinned apps show straight away, instead of one blank icon
   until you log in again.
-- **Fixed on Xfce:** Devium's mountain picture is the wallpaper, instead of Xfce's own.
-- **Fixed:** an extra scroll bar in Devium Tools, and the missing icon next to Health check.
+- **Fixed on Xfce:** Devium's first-login set-up never ran there. Now you get the mountain wallpaper, and the shortcuts
+  work: Meta+T for Devium Tools, Meta+Space for Spotlight, Meta+K for keybinds and more.
+- **Fixed:** an extra scroll bar in Devium Tools, and the missing icon next to Health check. Keys are no longer cut off in the
+  Keybinds window.
 
 ## Planned
 - **Devium updates through normal system updates:** Devium's own files come from a signed online package repo, so

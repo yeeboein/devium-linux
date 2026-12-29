@@ -19,7 +19,7 @@ os.makedirs(out, exist_ok=True)
 work = "/tmp/devium-shots"
 lists = [f"{HERE}/../../profile/packages.x86_64"] + ([f"{HERE}/../../editions/xfce/packages.x86_64"] if edition == "xfce" else [])
 subprocess.run(f"rm -rf {work}; mkdir -p {work}/share; cd {work}; bsdtar -xf {iso} arch/boot boot/syslinux; cp {HERE}/* share/; "
-               f"(cd {HERE}/../../profile/airootfs && tar czf {work}/share/devium.tgz usr/local/bin usr/lib/devium/*.py usr/share/kwin/scripts); "
+               f"(cd {HERE}/../../profile/airootfs && tar czf {work}/share/devium.tgz usr/local/bin usr/lib/devium/*.py usr/share/kwin/scripts etc/xdg/autostart/devium-firstrun.desktop); "
                f"cat {' '.join(lists)} > share/packages", shell=True, check=True, executable="/bin/bash")
 os.chdir(work)
 params = re.search(r"archisobasedir=\S+ archisosearchuuid=\S+", "".join(open(f, errors="ignore").read() for f in glob.glob("boot/syslinux/*.cfg")))[0]
