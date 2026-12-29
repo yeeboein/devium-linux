@@ -9,9 +9,10 @@ def layout(name, *more):
     time.sleep(6)
 
 
+PINS = ["applications:" + a + ".desktop" for a in "org.kde.dolphin firefox org.kde.konsole org.kde.kate devium-tools systemsettings".split()]
 PIN = """u qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'panels().forEach(function(p){
 ["org.kde.plasma.icontasks","org.devium.growing"].forEach(function(t){p.widgets(t).forEach(function(w){w.currentConfigGroup=["General"];
-w.writeConfig("launchers","applications:org.kde.dolphin.desktop,applications:firefox.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop,applications:devium-tools.desktop,applications:systemsettings.desktop");w.reloadConfig()})})})'"""
+w.writeConfig("launchers",%s);w.reloadConfig()})})})'""" % json.dumps(PINS)
 sh("u kscreen-doctor output.1.scale.1.5; u kbuildsycoca6")
 sh("u python3 /usr/lib/devium/devium_icons.py all", 90)
 dock("Dark glass")
@@ -23,12 +24,12 @@ print(sh("u devium-dock | grep ●; journalctl -b --no-pager -o cat | grep -i 'd
 
 T = "devium-tools "
 for page in "home apps getapps updates yours look backup drivers health storage controllers keyboard myface settings startup clean speed battery privacy secureboot printers developer coding windows fix".split():
-    app("tools-" + page, T + page, "size:1120x700", *(["type:obsidian"] if False else []), "wait:3")
+    app("tools-" + page, T + page, "size:1120x700", "wait:3")
 app("tools-end", T + "home", "size:1120x700", "end")
 for page in ("Welcome", "Web browser", "Languages", "Gaming", "Make games", "Look and feel", "Customise", "Summary"):
     app("configure-" + page.split()[-1].lower(), "devium-setup-wizard", "go:" + page, "wait:1")
 for name, tile in (("accent", "Accent"), ("shape", "Icon shape"), ("folders", "Folder"), ("windows", "Window"), ("bootmenu", "Boot menu"), ("login", "Login"), ("dockextras", "Dock extras"),
-                   ("codes", "Look code"), ("daynight", "Day and night"), ("widgets", "Widgets"), ("layout", "Layout maker")):
+                   ("codes", "Look code"), ("daynight", "Day and night"), ("layout", "Layout maker")):
     app("yours-" + name, T + "yours", "click:" + tile, "wait:3")
 app("spotlight", "devium-spotlight", "type:fire", "wait:2", full=True)
 app("spotlight-maths", "devium-spotlight", "type:10 km in miles", "wait:2", full=True)
@@ -40,10 +41,10 @@ app("wallpaper", "devium-wallpaper gui", "wait:2")
 sh(f"cp /usr/share/wallpapers/DeviumLock/contents/images/1920x1080.jpg /home/devium/Pictures/mountain.jpg; chown devium: /home/devium/Pictures/mountain.jpg")
 app("shot", "devium-shot /home/devium/Pictures/mountain.jpg", "wait:2")
 app("terminal", "konsole -e bash -ic 'clear; fastfetch; exec bash'", secs=5)
-app("support", "konsole -e bash -ic 'support | head -40; exec bash'", secs=5)
+app("support", "konsole -e bash -ic 'support | head -28; exec bash'", secs=5)
 
 if not only or "menu" in only:
-    keys("meta_l")
+    sh("u qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.activateLauncherMenu")
     time.sleep(3)
     picture("menu")
     keys("esc")
@@ -75,4 +76,8 @@ for name in ("windows", "mac", "side", "coder", "widgets"):
     layout(name)
     sh(PIN)
     time.sleep(4)
+    if name in ("windows", "mac", "side"):
+        sh("u -b dolphin /home/devium")
+        time.sleep(4)
     picture("layout-" + name)
+    quit_apps()

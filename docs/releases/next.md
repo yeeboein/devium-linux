@@ -10,6 +10,8 @@
 - **Fixed:** building Devium on Windows could stop with "Kernel panic ... IO-APIC + timer doesn't work". Download
   `build-on-windows.cmd` again to get the fix.
 - **Fixed on KDE:** apps open where you left them again, and swiping past the last workspace makes a new one again.
+- **Fixed on KDE:** after picking a dock or a layout, your pinned apps show straight away, instead of one blank icon
+  until you log in again.
 - **Fixed on Xfce:** Devium's mountain picture is the wallpaper, instead of Xfce's own.
 - **Fixed:** an extra scroll bar in Devium Tools, and the missing icon next to Health check.
 

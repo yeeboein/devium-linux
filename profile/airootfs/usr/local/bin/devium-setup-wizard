@@ -1075,7 +1075,7 @@ class Wizard(QWidget):
               "p.widgets().forEach(function(w){ w.remove(); });"
               "var k=p.addWidget('org.kde.plasma.kickoff');" + icon +
               "var t=p.addWidget('org.kde.plasma.icontasks'); t.currentConfigGroup=['General'];"
-              "t.writeConfig('launchers','" + ",".join(launchers) + "'); t.writeConfig('iconSpacing','2');"
+              "t.writeConfig('launchers','" + ",".join(launchers) + "'.split(',')); t.writeConfig('iconSpacing','2');"
               " t.reloadConfig();"
               + "".join(f"p.addWidget('{w}');" for w in right) + " });")
         # A layout of your own (Layout maker) stays as it is: only the colours and icons change

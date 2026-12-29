@@ -493,7 +493,7 @@ function gap() {
 if (V.gap) gap();
 var t = dock.addWidget('org.kde.plasma.icontasks');
 t.currentConfigGroup = ['General'];
-t.writeConfig('launchers', V.launchers);
+t.writeConfig('launchers', V.launchers.split(','));
 t.writeConfig('iconSpacing', V.spacing);
 t.reloadConfig();
 extra.forEach(function(x) { dock.addWidget(x); });

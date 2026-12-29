@@ -222,7 +222,7 @@ function setUp(w, size) {
     w.currentConfigGroup = ['General'];
     if (kind(w.type) == 'org.kde.plasma.icontasks') {
         var from = old && old.set.groups.General && old.set.groups.General.keys.launchers;
-        w.writeConfig('launchers', from || V.pins);
+        w.writeConfig('launchers', String(from || V.pins).split(','));
     }
     if (!old && w.type == 'org.kde.plasma.kickoff' && V.logo) w.writeConfig('icon', V.logo);
     if (w.type == 'org.kde.plasma.digitalclock' && size) {      /* the date goes below the time, or next to it on a thin bar */

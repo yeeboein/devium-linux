@@ -18,8 +18,8 @@ W, H, SCALE = 1920, 1200, 1.5
 os.makedirs(out, exist_ok=True)
 work = "/tmp/devium-shots"
 lists = [f"{HERE}/../../profile/packages.x86_64"] + ([f"{HERE}/../../editions/xfce/packages.x86_64"] if edition == "xfce" else [])
-subprocess.run(f"rm -rf {work}; mkdir -p {work}/share; cd {work}; bsdtar -xf {iso} arch/boot boot/syslinux; cp {HERE}/* {HERE}/../../profile/airootfs/usr/local/bin/devium-{{firstrun,wallpaper}} share/; "
-               f"for s in remember-windows gestures; do cp {HERE}/../../profile/airootfs/usr/share/kwin/scripts/devium-$s/contents/ui/main.qml share/$s.qml; done; "
+subprocess.run(f"rm -rf {work}; mkdir -p {work}/share; cd {work}; bsdtar -xf {iso} arch/boot boot/syslinux; cp {HERE}/* share/; "
+               f"(cd {HERE}/../../profile/airootfs && tar czf {work}/share/devium.tgz usr/local/bin usr/lib/devium/*.py usr/share/kwin/scripts); "
                f"cat {' '.join(lists)} > share/packages", shell=True, check=True, executable="/bin/bash")
 os.chdir(work)
 params = re.search(r"archisobasedir=\S+ archisosearchuuid=\S+", "".join(open(f, errors="ignore").read() for f in glob.glob("boot/syslinux/*.cfg")))[0]
@@ -165,7 +165,7 @@ for line in ("devium", "devium", "exec sudo env PS1= TERM=dumb bash --norc --noe
 print("root:", sh("id -un; free -m | sed -n 2p"))
 if not only or "installer" in only:
     pass
-sh("mkdir -p /root-shots; cd /root-shots; for f in drive.py guest.sh packages; do curl -sO http://10.0.2.2:8199/$f; done; cp packages /root/packages; chmod -R a+rX /root-shots")
+sh("mkdir -p /root-shots; cd /root-shots; for f in drive.py guest.sh packages devium.tgz; do curl -sO http://10.0.2.2:8199/$f; done; cp packages /root/packages; chmod -R a+rX /root-shots")
 sh(f"EDITION={edition} bash /root-shots/guest.sh", 600, True)
 sh("systemctl start " + ("lightdm" if edition == "xfce" else "sddm"), 60, True)
 for _ in range(60):

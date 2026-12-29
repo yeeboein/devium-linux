@@ -37,7 +37,7 @@ if [[ ! -d /run/archiso && -s $STATE/dock-launchers ]] && command -v qdbus6 >/de
         js="panels().forEach(function(p){ if (p.location!='bottom') return;
               p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General'];
                 if (String(w.readConfig('launchers','')).length==0) {
-                  w.writeConfig('launchers','$launchers'); w.reloadConfig(); } }); });"
+                  w.writeConfig('launchers','$launchers'.split(',')); w.reloadConfig(); } }); });"
         qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1
     ) &
 fi
@@ -113,7 +113,7 @@ if [[ -d /run/archiso ]]; then
               p.widgets().forEach(function(w){
                 if (w.type=='org.kde.plasma.kickoff') w.remove();
                 if (w.type=='org.kde.plasma.icontasks') { w.currentConfigGroup=['General'];
-                  w.writeConfig('launchers','applications:devium-install.desktop,applications:devium-about.desktop');
+                  w.writeConfig('launchers',['applications:devium-install.desktop','applications:devium-about.desktop']);
                   w.reloadConfig(); } }); });"
         for q in qdbus6 qdbus; do
             command -v $q >/dev/null && $q org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" && break
