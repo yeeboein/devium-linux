@@ -169,6 +169,12 @@ for _ in range(60):
     if sh("pgrep -u devium -x 'plasmashell|xfdesktop'"):
         break
     time.sleep(1)
+else:
+    print("The desktop didn't start.")
+    sh("systemctl status display-manager --no-pager | tail; journalctl -b --no-pager -p warning | tail -20", 60, True)
+    picture("no-desktop")
+    vm.kill()
+    sys.exit(1)
 time.sleep(18)
 exec(compile(open(f"{HERE}/tour_{edition}.py").read(), f"tour_{edition}.py", "exec"))
 vm.kill()
