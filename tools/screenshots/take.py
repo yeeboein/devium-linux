@@ -164,7 +164,7 @@ if not only or "installer" in only:
     pass
 sh("mkdir -p /root-shots; cd /root-shots; for f in drive.py guest.sh packages; do curl -sO http://10.0.2.2:8199/$f; done; cp packages /root/packages; chmod -R a+rX /root-shots")
 sh(f"EDITION={edition} bash /root-shots/guest.sh", 600, True)
-sh("systemctl start sddm lightdm 2>/dev/null")
+sh("systemctl start " + ("lightdm" if edition == "xfce" else "sddm"), 60, True)
 for _ in range(60):
     if sh("pgrep -u devium -x 'plasmashell|xfdesktop'"):
         break
