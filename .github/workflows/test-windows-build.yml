@@ -54,6 +54,28 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  slow:
+    name: Starts without Hypervisor Platform
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - name: Build in the slow mode until the first packages are in
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/build-on-windows.cmd -OutFile build-on-windows.cmd
+          $env:DEVIUM_BUILD_SLOW = '1'
+          $p = Start-Process cmd.exe -ArgumentList '/c build-on-windows.cmd -Edition xfce -Yes >log.txt 2>&1' -PassThru
+          $start = Get-Date; $seen = ''
+          while (((Get-Date) - $start).TotalMinutes -lt 35 -and -not $p.HasExited) {
+            Start-Sleep 5
+            $s = [IO.File]::Open("$PWD\log.txt", 'Open', 'Read', 'ReadWrite'); $log = (New-Object IO.StreamReader $s).ReadToEnd(); $s.Close()
+            if ($log -match 'Kernel panic|Stopped:') { break }
+            if ($log -match 'Getting Devium') { $seen = 'yes'; break }
+          }
+          "After $([int]((Get-Date) - $start).TotalMinutes) minutes:"; $log -split "`n" | Select-Object -Last 25
+          taskkill /f /t /pid $p.Id | Out-Null
+          if (-not $seen) { throw 'It did not get that far' }
+
   boots:
     name: The ISO starts
     needs: windows

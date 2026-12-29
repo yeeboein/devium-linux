@@ -60,6 +60,7 @@ if (-not $Edition) {
 
 # 1. The part of Windows that makes virtual machines fast. It works without, only much slower.
 $fast = (Get-CimInstance Win32_OptionalFeature -Filter "Name='HypervisorPlatform'").InstallState -eq 1
+if ($env:DEVIUM_BUILD_SLOW) { $fast = $false }      # for tests: do as if that part is off
 if (-not $fast -and -not $Yes) {
     Write-Host 'Windows can run the build many times faster if "Windows Hypervisor Platform" is on. It is part of Windows.'
     if ((Read-Host 'Turn it on? Windows asks for permission and you have to restart once. y or n') -match '^y') {
@@ -161,7 +162,9 @@ $cores = [math]::Max(1, [math]::Min(16, [int]$pc.NumberOfLogicalProcessors))
 $accel = if ($fast) { @('-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg') } else { @('-accel', 'tcg') }
 Say "Building $Edition ($Version). This takes about half an hour on a fast computer, and a few hours on an older one. You can keep using your computer, but don't let it sleep."
 $ErrorActionPreference = 'Continue'      # what QEMU says on the side is not an error
-& .\qemu\qemu-system-x86_64.exe @accel -m $memory -smp $cores -display none -monitor none -serial stdio -no-reboot `
+# -tsc: without it Linux gives its clock 13 ms to prove it works, and on a slow or busy Windows computer that is too short
+# ("Kernel panic: IO-APIC + timer doesn't work"). Now it waits as long as it takes.
+& .\qemu\qemu-system-x86_64.exe @accel -cpu 'qemu64,-tsc' -m $memory -smp $cores -display none -monitor none -serial stdio -no-reboot `
     -drive 'file=disk.qcow2,if=none,id=system,discard=unmap,cache=unsafe' -device 'virtio-blk-pci,drive=system,bootindex=1' `
     -drive 'file=iso.img,format=raw,if=none,id=iso' -device 'virtio-blk-pci,drive=iso,serial=devium-iso' `
     -drive 'file=result.img,format=raw,if=none,id=result' -device 'virtio-blk-pci,drive=result,serial=devium-result' `
