@@ -96,11 +96,11 @@ More in [docs/screenshots/real](docs/screenshots/real).
 
 ## Download
 
-**Latest: gamma5** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma5))
+**Latest: gamma5.5** ([what's new](https://github.com/yeeboein/devium-linux/releases/tag/gamma5.5))
 
-- **[Devium KDE Plasma (gamma5)](https://github.com/yeeboein/devium-linux/releases/download/gamma5/devium-kdeplasma-gamma5-x86_64.iso)**: the main one, for most computers (1.9 GB)
-- **[Devium Xfce (gamma5)](https://github.com/yeeboein/devium-linux/releases/download/gamma5/devium-xfce-gamma5-x86_64.iso)**: lighter, for old laptops (1.6 GB)
-- **[Devium for Mac, Beta (gamma5)](https://github.com/yeeboein/devium-linux/releases/download/gamma5/devium-mac-gamma5-x86_64.iso)**: for Intel MacBooks (Air and Pro), still in beta; Apple chip Macs: see [docs/MACBOOK.md](docs/MACBOOK.md) (2.0 GB)
+- **[Devium KDE Plasma (gamma5.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma5.5/devium-kdeplasma-gamma5.5-x86_64.iso)**: the main one, for most computers (1.9 GB)
+- **[Devium Xfce (gamma5.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma5.5/devium-xfce-gamma5.5-x86_64.iso)**: lighter, for old laptops (1.6 GB)
+- **[Devium for Mac, Beta (gamma5.5)](https://github.com/yeeboein/devium-linux/releases/download/gamma5.5/devium-mac-gamma5.5-x86_64.iso)**: for Intel MacBooks (Air and Pro), still in beta; Apple chip Macs: see [docs/MACBOOK.md](docs/MACBOOK.md) (2.0 GB)
 
 First time? The [guide](docs/GUIDE.md) walks you through putting it on a USB stick or in a VM.
 
