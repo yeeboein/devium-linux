@@ -339,6 +339,7 @@ PlasmoidItem {
     // nothing in it: opening it each time would be late, and KDE would fade it in and out.
     Window {
         id: big
+        transientParent: null      // Plasma never hides a panel that still has a window of its own open
         readonly property int beyond: 7 + root.o.grow_most + root.o.lift + (root.o.hop ? 9 : 0) + root.o.name_away + (root.upright ? name.widest + 20 : name.height)          // how far it reaches past the panel: the grown part and the name
         property bool shown: false
         property int left: 0                      // where the panel's corner is in this window

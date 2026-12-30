@@ -403,6 +403,7 @@ Item {
     // nothing in it: opening it each time would be late, and KDE would fade it in and out.
     Window {
         id: big
+        transientParent: null      // Plasma never hides a panel that still has a window of its own open
         readonly property var panel: dock.Window.window
         readonly property int beyond: 7 + dock.o.grow_most + dock.o.lift + (dock.o.hop ? 9 : 0) + dock.o.name_away + (dock.upright ? name.widest + 20 : name.height)
         property bool shown: false
