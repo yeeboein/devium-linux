@@ -291,16 +291,19 @@ to try it. Your real dock only changes when you press **Use it**.
 - **Growing icons:** how much they grow, how many neighbours grow along, how fast, and more.
 - **The rest:** place, size, corners, colours, names, open apps and the clock. The small arrow next to an option puts it back.
 
-## Your own lock screen and boot screen (from gamma6)
-**Devium Tools > Make it yours > Lock screen** (KDE) and **> Boot screen**. Drag things where you want them, press **Add** for clocks,
-widgets, words, pictures and GIFs, and click one to change its size, colour and movement. Arrow keys nudge it, Delete takes it away.
-- The lock screen is only the background: KDE's own password box stays on top. **Try it** shows it without locking anything.
+## Your own lock screen, boot screen and boot menu (from gamma6)
+**Devium Tools > Make it yours > Lock screen** (KDE), **> Boot screen** and **> Boot menu > Design your own**. All three work the same way:
+
+- Start from a template or from nothing. On the left are words, shapes and more; on the right is everything about what you picked.
+- Drag to move, pull the white dots to resize, and use the round arrow to turn. Lines help you put things in the middle or in a row.
+- Shift + click picks several. Ctrl+Z undoes, Ctrl+C and Ctrl+V copy, Delete removes, the arrow keys move a little. Right-click for more.
+- The password box and the list of systems can go anywhere and look how you like, but they can't be removed: you need them.
 - Weather and music on the lock screen can be seen by anyone who walks past.
-- **Back to normal** brings back the one from before.
+- The boot screen and boot menu need your password to save. If anything fails, the one you have stays. **Back to normal** undoes it all.
 
-**Tip for beginners:** if you break the look, Devium Tools > Make it yours > **Reset desktop** puts it back.
-
----
+### Design codes
+**Make it yours > Design codes** turns your design into a short code for a friend. Tick what goes in: colours, icons, dock, lock screen, boot
+screen, boot menu. When you paste a code, tick what you want from it. Your own pictures and your town are never in a code.
 
 ## 10. Updating Devium
 
