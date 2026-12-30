@@ -71,6 +71,7 @@ if not only or "lockscreen" in only:
     picture("lockscreen")
     print(sh("journalctl -b --no-pager -o cat | grep -i 'kscreenlocker\\|devium.lock\\|LockItem\\|LockBack' | sort | uniq -c | tail -20; loginctl unlock-sessions"))
     time.sleep(3)
+    print("greeter says:", sh("cd /tmp; u timeout 6 /usr/lib/kscreenlocker_greet --testing 2>&1 | tail -15"))
     print("off:", sh("u python3 /usr/lib/devium/lock_screen.py off; cat /home/devium/.config/kscreenlockerrc"))
 if not only or "bootscreen" in only:      # the way Devium Tools saves it
     print("boot:", sh("""mkdir -p /home/devium/b; cat > /tmp/b.py <<'EOF'

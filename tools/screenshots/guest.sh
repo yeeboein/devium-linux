@@ -8,7 +8,7 @@ for _ in 1 2 3; do pacman-key --list-keys >/dev/null 2>&1 && break; sleep 5; don
 echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > /etc/pacman.d/mirrorlist
 pacman -Sy --noconfirm --needed $(cat /tmp/want) firefox $EXTRA >/tmp/pac.log || { tail -5 /tmp/pac.log; pacman -Sy --noconfirm --needed python-pillow python-requests python-yaml fastfetch git firefox >/dev/null; }
 pacman -Q python-pillow firefox
-tar xzf /root-shots/devium.tgz -C / --no-same-owner; chmod a+rx /usr/local/bin/*      # Devium from this checkout, so fixes are in the pictures
+tar xzf /root-shots/devium.tgz -C / --no-same-owner; chmod -R a+rX /usr/lib/devium /usr/lib/qt6/qml/org/devium /usr/share/plasma; chmod a+rx /usr/local/bin/* /usr/lib/devium/*      # Devium from this checkout, so fixes are in the pictures
 fc-cache -rs
 sed -i 's#"/run/archiso"#"/run/archiso-x"#' /usr/lib/devium/devium_ui.py
 sed -i 's#/run/archiso#/run/archiso-x#g' /usr/local/bin/devium-{firstrun,setup-wizard,tools}
