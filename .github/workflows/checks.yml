@@ -18,6 +18,6 @@ jobs:
       - name: Install checkers
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck desktop-file-utils python3-pil python3-pyqt6 python3-pyqt6.qtsvg python3-yaml libegl1 libopengl0 libxkbcommon0
-          pip install -q --break-system-packages PyQt6 pillow      # as new as on Arch, with Qt Quick for the editors
+          pip install -q --break-system-packages --ignore-installed PyQt6 pillow      # as new as on Arch, with Qt Quick for the editors
       - name: Run Devium's code checks
         run: tools/check-code.sh
