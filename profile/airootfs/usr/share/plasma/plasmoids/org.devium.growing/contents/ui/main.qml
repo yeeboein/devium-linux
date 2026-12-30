@@ -19,14 +19,14 @@ PlasmoidItem {
                                     "org.kde.plasma.trash", "org.kde.plasma.icon", "org.kde.plasma.quicklaunch", "org.kde.plasma.showdesktop"]
     readonly property var panel: root.Window.window
     property Item row: null                   // the layout that holds every widget of the panel
-    property var icons: []                    // [{icon, item, hide, quiet, task, applet, tip}]
+    property var icons: []                    // [{icon, item, hide, copy, quiet, task, applet, tip}], in the order they are on the panel
     property var under: null                  // the one under the mouse
     property real mouse: -1
     property real amount: 0                   // 0: at rest, 1: fully grown; in between while the mouse comes and goes
     Behavior on amount { enabled: Kirigami.Units.longDuration > 1; NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
     onAmountChanged: draw()
     onMouseChanged: draw()
-    onWorksChanged: if (!works) rest()
+    onWorksChanged: if (works) big.prepare(); else { rest(); big.visible = !wayland }
 
     Component { id: hider; Scale {} }
     Loader { id: layer; source: root.wayland ? "Layer.qml" : "X11.qml" }
@@ -57,15 +57,19 @@ PlasmoidItem {
         if (!row && !findRow()) return
         const found = []
         for (const c of row.children) if (growing.indexOf(plugin(c)) >= 0 && c.visible) look(c, found, c.applet, null, null)
-        for (const i of icons) if (!found.some(f => f.item === i.item)) { show(i); if (i.quiet) i.quiet.destroy() }
+        for (const i of icons) if (!found.some(f => f.item === i.item)) { show(i); if (i.quiet) i.quiet.destroy(); i.copy.destroy() }
         for (const f of found) {
             const old = icons.find(i => i.item === f.item)
             f.hide = old ? old.hide : hider.createObject(f.item)
+            f.copy = old ? old.copy : grown.createObject(big.contentItem)
+            f.copy.icon = f.icon
+            f.copy.task = f.task
             f.quiet = old && old.tip === f.tip ? old.quiet : f.tip ? quiet.createObject(root, {target: f.tip}) : null
             if (old && old.quiet && old.quiet !== f.quiet) old.quiet.destroy()
             if (!old) f.item.transform = [f.hide]
         }
         icons = found
+        big.prepare()
         draw()
     }
     function show(i) { if (i.item && i.hide) i.hide.xScale = 1 }
@@ -74,6 +78,11 @@ PlasmoidItem {
         amount = 0
         under = null
         big.shut()
+    }
+    // where an icon is on the panel, also while it is hidden there
+    function placeOf(i) {
+        const inside = i.icon.mapToItem(i.item, i.icon.width / 2, i.icon.height / 2)
+        return i.item.parent.mapToItem(null, i.item.x + inside.x, i.item.y + inside.y)
     }
     function draw() {
         if (!works || amount <= 0) {
@@ -86,18 +95,37 @@ PlasmoidItem {
         let best = null, nearest = 1e9
         const list = []
         for (const i of icons) {
-            if (!i.item || !i.hide || !i.item.visible) continue
+            if (!i.item || !i.hide || !i.item.visible || !i.item.parent) { if (i.copy) i.copy.size = 0; continue }
             const size = Math.max(i.icon.paintedWidth, i.icon.paintedHeight) || Math.min(i.icon.width, i.icon.height)
-            i.hide.xScale = 1      // where it is can only be seen while it isn't hidden
-            const at = i.icon.mapToItem(null, i.icon.width / 2, i.icon.height / 2)
-            const off = Math.abs((upright ? at.y : at.x) - mouse), far = off / (size * 2.2)
+            const at = placeOf(i), along = upright ? at.y : at.x, off = Math.abs(along - mouse), far = off / (size * 2.2)
             if (off < nearest && off < size * 1.1) { best = i; nearest = off }
+            const more = Math.round(Math.min(size * 0.55, 36))
             const near = far < 1 ? Math.pow(Math.cos(far * Math.PI / 2), 2) : 0
-            if (near > 0) list.push({of: i, x: at.x, y: at.y, size: size, more: Math.round(Math.min(size * 0.55, 36)), near: near})
-            i.hide.xScale = near > 0 && big.drawn ? 0 : 1
+            list.push({of: i, along: along, across: upright ? at.x : at.y, size: size, more: more, near: near, now: size + more * near * amount, push: 0})
+        }
+        // Big icons push the others aside. The spot under the mouse never moves, so you always click the one you see.
+        list.sort((a, b) => a.along - b.along)
+        const short = (a, b) => Math.max(0, (a.now + b.now) / 2 + 3 * amount - (b.along - a.along)) * Math.min(1, amount)
+        let right = list.findIndex(e => e.along > mouse)
+        if (right < 0) right = list.length
+        if (right > 0 && right < list.length) {
+            const a = list[right - 1], b = list[right], part = (mouse - a.along) / Math.max(1, b.along - a.along), d = short(a, b)
+            a.push = -d * part
+            b.push = d * (1 - part)
+        }
+        for (let n = right - 2; n >= 0; n--) list[n].push = list[n + 1].push - short(list[n], list[n + 1])
+        for (let n = right + 1; n < list.length; n++) list[n].push = list[n - 1].push + short(list[n - 1], list[n])
+        for (const e of list) {
+            const c = e.of.copy
+            c.more = e.more
+            c.size = e.size
+            c.now = e.now
+            c.near = e.near
+            c.along = e.along + e.push
+            c.across = e.across
+            e.of.hide.xScale = big.drawn ? 0 : 1
         }
         if ((under ? under.item : null) !== (best ? best.item : null)) under = best
-        big.icons = list
     }
     function nameOf(i) {
         if (!i || !i.applet) return ""
@@ -166,14 +194,85 @@ PlasmoidItem {
         }
     }
 
+    // while you're there: apps open and close, and the panel gets longer or moves
+    Timer {
+        interval: 33
+        repeat: true
+        running: root.amount > 0
+        onTriggered: { big.follow(); root.draw() }
+    }
+
+    Component {      // one for each icon, and it stays with that icon: nothing is loaded again while the mouse moves
+        id: grown
+        Item {
+            id: copy
+            property var icon: null
+            property var task: null
+            property real size: 0
+            property real now: 0
+            property real more: 0
+            property real near: 0
+            property real along: 0
+            property real across: 0
+            visible: big.shown && size > 0
+            width: now
+            height: now
+            z: near
+            // it grows away from the edge of the screen
+            x: !root.upright ? big.left + along - now / 2 : big.left + (root.edge === PlasmaCore.Types.LeftEdge ? across - size / 2 : across + size / 2 - now)
+            y: root.upright ? big.top + along - now / 2 : big.top + (root.edge === PlasmaCore.Types.TopEdge ? across - size / 2 : across + size / 2 - now)
+            Kirigami.Icon {
+                width: Math.ceil(copy.size) + copy.more
+                height: width
+                scale: width > 0 ? copy.now / width : 1
+                transformOrigin: Item.TopLeft
+                roundToIconSize: false
+                animated: false
+                source: copy.icon ? copy.icon.source : ""
+                isMask: copy.icon ? copy.icon.isMask : false
+                Kirigami.Theme.inherit: false
+                Kirigami.Theme.textColor: colours.ink
+            }
+            Rectangle {      // the number of new messages
+                readonly property var launcher: copy.task ? copy.task.smartLauncherItem : null
+                visible: !!launcher && launcher.countVisible && launcher.count > 0
+                anchors { right: parent.right; top: parent.top }
+                height: Math.round(copy.now * 0.38)
+                width: Math.max(height, number.implicitWidth + height * 0.5)
+                radius: height / 2
+                color: colours.bright
+                Text {
+                    id: number
+                    anchors.centerIn: parent
+                    text: parent.launcher ? (parent.launcher.count > 99 ? "99+" : parent.launcher.count) : ""
+                    color: colours.brightInk
+                    font.pixelSize: Math.max(8, parent.height * 0.65)
+                }
+            }
+        }
+    }
+
+    // As long as the edge of the screen, so it never has to change when the panel does. On Wayland it is always there with
+    // nothing in it: opening it each time would be late, and KDE would fade it in and out.
     Window {
         id: big
         readonly property int beyond: root.upright ? 340 : 72          // how far it reaches past the panel: the grown part and the name
         property bool shown: false
+        property bool drawn: false                // only then the icons on the panel hide, so nothing blinks
+        property int left: 0                      // where the panel's corner is in this window
+        property int top: 0
         // X11 only lets clicks through if that is asked for while the window is open, and forgets it when it closes.
         // So there it stays open, out of sight, until it is needed.
         property bool through: root.wayland
+        flags: Qt.ToolTip | Qt.FramelessWindowHint | (through ? Qt.WindowTransparentForInput : 0) | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
+        color: "transparent"
+        visible: false
         Component.onCompleted: if (!root.wayland) { x = -5000; y = -5000; width = 1; height = 1; visible = true }
+        function prepare() {
+            if (!root.wayland || !root.works || !root.panel || visible) return
+            fits()
+            visible = true
+        }
         function open() {
             shown = true
             if (!root.wayland) { through = false; through = true }
@@ -182,87 +281,42 @@ PlasmoidItem {
         }
         function shut() {
             shown = drawn = false
-            icons = []
-            if (root.wayland) visible = false
-            else x = -5000 - width
+            if (!root.wayland) x = -5000 - width
         }
-        property int side: 0                      // a short panel leaves room for its first and last icon to grow sideways
-        property var icons: []
-        property bool drawn: false                // only then the icons on the panel hide, so nothing blinks
-        flags: Qt.ToolTip | Qt.FramelessWindowHint | (through ? Qt.WindowTransparentForInput : 0) | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
-        color: "transparent"
-        visible: false
         function fits() {
-            const p = root.panel, room = root.upright ? root.Screen.height - p.height : root.Screen.width - p.width
-            side = room > 100 ? 40 : 0
-            width = p.width + (root.upright ? beyond : 2 * side)
-            height = p.height + (root.upright ? 2 * side : beyond)
-            x = p.x - (root.upright ? (root.edge === PlasmaCore.Types.RightEdge ? beyond : 0) : side)
-            y = p.y - (root.upright ? side : root.edge === PlasmaCore.Types.BottomEdge ? beyond : 0)
-            screen = Qt.application.screens.find(s => s.name === root.Screen.name) || screen
-            layer.item.place(big, x - root.Screen.virtualX, y - root.Screen.virtualY)
+            const p = root.panel, s = root.Screen, there = Qt.application.screens.find(a => a.name === s.name)
+            if (there && screen !== there && screen.name !== s.name) {
+                if (root.wayland) visible = false      // it can only pick a screen while it is closed
+                screen = there
+            }
+            width = root.upright ? p.width + beyond : s.width
+            height = root.upright ? s.height : p.height + beyond
+            x = root.upright ? p.x - (root.edge === PlasmaCore.Types.RightEdge ? beyond : 0) : s.virtualX
+            y = root.upright ? s.virtualY : p.y - (root.edge === PlasmaCore.Types.BottomEdge ? beyond : 0)
+            left = p.x - x
+            top = p.y - y
+            layer.item.place(big, x - s.virtualX, y - s.virtualY)
         }
-        // where the panel's corner is in this window
-        readonly property int left: root.upright ? (root.edge === PlasmaCore.Types.RightEdge ? beyond : 0) : side
-        readonly property int top: root.upright ? side : root.edge === PlasmaCore.Types.BottomEdge ? beyond : 0
+        function follow() {
+            const p = root.panel, dx = p.x - x - left, dy = p.y - y - top
+            if (dx === 0 && dy === 0) return
+            root.mouse -= root.upright ? dy : dx      // the panel moved, the mouse didn't
+            fits()
+        }
         onFrameSwapped: if (shown && !drawn) { drawn = true; root.draw() }
 
-        Repeater {
-            model: big.icons.length
-            Item {
-                id: copy
-                required property int index
-                readonly property var it: big.icons[index] || null
-                readonly property real now: it ? it.size + it.more * it.near * root.amount : 0
-                width: now
-                height: now
-                z: it ? it.near : 0
-                // it grows away from the edge of the screen
-                x: !it ? 0 : !root.upright ? Math.max(0, Math.min(big.width - now, big.left + it.x - now / 2))
-                   : big.left + (root.edge === PlasmaCore.Types.LeftEdge ? it.x - it.size / 2 : it.x + it.size / 2 - now)
-                y: !it ? 0 : root.upright ? Math.max(0, Math.min(big.height - now, big.top + it.y - now / 2))
-                   : big.top + (root.edge === PlasmaCore.Types.TopEdge ? it.y - it.size / 2 : it.y + it.size / 2 - now)
-                Kirigami.Icon {
-                    width: copy.it ? Math.ceil(copy.it.size) + copy.it.more : 0
-                    height: width
-                    scale: width > 0 ? copy.now / width : 1
-                    transformOrigin: Item.TopLeft
-                    roundToIconSize: false
-                    animated: false
-                    source: copy.it ? copy.it.of.icon.source : ""
-                    isMask: copy.it ? copy.it.of.icon.isMask : false
-                    Kirigami.Theme.inherit: false
-                    Kirigami.Theme.textColor: colours.ink
-                }
-                Rectangle {      // the number of new messages
-                    readonly property var launcher: copy.it && copy.it.of.task ? copy.it.of.task.smartLauncherItem : null
-                    visible: !!launcher && launcher.countVisible && launcher.count > 0
-                    anchors { right: parent.right; top: parent.top }
-                    height: Math.round(copy.now * 0.38)
-                    width: Math.max(height, number.implicitWidth + height * 0.5)
-                    radius: height / 2
-                    color: colours.bright
-                    Text {
-                        id: number
-                        anchors.centerIn: parent
-                        text: parent.launcher ? (parent.launcher.count > 99 ? "99+" : parent.launcher.count) : ""
-                        color: colours.brightInk
-                        font.pixelSize: Math.max(8, parent.height * 0.65)
-                    }
-                }
-            }
-        }
         Rectangle {
             id: name
             readonly property string says: root.ownName ? root.nameOf(root.under) : ""
-            readonly property var it: big.icons.find(i => root.under && i.of.item === root.under.item) || null
-            readonly property real past: it ? it.size / 2 + it.more * it.near * root.amount + 5 : 0      // from the icon's middle to the name
-            visible: says !== "" && it !== null
+            readonly property var it: root.under ? root.under.copy : null
+            readonly property real past: it ? it.now - it.size / 2 + 5 : 0      // from the icon's middle to the name
+            visible: big.shown && says !== "" && it !== null
+            z: 9
             opacity: root.amount
-            x: !it ? 0 : !root.upright ? Math.max(2, Math.min(big.width - width - 2, big.left + it.x - width / 2))
-               : root.edge === PlasmaCore.Types.LeftEdge ? big.left + it.x + past : big.left + it.x - past - width
-            y: !it ? 0 : root.upright ? big.top + it.y - height / 2
-               : root.edge === PlasmaCore.Types.TopEdge ? big.top + it.y + past : big.top + it.y - past - height
+            x: !it ? 0 : !root.upright ? Math.max(2, Math.min(big.width - width - 2, big.left + it.along - width / 2))
+               : root.edge === PlasmaCore.Types.LeftEdge ? big.left + it.across + past : big.left + it.across - past - width
+            y: !it ? 0 : root.upright ? big.top + it.along - height / 2
+               : root.edge === PlasmaCore.Types.TopEdge ? big.top + it.across + past : big.top + it.across - past - height
             width: Math.min(text.implicitWidth, 260) + 20
             height: 24
             radius: 8
@@ -285,6 +339,7 @@ PlasmoidItem {
         for (const i of icons) {
             if (i.item) i.item.transform = []
             if (i.quiet) i.quiet.destroy()
+            if (i.copy) i.copy.destroy()
         }
         watch.parent = root
         colours.destroy()

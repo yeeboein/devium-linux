@@ -21,11 +21,11 @@ edit() { busctl --user set-property org.kde.plasmashell /PlasmaShell org.kde.Pla
 
 # the widget as it is, plus a line in the log that says what it does
 mkdir -p ~/say/plasma/plasmoids; cp -rL /usr/share/plasma/plasmoids/org.devium.growing ~/say/plasma/plasmoids/
-sed -i 's/^    Component { id: hider; Scale {} }/&\n    Timer { interval: 250; running: true; repeat: true; onTriggered: { if (root.row \&\& ++root.told === 10) root.tell(root.row, 0); console.warn("NOW", JSON.stringify({works: root.works, shown: big.visible, hidden: root.icons.filter(i => i.hide.xScale === 0).length, first: root.icons.length > 1 ? root.icons[1].icon.mapToGlobal(root.icons[1].icon.width \/ 2, root.icons[1].icon.height \/ 2) : null, name: root.nameOf(root.under), grown: big.icons.map(i => Math.round(i.size + i.more * i.near * root.amount) + "\/" + Math.round(i.size)), panel: root.panel ? [root.panel.width, root.panel.height] : null})) } }\n    property int told: 0\n    function tell(i, d) { console.warn("TREE", " ".repeat(d) + i.toString().replace(\/\\(0x.*\/, "") + " " + Math.round(i.width) + "x" + Math.round(i.height) + (i.visible ? "" : " hidden") + (i.source !== undefined ? " source " + i.source : "")); if (d < 14) for (const c of i.children) tell(c, d + 1) }/' ~/say/plasma/plasmoids/org.devium.growing/contents/ui/main.qml
+sed -i 's/^    Component { id: hider; Scale {} }/&\n    Timer { interval: 250; running: true; repeat: true; onTriggered: { if (root.row \&\& ++root.told === 10) root.tell(root.row, 0); console.warn("NOW", JSON.stringify({works: root.works, shown: big.shown, hidden: root.icons.filter(i => i.hide.xScale === 0).length, first: root.icons.length > 1 ? root.icons[1].icon.mapToGlobal(root.icons[1].icon.width \/ 2, root.icons[1].icon.height \/ 2) : null, name: root.nameOf(root.under), grown: root.icons.map(i => Math.round(i.copy.now) + "\/" + Math.round(i.copy.size)), panel: root.panel ? [root.panel.width, root.panel.height] : null})) } }\n    property int told: 0\n    function tell(i, d) { console.warn("TREE", " ".repeat(d) + i.toString().replace(\/\\(0x.*\/, "") + " " + Math.round(i.width) + "x" + Math.round(i.height) + (i.visible ? "" : " hidden") + (i.source !== undefined ? " source " + i.source : "")); if (d < 14) for (const c of i.children) tell(c, d + 1) }/' ~/say/plasma/plasmoids/org.devium.growing/contents/ui/main.qml
 now() { grep -a "NOW" /tmp/plasma.log | tail -1 | sed 's/.*NOW //'; }
 part() { python3 -c 'import json, sys; v = json.loads(sys.argv[1]); print(eval(sys.argv[2]))' "$(now)" "$1"; }
 cat > /tmp/where.js <<'J'
-workspace.windowList().forEach(function(w) { if (String(w.resourceClass).indexOf("plasmashell") >= 0 && !w.desktopWindow && w.height > 20) print("WHERE " + (w.dock ? "panel " : "over ") + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" ")); });
+workspace.windowList().forEach(function(w) { if (String(w.resourceClass).indexOf("plasmashell") >= 0 && !w.desktopWindow && w.height > 20) print("WHERE " + (w.dock ? "panel " : "other ") + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" ")); });
 J
 where() {      # every panel and every window over it, as KWin sees them
     local n; n=$(wc -l < /tmp/kwin.log); qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript w >/dev/null
@@ -37,13 +37,12 @@ try() {      # NAME: point at the first app on the panel at the bottom
     say "$(part 'int(not (v["works"] and not v["shown"] and v["hidden"] == 0))')" "$1, at rest: $(now)"
     local x y; read -r x y < <(part 'str(round(v["first"]["x"])) + " " + str(round(v["first"]["y"]))')
     mouse $((x + 8)) "$y" "$x" "$y"; sleep 1
-    say "$(part 'int(not (v["shown"] and v["hidden"] > 0 and any(int(g.split("/")[0]) > 1.4 * int(g.split("/")[1]) for g in v["grown"])))')" "$1, mouse on the first app: $(now)"
+    say "$(part 'int(not (v["shown"] and v["hidden"] > 0 and any(int(g.split("/")[0]) > 1.4 * int(g.split("/")[1]) > 0 for g in v["grown"])))')" "$1, mouse on the first app: $(now)"
     where > /tmp/where; cat /tmp/where
     python3 - <<'P'
 rows = [line.split() for line in open("/tmp/where")]
-panel = next([int(n) for n in r[1:]] for r in rows if r[0] == "panel")
-over = [[int(n) for n in r[1:]] for r in rows if r[0] == "over"]
-good = any(o[1] + o[3] == panel[1] + panel[3] and o[3] == panel[3] + 72 and abs(o[0] + o[2] / 2 - panel[0] - panel[2] / 2) < 2 for o in over)
+panels = [[int(n) for n in r[1:]] for r in rows if r[0] == "panel"]      # the window with the icons counts as one too
+good = any(o[1] + o[3] == p[1] + p[3] and o[3] == p[3] + 72 and o[0] == 0 and o[2] == 1600 for o in panels for p in panels)
 raise SystemExit(not good)
 P
     say $? "$1: KWin put the window with the icons right over the panel"

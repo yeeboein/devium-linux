@@ -612,6 +612,7 @@ class Wizard(QWidget):
         ol.addWidget(label("Optional tweaks for how Devium looks and behaves: see-through windows, macOS-style buttons, "
                            "wobbly windows, hot corners and much more. Everything is off unless you tick it, and you can "
                            "untick it again any time.", "subtitle"))
+        ol.addWidget(self.icon_pack_box())
         top = QHBoxLayout()
         search = QLineEdit()
         search.setPlaceholderText("Search tweaks…  (e.g. blur, mac, clock)")
@@ -653,6 +654,7 @@ class Wizard(QWidget):
                 cv.addWidget(box)
                 if t["desc"]:
                     cv.addWidget(desc)
+                cv.addStretch(1)
                 grid.addWidget(cell, i // 2, i % 2)
                 self.tweak_boxes[t["id"]] = box
                 box.toggled.connect(lambda on, t=t: self.tweak_toggled(t, on))
@@ -674,13 +676,50 @@ class Wizard(QWidget):
                 for w in (head, sub, gw):
                     w.setVisible(shown > 0)
         search.textChanged.connect(filter_)
-        none_btn.clicked.connect(lambda: [b.setChecked(False) for b in self.tweak_boxes.values()])
+        none_btn.clicked.connect(lambda: [b.setChecked(False) for b in (self.icon_pack, *self.tweak_boxes.values())])
         ol.addWidget(scroll(inner), 1)
         if self.reconfig:
             import base_dialog
             ol.addWidget(base_dialog.Box(self))
         self.update_tweak_count()
         return outer
+
+    def icon_pack_box(self):
+        """The Devium icon pack, with any theme. It follows the theme you pick until you choose here yourself."""
+        self.icon_pack = QCheckBox("Use Devium icon pack (recommended)")
+        self.icon_pack.setStyleSheet("font-weight: 600; font-size: 15px; padding-top: 4px;")
+        self.icons_now = look_studio.mode().get("icons", "") if self.reconfig else ""
+        styled = self.inputs["style-devium"], self.inputs["style-deviumdark"]
+        self.icon_pack.setChecked(self.icons_now.startswith("Devium") if self.reconfig else any(b.isChecked() for b in styled))
+        self.icons_chosen = False
+        self.icon_pack.clicked.connect(lambda: setattr(self, "icons_chosen", True))
+
+        def theme_changed(_on):
+            if not self.icons_chosen:
+                self.icon_pack.setChecked(any(b.isChecked() for b in styled))
+                self.icons_now = ""      # another theme brings its own icons
+        for name in ("style-devium", "style-deviumdark", "style-kde"):
+            self.inputs[name].toggled.connect(theme_changed)
+        box = QFrame()
+        box.setObjectName("statcard")
+        row = QHBoxLayout(box)
+        words = QVBoxLayout()
+        words.addWidget(self.icon_pack)
+        words.addWidget(label("Matching icons for your apps and folders, in your accent colour. Works with every theme.", "subtitle"))
+        row.addLayout(words, 1)
+        for name in ("apps/firefox", "apps/org.kde.konsole", "places/folder", "apps/spotify", "apps/steam"):
+            pic = QLabel()
+            pic.setPixmap(QIcon(f"/usr/share/icons/Devium/scalable/{name}.svg").pixmap(36, 36))
+            row.addWidget(pic)
+        return box
+
+    def icon_theme(self, light):
+        """The icon theme to use. Icons you got yourself (Papirus, WhiteSur...) stay, unless you choose something else here."""
+        if self.icon_pack.isChecked():
+            return "Devium" if light else "Devium-Dark"
+        if self.icons_now and not self.icons_now.lower().startswith(("devium", "breeze", "adwaita")):
+            return self.icons_now
+        return "Adwaita" if not KDE else "breeze" if light else "breeze-dark"
 
     def tweak_toggled(self, t, on):
         if on and t.get("group"):   # only one of a group (e.g. one button layout) at a time
@@ -912,6 +951,8 @@ class Wizard(QWidget):
                 "Quickshell" if self.checked("quickshell") else "no Quickshell"]
         if self.dock_picker and not self.checked("style-kde"):
             look.append(f"{self.dock_picker.style_now()['name']} dock")
+        if self.icon_pack.isChecked():
+            look.append("Devium icon pack")
         n_tweaks = sum(1 for v in self.tweak_changes().values() if v)
         if n_tweaks:
             look.append(f"{n_tweaks} look tweak{'s' if n_tweaks != 1 else ''}")
@@ -1114,9 +1155,7 @@ class Wizard(QWidget):
         # fastfetch keeps its own colours (/etc/xdg/fastfetch), so it looks the same with every theme
         if XFCE:
             gtk = "Adwaita" if (self.checked("style-kde") or light) else "Adwaita-dark"
-            icons = "Adwaita" if self.checked("style-kde") else ("Papirus-Light" if light else "Papirus-Dark")
             lines.append(f"xfconf-query -c xsettings -p /Net/ThemeName -s {gtk}; "
-                         f"xfconf-query -c xsettings -p /Net/IconThemeName -s {icons}; "
                          "xfconf-query -c xfwm4 -p /general/theme -s Default")
         if KDE:
             # Accent colour: Devium blue by default, or the one picked in Devium Tools > Look
@@ -1128,12 +1167,8 @@ class Wizard(QWidget):
             lines.append(f"plasma-apply-colorscheme {scheme}; "
                          f"plasma-apply-colorscheme --accent-color {q(accent)} >/dev/null 2>&1; "
                          f"plasma-apply-desktoptheme {'breeze-light' if light else 'breeze-dark'}")
-        # Icons: the Devium themes get the Devium icon pack (gradient rounded squares, white logos);
-        # Base KDE gets KDE's own Breeze icons.
-        if self.checked("style-kde"):
-            icon_theme = "breeze" if light else "breeze-dark"
-        else:
-            icon_theme = "Devium" if light else "Devium-Dark"
+        # Icons: the Devium icon pack (gradient rounded squares, white logos) or the desktop's own, as picked under Customise
+        icon_theme = self.icon_theme(light)
         # Window buttons: KDE's standard Breeze title bar (close / minimise / maximise on the right)
         if KDE:
             kw = "kwriteconfig6 --file kwinrc --group org.kde.kdecoration2"
@@ -1141,21 +1176,20 @@ class Wizard(QWidget):
                          f"{kw} --key ButtonsOnLeft M; {kw} --key ButtonsOnRight IAX")
             lines.append("qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1")
         if XFCE:
-            lines.append(f"xfconf-query -c xsettings -p /Net/IconThemeName -s {icon_theme if not self.checked('style-kde') else ('Adwaita')}")
+            lines.append(f"xfconf-query -c xsettings -p /Net/IconThemeName -s {q(icon_theme)}")
         elif HYPR:
             # GTK and Qt apps on Hyprland read these files (and gsettings) for their theme and icons
             gtk = "Adwaita" if light else "Adwaita-dark"
-            ic = "Adwaita" if self.checked("style-kde") else icon_theme
             lines.append("mkdir -p ~/.config/gtk-3.0 ~/.config/gtk-4.0 && for d in gtk-3.0 gtk-4.0; do printf "
-                         f"'[Settings]\\ngtk-theme-name={gtk}\\ngtk-icon-theme-name={ic}\\n"
+                         f"'[Settings]\\ngtk-theme-name={gtk}\\ngtk-icon-theme-name={icon_theme}\\n"
                          f"gtk-application-prefer-dark-theme={0 if light else 1}\\n' > ~/.config/$d/settings.ini; done")
             lines.append(f"gsettings set org.gnome.desktop.interface gtk-theme {gtk} 2>/dev/null; "
-                         f"gsettings set org.gnome.desktop.interface icon-theme {ic} 2>/dev/null; "
+                         f"gsettings set org.gnome.desktop.interface icon-theme {q(icon_theme)} 2>/dev/null; "
                          f"gsettings set org.gnome.desktop.interface color-scheme "
                          f"{'prefer-light' if light else 'prefer-dark'} 2>/dev/null; true")
         else:
-            lines.append(f"/usr/lib/plasma-changeicons {icon_theme} 2>/dev/null || "
-                         f"kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme {icon_theme}")
+            lines.append(f"/usr/lib/plasma-changeicons {q(icon_theme)} 2>/dev/null || "
+                         f"kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme {q(icon_theme)}")
         # Base KDE: restart the panel now that the theme and icons are switched, so it doesn't keep the old ones
         if KDE and not styled:
             lines.append(restart_panel)

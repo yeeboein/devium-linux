@@ -52,6 +52,7 @@ ICONS = {
     # file managers
     # Dolphin's menu entry asks for "system-file-manager"
     "custom:dolphin": ["org.kde.dolphin", "dolphin", "system-file-manager"],
+    "custom:launchpad": ["devium-launchpad"],
     "custom:filemanager": ["thunar", "org.xfce.thunar", "Thunar", "pcmanfm-qt",
                            "pcmanfm", "nemo", "org.gnome.Nautilus", "yazi"],
     # terminals

@@ -97,7 +97,7 @@ PRESETS = [
     ("classic", "Classic taskbar", {"bars": [bar("bottom", ["kicker", "taskmanager", "systemtray", "digitalclock"], size=36, opacity="opaque")],
                                     "desk": None}),
     ("mac", "Like a Mac", {"bars": [bar("top", ["kickoff", "appmenu", "panelspacer", "systemtray", "digitalclock"], size=30, opacity="translucent"),
-                                    bar("bottom", ["kickerdash", "icontasks", "marginsseparator", "trash"], length="fit", size=64, floating=True,
+                                    bar("bottom", ["kickerdash", "icontasks", "marginsseparator", "trash", V + "growing"], length="fit", size=64, floating=True,
                                         hide="dodgewindows")], "desk": None}),
     ("side", "Side bar", {"bars": [bar("left", ["kickerdash", "icontasks", "panelspacer", "trash"], align="left", size=60),
                                    bar("top", ["panelspacer", "digitalclock", "panelspacer", "systemtray"], size=30)], "desk": None}),
@@ -225,6 +225,7 @@ function setUp(w, size) {
         w.writeConfig('launchers', String(from || V.pins).split(','));
     }
     if (!old && w.type == 'org.kde.plasma.kickoff' && V.logo) w.writeConfig('icon', V.logo);
+    if (!old && w.type == 'org.kde.plasma.kickerdash' && V.logo) w.writeConfig('icon', 'devium-launchpad');
     if (w.type == 'org.kde.plasma.digitalclock' && size) {      /* the date goes below the time, or next to it on a thin bar */
         w.currentConfigGroup = ['Appearance'];
         w.writeConfig('dateDisplayFormat', size > 40 ? '2' : '1');

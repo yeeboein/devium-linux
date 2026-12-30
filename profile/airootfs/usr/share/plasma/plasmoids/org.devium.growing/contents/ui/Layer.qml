@@ -6,7 +6,7 @@ QtObject {
     readonly property bool ready: true
     function place(win, left, top) {
         const l = win.LayerShell.Window
-        l.scope = "devium-growing"
+        l.scope = "dock"      // what KDE calls its panels: no fading, and window rules (see-through windows) leave it alone
         l.layer = LayerShell.Window.LayerTop
         l.anchors = LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorTop
         l.exclusionZone = -1      // over the panel, not next to it

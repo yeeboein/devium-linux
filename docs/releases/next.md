@@ -7,6 +7,11 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma5.5 (in the next release)
+- **Use Devium icon pack (recommended):** one tick at the top of Devium Configure > Customise. It works with every theme, also
+  KDE's own look. Icons you installed yourself stay unless you tick it.
+- **Growing icons rebuilt on KDE:** big icons push the others aside instead of lying over them, nothing blinks when the
+  mouse moves, and the icons stay in place when an app opens or the dock gets longer.
+- **"Like a Mac" layout:** its icons grow now, and the apps button has a Devium icon.
 - **Fixed:** building Devium on Windows could stop with "Kernel panic ... IO-APIC + timer doesn't work". Download
   `build-on-windows.cmd` again to get the fix.
 - **Fixed on KDE:** apps open where you left them again, and swiping past the last workspace makes a new one again.

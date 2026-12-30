@@ -177,4 +177,10 @@ def file_manager_svg():
                  '<path d="M46.2 46.2 51 51" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>')
 
 
-CUSTOM_APPS = {"dolphin": dolphin_svg, "filemanager": file_manager_svg}
+def launchpad_svg():
+    """All your apps on the whole screen: nine dots."""
+    dots = "".join(f'<rect x="{17 + x * 11.5}" y="{17 + y * 11.5}" width="7" height="7" rx="2" fill="#ffffff"/>' for y in range(3) for x in range(3))
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb4d8"/><stop offset="1" stop-color="#b4b8e0"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="14" ry="14" fill="url(#g)"/><rect x="4.5" y="4.5" width="55" height="55" rx="13.5" ry="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.25"/>{dots}</svg>\n"""
+
+
+CUSTOM_APPS = {"dolphin": dolphin_svg, "filemanager": file_manager_svg, "launchpad": launchpad_svg}
