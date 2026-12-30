@@ -5,7 +5,7 @@ source /repo/tools/test/kde-screen.sh
 mkdir -p ~/say/plasma/plasmoids; cp -rL /usr/share/plasma/plasmoids/org.devium.dock ~/say/plasma/plasmoids/
 # the hide animations as they are, plus a word each time
 mkdir -p ~/.local/share/kwin/effects; cp -rL /usr/share/kwin/effects/devium-dock-hide ~/.local/share/kwin/effects/
-sed -i 's/^    var g = w.geometry, far = gone/    print("HIDER " + kind + (hides ? " away " : " back ") + time);\n&/; s/^    w.deviumWatched = true;/&\n    print("HIDER sees " + w.geometry.width + " " + w.visible);/; s/^        if (w.visible === was) return;/        print("HIDER hidden changed " + w.visible);\n&/' ~/.local/share/kwin/effects/devium-dock-hide/contents/code/main.js
+sed -i 's/^    w.deviumDock = animate.*/&\n    print("HIDER animates " + w.deviumDock + " " + JSON.stringify(parts));/; s/^    var g = w.geometry, far = gone/    print("HIDER " + kind + (hides ? " away " : " back ") + time);\n&/; s/^    w.deviumWatched = true;/&\n    print("HIDER sees " + w.geometry.width + " " + w.visible);/; s/^        if (w.visible === was) return;/        print("HIDER hidden changed " + w.visible);\n&/' ~/.local/share/kwin/effects/devium-dock-hide/contents/code/main.js
 # the widget as it is, plus a line in the log that says what it does
 python3 - <<'P'
 import os
@@ -83,7 +83,7 @@ for kind in shrink corner1 curtain pop; do
     away; soon; say $? "$kind: goes away"; sleep .6; pic "10-$kind-away"; sleep 4
     moving && say 1 "$kind: it never ends"
 done
-echo "   the hider said: $(grep -a HIDER /tmp/kwin.log | sed 's/.*HIDER/ /' | tr '\n' ',' | tail -c 900)"
+echo "   the hider said: $(grep -a HIDER /tmp/kwin.log | sed 's/.*HIDER/ /' | tr '\n' ',' | tail -c 2500)"
 extras '{"hide_anim": "kde", "hide": "none"}'; sleep 2
 [[ $(qdbus6 org.kde.KWin /Effects isEffectLoaded devium-dock-hide) == false && $(qdbus6 org.kde.KWin /Effects isEffectLoaded slidingpopups) == true ]]; say $? "KDE's own way is back"
 sleep 2; pic 11-corners; is "the icons are there after all that hiding" 'not v["lifted"] and not v["shown"]'
@@ -98,7 +98,7 @@ for s in $(seq 2 9); do devium-dock "$s" >/dev/null || say 1 "style $s"; sleep 3
 devium-dock 0; sleep 3; [[ $(js "panels().forEach(function(p){ print(p.widgets('org.kde.plasma.icontasks').length + ' '); })") == *1* ]]; say $? "KDE's own panel has KDE's own list again"
 fi
 errors=$(grep -a "org.devium.dock" /tmp/plasma.log | grep -v 'NOW\|XF86' | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
-grep -a "devium-dock-hide" /tmp/kwin.log | sort | uniq -c | head
+grep -a "devium-dock-hide\|TypeError\|ReferenceError" /tmp/kwin.log | sort | uniq -c | head
 [[ $bad == 0 ]] && echo "ALL GOOD" || echo "NOT GOOD"
 if [[ -n ${PICTURES:-} ]]; then      # in the log, as text: small copies of the pictures
     python3 -c 'import base64, glob, os, sys

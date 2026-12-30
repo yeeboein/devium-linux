@@ -14,10 +14,18 @@ function read() {
     };
 }
 
+// the screen the dock is on. KWin says it in more than one way, depending on its version
+function screenOf(w) {
+    var ways = [function () { return w.screen.geometry; }, function () { return effects.clientArea(KWin.ScreenArea, w); }, function () { return effects.virtualScreenGeometry; }];
+    for (var i = 0; i < ways.length; i++) {
+        try { var s = ways[i](); if (s && s.width > 0 && s.height > 0) return s; } catch (e) { }
+    }
+    return {x: 0, y: 0, width: w.geometry.x + w.geometry.width, height: w.geometry.y + w.geometry.height};
+}
+
 // where it is when it is gone: moved by x and y, this big, this see-through
 function gone(kind, w) {
-    var g = w.geometry, s = effects.virtualScreenGeometry, screens = effects.clientArea(KWin.ScreenArea, w);
-    if (screens && screens.width > 0) s = screens;
+    var g = w.geometry, s = screenOf(w);
     var side = {left: g.x - s.x, right: s.x + s.width - g.x - g.width, top: g.y - s.y, bottom: s.y + s.height - g.y - g.height};
     var upright = g.height > g.width;
     var edge = upright ? (side.left <= side.right ? "left" : "right") : (side.top < side.bottom ? "top" : "bottom");
@@ -71,7 +79,8 @@ function watch(w) {
     w.windowHiddenChanged.connect(function () {
         if (w.visible === was) return;
         was = w.visible;
-        if (w.onCurrentDesktop && w.onCurrentActivity) run(w, !was);
+        if (!w.onCurrentDesktop || !w.onCurrentActivity) return;
+        try { run(w, !was); } catch (e) { print("devium-dock-hide can't move it: " + e); }
     });
 }
 
