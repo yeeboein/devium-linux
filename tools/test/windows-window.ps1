@@ -15,10 +15,8 @@ function Find($from, $prop, $value, $seconds) {
 }
 function Click($id) { $e = Find $w $A::AutomationIdProperty $id 5; if (-not $e) { throw "no $id" }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Text($id) { $e = Find $w $A::AutomationIdProperty $id 3; if ($e) { $e.Current.Name } }
-function Answer($word) {      # the button of the question, not the words on it
-    $q = Find $w $A::ClassNameProperty '#32770' 6; if (-not $q) { $q = Find $A::RootElement $A::ClassNameProperty '#32770' 2 }; if (-not $q) { throw "no question" }
-    $c = New-Object Windows.Automation.AndCondition (New-Object Windows.Automation.PropertyCondition $A::NameProperty, $word), (New-Object Windows.Automation.PropertyCondition $A::ControlTypeProperty, ([Windows.Automation.ControlType]::Button))
-    $e = $q.FindFirst('Descendants', $c); if (-not $e) { throw "no $word" }
+function Answer($id) {
+    $e = Find $w $A::AutomationIdProperty $id 4; if (-not $e) { $e = Find $A::RootElement $A::AutomationIdProperty $id 4 }; if (-not $e) { throw "no question" }
     $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 function Wait-For($pattern, $minutes) {

@@ -266,6 +266,19 @@ if ($Window) {
         $now.speed = if ($a.Count -eq 2) { [bool]$a[0], [bool]$a[1] } else { $true, $true }      # no answer: don't say anything
         Show-Speed
     })
+    function Ask($text, $yes, $no) {      # a question in the window's own look
+        $d = New-Object Windows.Window; $d.Title = 'Build Devium'; $d.Owner = $win; $d.WindowStartupLocation = 'CenterOwner'; $d.ShowInTaskbar = $false
+        $d.WindowStyle = 'None'; $d.AllowsTransparency = $true; $d.Background = [Windows.Media.Brushes]::Transparent; $d.SizeToContent = 'WidthAndHeight'
+        $d.Resources = $win.Resources; $d.Foreground = $win.Foreground; $d.FontFamily = $win.FontFamily; $d.FontSize = 14
+        $b = New-Object Windows.Controls.Border; $b.CornerRadius = 16; $b.Padding = 26; $b.Background = '#2a303b'; $b.BorderBrush = '#4a5363'; $b.BorderThickness = 1
+        $all = New-Object Windows.Controls.StackPanel; $t = New-Object Windows.Controls.TextBlock; $t.Text = $text; $t.TextWrapping = 'Wrap'; $t.MaxWidth = 400; $t.Margin = '0,0,0,20'; $t.FontSize = 15
+        $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'
+        $y = New-Object Windows.Controls.Button; $y.Name = 'Yes'; $y.Content = $yes; $y.Style = $win.FindResource('Main'); $y.Add_Click({ $d.DialogResult = $true })
+        $n = New-Object Windows.Controls.Button; $n.Name = 'No'; $n.Content = $no; $n.IsCancel = $true
+        [void]$row.Children.Add($y); [void]$row.Children.Add($n); [void]$all.Children.Add($t); [void]$all.Children.Add($row); $b.Child = $all; $d.Content = $b
+        $n.Focus() | Out-Null
+        return $d.ShowDialog() -eq $true
+    }
     function Start-Build {
         $env:DEVIUM_DO_EDITION = if ($ui.Xfce.IsChecked) { 'xfce' } elseif ($ui.Mac.IsChecked) { 'mac' } else { 'kdeplasma' }
         $env:DEVIUM_DO_VERSION = Get-Pill $ui.Versions
@@ -310,7 +323,7 @@ if ($Window) {
             if ($now.tail -match "didn't start\. Building") { $now.note = "It didn't start the fast way, so it goes on the slower and safer way." }
             if ($now.tail -match 'Size: (\d+) (\S+)') { $now.size, $now.file = [long]$Matches[1], $Matches[2] }
             if ($now.step -ge 2) { $now.file = '' }
-            $how = switch ($now.step) { 7 { '\]\s*(\d+)/(\d+)\s+\d+%' } 5 { '\[\s*(\d+)(%)\]' } default { '\(\s*(\d+)/(\d+)\) installing' } }
+            $how = switch ($now.step) { 7 { '\]\s*(\d+)/(\d+)\s+\d+%' } 5 { '\[\s*(\d+)(%)\]' } default { '\(\s*(\d+)/(\d+)\) (?:installing|upgrading)' } }
             $m = [regex]::Matches($now.tail, $how)
             if ($m.Count) { $g = $m[$m.Count - 1].Groups; $now.share = [double]$g[1].Value / $(if ($g[2].Value -eq '%') { 100 } else { [math]::Max(1, [double]$g[2].Value) }) }
             if ($now.tail.Length -gt 40000) { $now.tail = $now.tail.Substring($now.tail.Length - 20000) }
@@ -345,7 +358,7 @@ if ($Window) {
         $wait.Stop(); $ui.TurnOn.IsEnabled = $true
         if (@(0, 3010) -contains $now.dism.ExitCode) {
             $ui.SlowText.Text = "It's on. Restart your computer, then open this file again."; Show 'TurnOn' $false
-            if ([Windows.MessageBox]::Show($win, "It's on. Windows has to restart once. Save your work first. Restart now?", 'Build Devium', 'YesNo', 'Question') -eq 'Yes') { & shutdown.exe /r /t 5 }
+            if (Ask "It's on. Windows has to restart once. Save your work first. Restart now?" 'Restart now' 'Later') { & shutdown.exe /r /t 5 }
         } else { $ui.SlowText.Text = "Windows couldn't turn it on (code $($now.dism.ExitCode)). It still works, only slowly." }
     })
     $ui.TurnOn.Add_Click({ try { $now.dism = Start-TurnOnFast; $null = $now.dism.Handle; $ui.TurnOn.IsEnabled = $false; $ui.SlowText.Text = 'Windows is turning it on. This takes a minute.'; $wait.Start() } catch { $ui.SlowText.Text = "It wasn't turned on, so nothing was changed. It still works, only slowly." } })
@@ -357,20 +370,20 @@ if ($Window) {
         if ($f.ShowDialog() -eq 'OK') { $now.out = $f.SelectedPath; $ui.Where.Text = $now.out }
     })
     $ui.Stop.Add_Click({
-        if ([Windows.MessageBox]::Show($win, 'Stop the build? What was downloaded is kept for next time.', 'Build Devium', 'YesNo', 'Question') -eq 'Yes') { Stop-Build; End-Build 'Stopped' 'You stopped it. What was downloaded is kept, so the next time is faster.' $false }
+        if (Ask 'Stop the build? What was downloaded is kept for next time.' 'Stop it' 'Go on') { Stop-Build; End-Build 'Stopped' 'You stopped it. What was downloaded is kept, so the next time is faster.' $false }
     })
     $ui.Folder.Add_Click({ Start-Process explorer.exe -ArgumentList "/select,`"$(Join-Path $now.out $now.iso)`"" })
     $ui.Usb.Add_Click({ Start-Process 'https://github.com/yeeboein/devium-linux/blob/main/docs/BUILDING.md#put-it-on-a-usb-stick' })
     $ui.Copy.Add_Click({ try { [Windows.Clipboard]::SetText("$($ui.Title.Text): $($ui.Under.Text)`r`n`r`n" + $ui.Log.Text.Substring([math]::Max(0, $ui.Log.Text.Length - 20000))); $ui.Copy.Content = 'Copied' } catch { } })
     $ui.Clean.Add_Click({
         $f = Get-WorkFolder
-        if ([Windows.MessageBox]::Show($win, "Remove $f? Your ISOs stay. The next build downloads everything again.", 'Build Devium', 'YesNo', 'Question') -ne 'Yes') { return }
+        if (-not (Ask "Remove $($f)? Your ISOs stay. The next build downloads everything again." 'Remove it' 'Keep it')) { return }
         try { Remove-Item -Recurse -Force -LiteralPath $f; $ui.Facts.Text = 'Removed.' } catch { $ui.Facts.Text = "Couldn't remove all of it: $_" }
         Show-Choose
     })
     $win.Add_Closing({
         if (-not $now.job -or $now.job.HasExited) { return }
-        if ([Windows.MessageBox]::Show($win, 'Stop the build and close? What was downloaded is kept for next time.', 'Build Devium', 'YesNo', 'Question') -eq 'Yes') { Stop-Build } else { $_.Cancel = $true }
+        if (Ask 'Stop the build and close? What was downloaded is kept for next time.' 'Stop and close' 'Go on') { Stop-Build } else { $_.Cancel = $true }
     })
     New-Pill $ui.Versions 'version' 'Newest' 'main' $true
     $web = New-Object Net.WebClient; $web.Headers['User-Agent'] = 'devium-builder'
