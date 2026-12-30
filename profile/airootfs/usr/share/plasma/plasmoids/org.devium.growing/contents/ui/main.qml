@@ -83,10 +83,12 @@ PlasmoidItem {
         under = null
         big.shut()
     }
-    // where an icon is on the panel, also while it is hidden there
+    // Where an icon is on the panel, also while it is hidden there. Added up by hand: nothing can be mapped through
+    // something with no width.
     function placeOf(i) {
-        const inside = i.icon.mapToItem(i.item, i.icon.width / 2, i.icon.height / 2)
-        return i.item.parent.mapToItem(null, i.item.x + inside.x, i.item.y + inside.y)
+        let x = i.icon.width / 2, y = i.icon.height / 2, n = i.icon
+        while (n && n !== i.item) { x += n.x; y += n.y; n = n.parent }
+        return i.item.parent.mapToItem(null, i.item.x + x, i.item.y + y)
     }
     function draw() {
         if (!works || amount <= 0) {
