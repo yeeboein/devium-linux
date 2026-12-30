@@ -179,6 +179,12 @@ vm.picture("2-live-menu")
 vm.keys("esc")
 
 # ---------------------------------------------------------------- the installer
+# the installer won't go on without internet: wait for it, like a person does
+online = vm.sh("for i in $(seq 40); do curl -sfIm 5 -o /dev/null https://archlinux.org && echo yes && break; sleep 2; done", 300)
+check("the live system is online", online.endswith("yes"))
+if fails:
+    vm.stop()
+    sys.exit(1)
 vm.sh("u -b devium-install")
 time.sleep(22)
 vm.picture("3-installer")

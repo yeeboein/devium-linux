@@ -34,7 +34,8 @@ while True:
         print(gone, "s", " | ".join(lines), flush=True)
     if lines[0] != "0" or gone > 2700 or (gone > 60 and lines[1:2] == ["0"]):
         break
-ok = lines[0] == "0" and gone < 2700 and "umount" in vm.sh(f"grep -a -i 'umount' {LOG} | tail -3").lower()
+jobs = vm.sh(f"grep -a -c 'Starting job' {LOG}").split("\n")[-1]
+ok = lines[0] == "0" and gone < 2700 and jobs.isdigit() and int(jobs) > 5 and "umount" in vm.sh(f"grep -a -i 'umount' {LOG} | tail -3").lower()
 check(f"installed in {gone // 60} min", ok)
 vm.picture("d-installed")
 if not ok:
@@ -47,6 +48,10 @@ vm.stop()
 # ---------------------------------------------------------------- the new system
 vm = VM()
 check("it starts from its own disk", vm.login("root", "test"))
+if "it starts from its own disk" in fails:      # nothing below can work
+    vm.picture("e-new-stuck")
+    vm.stop()
+    sys.exit(1)
 vm.sh(U.replace("NAME", "tess"))
 print(vm.sh("cat /etc/devium/desktop /etc/devium-release; systemctl --failed --no-legend; readlink -f /etc/systemd/system/display-manager.service; df -h / | tail -1; "
             "ls /usr/share/xsessions /usr/share/wayland-sessions"))
