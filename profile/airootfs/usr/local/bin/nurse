@@ -307,7 +307,7 @@ def once(sort):
 
 
 def accent():
-    """The accent colour picked in Devium Tools > Look, made light enough to read."""
+    """The accent colour picked in Devium Tools > Make it yours, made light enough to read."""
     try:
         sys.path.insert(0, "/usr/lib/devium")
         import fastfetch_accent as fa

@@ -278,12 +278,27 @@ Keyboard: select something, then the arrow keys move it along its bar and Delete
 layouts and `devium-layout use "Like a Mac"` switches to one. It changes your main screen only, and picking a Devium dock replaces it.
 
 ## Icons that grow under your mouse (KDE, from gamma5.5)
-Works on every panel, KDE's own plain one too, on any side of the screen: Devium Tools > Make it yours > Dock extras >
+Works on every panel, KDE's own plain one too, on any side of the screen: Devium Tools > Dock > Growing icons >
 **Icons grow under your mouse**. In a terminal: `devium-dock grow on` and `devium-dock grow off`. Only on one panel? Right-click
-that panel, choose **Add or manage widgets** and drag **Growing icons (Devium)** onto it. While you edit a panel the icons stay
+that panel, choose **Add or manage widgets** and drag **Dock** (by Yeeboein) onto it. While you edit a panel the icons stay
 small, so everything is where you see it.
 
-**Tip for beginners:** if you break the look, Devium Tools > Look > **Reset desktop** puts it back.
+## Make the dock your own (KDE, from gamma6)
+Open **Devium Tools > Dock**, or right-click the dock while you edit it: there it is called **Dock**. Point at the dock in the picture
+to try it. Your real dock only changes when you press **Use it**.
+- **What's on it:** tick the start button, your own picture, the trash, the clock and more, and drag them into the order you like.
+  The trash is off until you tick it. There is a tick for a trash icon on the desktop too.
+- **Growing icons:** how much they grow, how many neighbours grow along, how fast, and more.
+- **The rest:** place, size, corners, colours, names, open apps and the clock. The small arrow next to an option puts it back.
+
+## Your own lock screen and boot screen (from gamma6)
+**Devium Tools > Make it yours > Lock screen** (KDE) and **> Boot screen**. Drag things where you want them, press **Add** for clocks,
+widgets, words, pictures and GIFs, and click one to change its size, colour and movement. Arrow keys nudge it, Delete takes it away.
+- The lock screen is only the background: KDE's own password box stays on top. **Try it** shows it without locking anything.
+- Weather and music on the lock screen can be seen by anyone who walks past.
+- **Back to normal** brings back the one from before.
+
+**Tip for beginners:** if you break the look, Devium Tools > Make it yours > **Reset desktop** puts it back.
 
 ---
 

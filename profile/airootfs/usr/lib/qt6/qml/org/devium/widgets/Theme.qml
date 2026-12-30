@@ -1,5 +1,5 @@
 // Devium widget pack: shared colours and sizes. The accent follows the accent colour picked in
-// Devium Tools > Look (each widget binds `accent` to KDE's highlight colour).
+// Devium Tools > Make it yours (each widget binds `accent` to KDE's highlight colour).
 pragma Singleton
 import QtQuick
 

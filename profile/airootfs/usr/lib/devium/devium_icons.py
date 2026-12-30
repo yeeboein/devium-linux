@@ -2,11 +2,11 @@
 """Devium icons that follow you:
 
   devium_icons.py all        both of the below (what Devium runs after you change the accent colour, and at login)
-  devium_icons.py accent     the Devium app icons use your accent colour (Devium Tools > Look) instead of the blue
+  devium_icons.py accent     the Devium app icons use your accent colour (Devium Tools > Make it yours) instead of the blue
   devium_icons.py apps       the icons you changed yourself (Devium Tools > Make it yours > App icons)
   devium_icons.py newapps    look for new apps and give them a Devium icon (runs when an app is installed; auto_icons.py)
   devium_icons.py webapps [-v]  websites installed as apps (Brave, Chrome, Chromium... "Install as app") get their
-                             favicon on the Devium gradient (or just the favicon, or left alone: Devium Tools > Look).
+                             favicon on the Devium gradient (or just the favicon, or left alone: Devium Tools > Make it yours).
                              -v says what it found and wrote
 
 Everything is written to your own folders (~/.local/share/icons), never to the system. Undo: pick the Devium blue again;
@@ -44,7 +44,7 @@ def accent():
 
 
 def icon_colours():
-    """The colours of the icon tiles: their own choice (Devium Tools > Look > App icon colour), else the accent."""
+    """The colours of the icon tiles: their own choice (Devium Tools > Make it yours > App icon colour), else the accent."""
     try:
         text = open(os.path.join(CONFIG, "devium", "icon-colour")).read().split()
         if len(text) == 2 and all(re.fullmatch(r"#[0-9a-fA-F]{6}", x) for x in text):

@@ -7,6 +7,18 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma5.5 (in the next release)
+- **Devium Tools > Dock:** more than 70 things to change about the dock: what is on it and in which order, your own picture, place,
+  size, glass, how much icons grow, names, open apps and the clock. You try it in a picture first. In KDE's edit mode it is
+  called "Dock" now.
+- **The trash is off the dock** until you want it. There is a switch for the dock and one for the desktop.
+- **Icons grow less:** 40 % instead of 55 %, and you can change it.
+- **Design your own lock screen (KDE):** clocks, date, weather, battery, music, calendar, words, pictures and glass boxes. Drag them where you
+  want them. KDE's own password box stays on top.
+- **Design your own boot screen:** drag the logo, loading bar, ring, dots, words, pictures and GIFs around, and give each its own
+  colour and movement. The question for your disk password can be read now, also on Devium's own boot screen.
+- **Devium Tools is tidier:** "Look" and "Make it yours" are one page, with one-colour and two-tone accents together, and the
+  pages are in groups.
+- **Devium Tools fits narrow windows:** in a tall, thin or tiled window the list goes behind a button and nothing is cut off.
 - **Pick your desktop in the installer:** KDE Plasma, KDE in Devium style, Xfce, GNOME or Cinnamon. There is one ISO now.
 - **The live system is normal KDE:** nothing changed and nothing hidden, with the full menu and all of KDE's usual apps. If you
   install plain KDE it stays plain until you turn on Devium's look.
@@ -43,4 +55,4 @@
 - **Fixes** for everything testers report on Discord.
 
 ## Ideas being considered
-- Community themes in Devium Tools > Look
+- Community themes in Devium Tools > Make it yours

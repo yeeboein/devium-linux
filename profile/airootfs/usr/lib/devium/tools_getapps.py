@@ -208,7 +208,7 @@ class AurTab(QWidget):
         self.search.returnPressed.connect(self.look)
         lay.addLayout(X.row(self.search, X.button(T("Search"), self.look, True, "search"), stretch=False))
         self.chips = QButtonGroup(self)
-        line = QHBoxLayout()
+        line = X.row(stretch=False)
         for i, (name, _pkgs) in enumerate(PICKS):
             b = QPushButton(T(name))
             b.setCheckable(True)
@@ -423,7 +423,7 @@ class MineTab(QWidget):
 
 def make_page(win):
     page = X.Page(T("Get apps"), T("Apps from the AUR, or from any GitHub address."))
-    tabs, stack, line = QButtonGroup(page), QStackedWidget(), QHBoxLayout()
+    tabs, stack, line = QButtonGroup(page), QStackedWidget(), X.row(stretch=False)
     page.aur, page.git, page.mine = AurTab(page), GitTab(page), MineTab(page)
     for i, (name, icon, w) in enumerate(((T("Explore the AUR"), "system-search", page.aur), (T("From GitHub"), "vcs-branch", page.git),
                                          (T("Your apps"), "view-list-details", page.mine))):

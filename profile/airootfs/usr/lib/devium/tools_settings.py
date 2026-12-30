@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QCheckBox, QGridLayout, QWidget
 import devium_ui as ui
 import tools_extra as X
 from devium_i18n import T
+from wrap import Columns
 
 POLICY = "/etc/firefox/policies/policies.json"
 
@@ -56,10 +57,7 @@ def make_page(win):
     page = X.Page(T("Everyday settings"),
                   T("The things you'd look for in Windows Settings, one click each. Only what this computer has is "
                     "shown, and nothing runs in the background."))
-    holder = QWidget()
-    grid = QGridLayout(holder)
-    grid.setContentsMargins(0, 0, 0, 0)
-    n = 0
+    tiles = Columns(least=180, most=3)
     for name, icon, cmds in TILES:
         if name in GO:
             action = (lambda k=GO[name]: win.go(k))
@@ -68,9 +66,8 @@ def make_page(win):
             if not cmd:
                 continue
             action = (lambda c=cmd: ui.launch(*c))
-        grid.addWidget(X.button(T(name), action, icon=icon), n // 3, n % 3)
-        n += 1
-    page.add(holder)
+        tiles.add(X.button(T(name), action, icon=icon))
+    page.add(tiles)
 
     box = QCheckBox(T("Scroll with the middle mouse button in Firefox"))
     box.setChecked(autoscroll_on())
@@ -86,5 +83,6 @@ def make_page(win):
                     X.label(T("Click the middle button on a blank part of a web page and move the mouse up or down to "
                               "scroll, like on Windows. Click again to stop. Restart Firefox after changing this. "
                               "Chrome, Brave and Edge don't have this on Linux."), "subtitle")))
+    X.search_engine_card(page)
     page.finish()
     return page

@@ -1,5 +1,5 @@
 // Devium widgets on Hyprland (Wayland), drawn by Quickshell on the desktop layer behind your windows.
-// Started by devium-desk-widgets; pick widgets in Devium Tools > Look. Drag a widget to move it.
+// Started by devium-desk-widgets; pick widgets in Devium Tools > Make it yours. Drag a widget to move it.
 import QtQuick
 import Quickshell
 import Quickshell.Io

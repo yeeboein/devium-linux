@@ -6,7 +6,7 @@
   devium_theme.py show FILE.devium-theme       say what is inside
 
 A look file is a zip with a small theme.json (and your wallpaper picture, if you chose one yourself). It holds no
-passwords or personal files. Devium Tools > Look > Share your look uses this.
+passwords or personal files. Devium Tools > Make it yours > Share your look uses this.
 """
 import json
 import os

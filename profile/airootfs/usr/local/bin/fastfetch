@@ -14,7 +14,7 @@ if [[ -z $suffix ]] && { (( $# )) || [[ -f $own || -f ${own%c} ]] || [[ ! -t 1 ]
 fi
 
 dir=/etc/xdg/fastfetch
-# the logo and labels take the accent colour picked in Devium Tools > Look
+# the logo and labels take the accent colour picked in Devium Tools > Make it yours
 accented() {
     local c
     c=$(python3 /usr/lib/devium/fastfetch_accent.py "$1" 2>/dev/null)

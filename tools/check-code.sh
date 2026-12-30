@@ -31,6 +31,9 @@ python3 tools/test/auto_icons.py || bad "tools/test/auto_icons.py"
 echo "== Devium Tools opens"
 python3 tools/test/tools_opens.py || bad "tools/test/tools_opens.py"
 
+echo "== Your own dock, boot screen and lock screen"
+python3 tools/test/designs.py || bad "tools/test/designs.py"
+
 echo "== Keybind search and the tiling lock"
 python3 tools/test/keybinds_tiling.py || bad "tools/test/keybinds_tiling.py"
 echo "== Off on GNOME and the rest, on in KDE and Xfce"

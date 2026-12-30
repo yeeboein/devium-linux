@@ -14,14 +14,14 @@ from PyQt6.QtCore import QByteArray, QPointF, QProcess, QProcessEnvironment, QRe
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QIcon, QLinearGradient, QPainter, QPen, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel,
-                             QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider,
-                             QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
+                             QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
+                             QSlider, QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
 
-import boot_screen
 import auto_icons
 import devium_icons
 import devium_ui as ui
 import grub_theme
+import lock_screen
 import look_fonts
 import look_pointer
 import look_sounds
@@ -30,6 +30,7 @@ import look_terminal
 import look_windows
 import tools_extra as X
 from devium_i18n import T
+from wrap import Columns
 
 STUDIO = os.path.join(L.LIB, "look_studio.py")
 ICONS = os.path.join(L.LIB, "devium_icons.py")
@@ -63,7 +64,7 @@ def slider(low, high, now, unit=""):
     """A slider with its number next to it. Returns (the slider, a row with both)."""
     s, n = QSlider(Qt.Orientation.Horizontal), QLabel()
     s.setRange(low, high)
-    s.setMinimumWidth(220)
+    s.setMinimumWidth(140)
     n.setMinimumWidth(48)
     s.valueChanged.connect(lambda v: n.setText(f"{v}{unit}"))
     s.setValue(now)
@@ -88,7 +89,7 @@ class ColourButton(QPushButton):
 
     def set(self, value):
         self.value = value
-        self.setIcon(X.swatch(value, value, 26))
+        self.setIcon(X.swatch(value, value, 26, ring=True))
         self.setIconSize(QSize(24, 24))
         self.setToolTip(value)
 
@@ -145,7 +146,10 @@ class Dialog(QDialog):
         g.setContentsMargins(0, 0, 0, 0)
         g.setColumnStretch(1, 1)
         for i, (name, field) in enumerate(pairs):
-            g.addWidget(QLabel(T(name)), i, 0)
+            text = QLabel(T(name))
+            text.setWordWrap(True)
+            text.setMinimumWidth(90)
+            g.addWidget(text, i, 0)
             g.addWidget(field, i, 1)
         return self.add(w)
 
@@ -203,35 +207,26 @@ class Dialog(QDialog):
 
 
 # ----------------------------------------------------------------- colours
+LOGIN_THEME = "/usr/share/sddm/themes/devium"
+
+
 class Accent(Dialog):
     def __init__(self, page):
-        super().__init__(page, "Two-colour accent", "Pick both colours of the gradient yourself. Icons, buttons, the dock and "
-                                                    "every Devium app go from the first colour to the second.")
+        super().__init__(page, "Your own two-tone accent", "Pick both colours yourself. Icons, buttons and every Devium app go from the "
+                                                           "first colour to the second.")
         a, b = L.accent()
         self.a, self.b = ColourButton(a, self.show_it, T("First colour")), ColourButton(b, self.show_it, T("Second colour"))
         self.pic = QLabel()
         self.pic.setFixedHeight(76)
         self.add(self.pic, X.row(self.a, self.b, X.button(T("Swap"), self.swap), X.button(T("Pick a partner for me"), self.partner)))
         self.login = QCheckBox(T("Use it on the login screen too (asks for your password)"))
-        self.login.setVisible(os.path.isdir("/usr/share/sddm/themes/devium"))
+        self.login.setVisible(os.path.isdir(LOGIN_THEME))
         self.add(self.login)
         self.show_it()
         self.finish(X.button(T("Use these colours"), self.go, True, "dialog-ok"))
 
     def show_it(self):
-        pix = QPixmap(1000, 152)
-        pix.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pix)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        g = QLinearGradient(0, 0, 1000, 0)
-        g.setColorAt(0, QColor(self.a.value))
-        g.setColorAt(1, QColor(self.b.value))
-        p.setBrush(g)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.drawRoundedRect(QRectF(0, 0, 1000, 152), 36, 36)
-        p.end()
-        pix.setDevicePixelRatio(2)
-        self.pic.setPixmap(pix)
+        self.pic.setPixmap(gradient(self.a.value, self.b.value))
 
     def swap(self):
         a, b = self.a.value, self.b.value
@@ -245,7 +240,24 @@ class Accent(Dialog):
 
     def go(self):
         self.work([STUDIO, "accent", self.a.value, self.b.value] + (["login"] if self.login.isChecked() else []),
-                  "Done! Devium apps use the new colours next time you open them.")
+                  "Done! Devium apps use the new colours next time you open them.", lambda ok: ok and self.accept())
+
+
+def gradient(a, b, w=500, h=76):
+    """A wide bar from one colour to the other."""
+    pix = QPixmap(w * 2, h * 2)
+    pix.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    g = QLinearGradient(0, 0, w * 2, 0)
+    g.setColorAt(0, QColor(a))
+    g.setColorAt(1, QColor(b))
+    p.setBrush(g)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.drawRoundedRect(QRectF(0, 0, w * 2, h * 2), min(36, h), min(36, h))
+    p.end()
+    pix.setDevicePixelRatio(2)
+    return pix
 
 
 SHAPE_NAMES = {"rounded": "Rounded (normal)", "circle": "Circle", "squircle": "Squircle", "square": "Square", "none": "No background"}
@@ -769,70 +781,6 @@ class Sounds(Dialog):
 
 
 # ----------------------------------------------------------------- dock
-class Dock(Dialog):
-    def __init__(self, page):
-        import devium_dock as dd
-        super().__init__(page, "Dock extras", "Small touches for the dock you have. Pick another dock in Devium Configure > Look "
-                                              "and feel.")
-        s = dd.extras()
-        self.normal, self.start = dict(dd.EXTRAS), s["start"]
-        self.marks = picker(dd.MARKS, s["marks"])
-        self.space, space = slider(0, 8, s["spacing"])
-        self.fields(("Under open apps:", self.marks), ("Space between icons:", space))
-        self.bar = dd.bar()
-        places = {"taskbar": "On the taskbar", "pill": "In a small pill at the top", "archpill": "ArchPill"}
-        if not dd.archpill_ok() and self.bar != "archpill":
-            del places["archpill"]
-        self.where = picker(places, self.bar)
-        self.fields(("Clock, Wi-Fi and sound:", self.where))
-        self.bin = QCheckBox(T("Show the bin on the taskbar"))
-        self.bin.setChecked(dd.has_bin(dd.current()))
-        self.usual_bin = dd.current()["layout"] == "mac"
-        self.add(self.bin)
-        self.grow = QCheckBox(T("Icons grow under your mouse, on every panel"))
-        self.grow.setChecked(dd.grows(dd.current()))
-        self.grow_choice = dd.grow_choice
-        self.add(self.grow)
-        self.pic = QLabel()
-        self.pic.setFixedSize(56, 56)
-        self.back = X.button(T("Use the Devium logo"), lambda: self.logo(""), icon="edit-undo")
-        self.add(X.label(T("Start button"), "h2"),
-                 X.row(self.pic, X.button(T("Choose a picture…"), self.choose, icon="document-open"), self.back))
-        if dd.current()["id"] == "original":
-            self.add(X.label(T("You use KDE's own panel, which has its own marks for open apps. The spacing, the start button and "
-                               "growing icons work there too."), "subtitle"))
-        self.logo(self.start)
-        self.finish(X.button(T("Use this"), self.go, True, "dialog-ok"),
-                    X.button(T("Back to normal"), lambda: self.use("dock_extras", None), icon="edit-undo"))
-
-    def logo(self, path):
-        self.start = path
-        self.pic.setPixmap(QIcon(path or ui.LOGO).pixmap(52, 52))
-        self.back.setVisible(bool(path))
-
-    def choose(self):
-        f, _x = QFileDialog.getOpenFileName(self, T("Choose a picture"), L.HOME, T("Pictures") + PICTURES)
-        if f:
-            d = os.path.join(L.DATA, "devium")
-            os.makedirs(d, exist_ok=True)
-            import hashlib
-            mine = os.path.join(d, "start-" + hashlib.sha1(open(f, "rb").read()).hexdigest()[:8] + os.path.splitext(f)[1].lower())
-            if os.path.abspath(f) != mine:
-                shutil.copyfile(f, mine)
-            self.logo(mine)
-
-    def go(self):
-        v = json.dumps({"marks": self.marks.currentData(), "spacing": self.space.value(), "start": self.start,
-                        "bin": None if self.bin.isChecked() == self.usual_bin else self.bin.isChecked(), "grow": self.grow_choice(self.grow.isChecked())})
-        where = self.where.currentData()
-        if where == self.bar:
-            return self.work([STUDIO, "set", "dock_extras", v])
-        # the clock's place last: that one draws the dock again
-        self.work(["-c", 'python3 "$1" set dock_extras "$2" && devium-dock pill "$3"', "sh", STUDIO, v,
-                   {"pill": "on", "taskbar": "off"}.get(where, where)],
-                  after=lambda ok: ok and setattr(self, "bar", where), program="sh")
-
-
 # ----------------------------------------------------------------- microphone and camera dots
 class Dots(Dialog):
     def __init__(self, page):
@@ -968,87 +916,14 @@ class Login(Dialog):
         p.start(self.greeter, ["--test-mode", "--theme", theme])
 
 
-# ----------------------------------------------------------------- boot screen
-class BootPicture(QWidget):
-    """The boot screen, moving, as the choices make it."""
-
-    def __init__(self):
-        super().__init__()
-        self.setFixedHeight(210)
-        self.style, self.back, self.logo, self.t = "breathe", "grey", None, 0
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.step)
-        self.timer.start(40)
-
-    def step(self):
-        self.t += 2
-        self.update()
-
-    def paintEvent(self, _e):
-        import math
-        a, b = L.accent()
-        top, bottom, _light = boot_screen.backdrop(self.back, a)
-        p = QPainter(self)
-        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
-        g = QLinearGradient(0, 0, 0, self.height())
-        g.setColorAt(0, QColor(top))
-        g.setColorAt(1, QColor(bottom))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(g)
-        p.drawRoundedRect(self.rect(), 12, 12)
-        x, y, t = self.width() / 2, self.height() / 2, self.t
-        below = y + 52
-        if self.style != "dots":
-            pix = QPixmap(self.logo or f"{boot_screen.THEMES}/devium/logo.png")
-            if pix.isNull():
-                pix = QPixmap(ui.LOGO)
-            pix = pix.scaled(88, 88, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-            p.setOpacity(.65 + .35 * math.sin(t / 25) if self.style == "breathe" else 1)
-            p.drawPixmap(QPointF(x - pix.width() / 2, y - 24 - pix.height() / 2), pix)
-            p.setOpacity(1)
-        if self.style in ("dots", "breathe"):
-            p.setBrush(QColor(a))
-            for i in range(3):
-                p.setOpacity(.3 + .7 * abs(math.sin(t / 12 - i * .6)))
-                p.drawEllipse(QPointF(x - 14 + i * 14, below if self.style == "breathe" else y), 4, 4)
-        elif self.style == "ring":
-            r = QRectF(x - 13, below - 6, 26, 26)
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(QColor(255, 255, 255, 40), 3))
-            p.drawEllipse(r)
-            p.setPen(QPen(QColor(a), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(r, -int(t / 9 * 57.3 * 16), 110 * 16)
-        elif self.style == "bar":
-            p.setBrush(QColor(255, 255, 255, 46))
-            p.drawRoundedRect(QRectF(x - 60, below + 4, 120, 4), 2, 2)
-            p.setBrush(QColor(a))
-            p.drawRoundedRect(QRectF(x - 60, below + 4, max(6, t % 240 / 2), 4), 2, 2)
+def Boot(page):
+    import tools_design
+    return tools_design.Boot(page)
 
 
-class Boot(Dialog):
-    def __init__(self, page):
-        super().__init__(page, "Boot screen", "What you see while the computer starts.")
-        self.pic = BootPicture()
-        self.add(self.pic)
-        self.style, self.back = picker(boot_screen.STYLES, "breathe"), picker(boot_screen.BACKGROUNDS, "grey")
-        self.fields(("Style:", self.style), ("Background:", self.back))
-        self.style.currentIndexChanged.connect(lambda _i: setattr(self.pic, "style", self.style.currentData()))
-        self.back.currentIndexChanged.connect(lambda _i: setattr(self.pic, "back", self.back.currentData()))
-        self.add(X.row(X.button(T("Use my own logo…"), self.choose, icon="document-open"),
-                       X.button(T("Devium's logo"), lambda: setattr(self.pic, "logo", None), icon="edit-undo")),
-                 X.label(T("Saving asks for your password and rebuilds the start-up files, which takes about a minute. If that "
-                           "fails, the boot screen you have now is put back."), "subtitle"))
-        self.finish(X.button(T("Save"), self.go, True, "dialog-ok"),
-                    X.button(T("Back to normal"), lambda: X.root(self, T("Boot screen"), "boot-style", "devium"), icon="edit-undo"))
-
-    def choose(self):
-        f, _x = QFileDialog.getOpenFileName(self, T("Choose a picture"), L.HOME, T("Pictures") + " (*.png *.jpg *.jpeg *.webp)")
-        if f:
-            self.pic.logo = f
-
-    def go(self):
-        X.root(self, T("Boot screen"), "boot-style", self.style.currentData(), self.back.currentData(), *L.accent(),
-               *([os.path.realpath(self.pic.logo)] if self.pic.logo else []))
+def Lock(page):
+    import tools_design
+    return tools_design.Lock(page)
 
 
 # ----------------------------------------------------------------- boot menu
@@ -1246,12 +1121,27 @@ class Codes(Dialog):
                   lambda _ok: (self.mine.setText(L.make_code()), self.mine.setCursorPosition(0)))
 
 
-class Widgets(Dialog):
-    def __init__(self, page):
-        super().__init__(page, "Desktop widgets", "A big clock, a calendar, the weather, your battery, photos, music and more, on "
-                                                  "your desktop.", 760)
-        self.add(X.widgets_card(self) if L.KDE else X.desk_widgets_card(self))
-        self.finish()
+def simple(title, intro, *cards, width=620):
+    """A window with ready-made cards from tools_extra.py."""
+    class Simple(Dialog):
+        def __init__(self, page):
+            super().__init__(page, title, intro, width)
+            for c in cards:
+                made = c(self)
+                if made is not None:
+                    self.add(made)
+            self.finish()
+    return Simple
+
+
+def widgets(d):
+    return X.widgets_card(d) if L.KDE else X.desk_widgets_card(d)
+
+
+def pictures(d):
+    if shutil.which("devium-wallpaper"):
+        X.wallpapers_card(d)
+    X.slideshow_card(d)
 
 
 # ----------------------------------------------------------------- the page
@@ -1260,52 +1150,155 @@ def state_of(key, names=None):
     return T("Normal") if v is None else T(names[v]) if names else T("Changed")
 
 
-def features():
-    """(name, icon, what it says now, the window it opens, is it for this desktop?)"""
-    accent = lambda: " → ".join(L.accent())
+def groups():
+    """[(heading, [(name, icon, what it says now, the window it opens, is it for this desktop?), ...]), ...]"""
     d = L.daynight()
     clock = lambda t: QTime.fromString(t, "HH:mm").toString("h:mm AP")
     from layout_maker import LayoutMaker
     return [
-        ("Layout maker", "preferences-desktop-theme-global", T("Your own layout") if L.part("layout") else T("Build your own desktop: bars, buttons and widgets"),
-         LayoutMaker, L.KDE),
-        ("Day and night looks", "weather-clear-night", T("Off") if not d["on"] else f"{clock(d['day'])} / {clock(d['night'])}", DayNight, True),
-        ("Look codes", "emblem-shared", T("Share your look, or use a friend's"), Codes, True),
-        ("Two-colour accent", "color-picker", accent(), Accent, True),
-        ("Icon shape", "preferences-desktop-icons", T(SHAPE_NAMES[L.part("shape") or "rounded"]), Shape, True),
-        ("App icons", "preferences-desktop-emoticons", T("New apps get a Devium icon") if auto_icons.settings()["on"] else T("{n} changed").replace("{n}", str(len(devium_icons.app_choices()))), Apps, True),
-        ("Folder colours", "folder", state_of("folders"), Folders, True),
-        ("Window corners" if L.HYPR else "Window buttons and corners", "preferences-system-windows", state_of("windows"), Windows, True),
-        ("Pointer", "input-mouse", state_of("pointer"), Pointer, True),
-        ("Fonts", "preferences-desktop-font", (L.part("fonts") or {}).get("ui") or state_of("fonts"), Fonts, True),
-        ("Desktop widgets", "preferences-desktop-plasma", T("Clock, calendar, weather, battery, photo…"), Widgets,
-         L.KDE or shutil.which("devium-desk-widgets") is not None),
-        ("Terminal colours", "utilities-terminal", state_of("terminal", look_terminal.THEMES), Terminal, True),
-        ("Sounds", "audio-volume-high", state_of("sounds", look_sounds.PACKS), Sounds, not L.HYPR),
-        ("Dock extras", "user-desktop", state_of("dock_extras"), Dock, L.KDE),
-        ("Microphone and camera dots", "audio-input-microphone", state_of("dots"), Dots, True),
-        ("Login screen", "system-users", T("Clock, layout, greeting and picture"), Login,
-         os.path.isdir(SDDM) or os.path.exists("/etc/lightdm/lightdm-gtk-greeter.conf")),
-        ("Boot menu", "view-list-details", T("Themes for the list where you pick Devium or Windows"), BootMenu, grub_theme.available()),
-        ("Boot screen", "system-reboot", T("What you see while the computer starts"), Boot, shutil.which("plymouth") is not None),
+        ("Desktop", [
+            ("Wallpapers", "preferences-desktop-wallpaper", T("Your pictures, and a slideshow"),
+             simple("Wallpapers", "The pictures on your desktop and lock screen.", pictures, width=680), True),
+            ("Desktop widgets", "preferences-desktop-plasma", T("Clock, calendar, weather, battery, photo…"),
+             simple("Desktop widgets", "A big clock, a calendar, the weather, your battery, photos, music and more, on your desktop.", widgets, width=760),
+             L.KDE or shutil.which("devium-desk-widgets") is not None),
+            ("Layout maker", "preferences-desktop-theme-global", T("Your own layout") if L.part("layout") else T("Build your own desktop: bars, buttons and widgets"),
+             LayoutMaker, L.KDE),
+            ("Day and night looks", "weather-clear-night", T("Off") if not d["on"] else f"{clock(d['day'])} / {clock(d['night'])}", DayNight, True),
+            ("Microphone and camera dots", "audio-input-microphone", state_of("dots"), Dots, True),
+            ("Sounds", "audio-volume-high", state_of("sounds", look_sounds.PACKS), Sounds, not L.HYPR),
+        ]),
+        ("Icons, windows and letters", [
+            ("Icon shape", "preferences-desktop-icons", T(SHAPE_NAMES[L.part("shape") or "rounded"]), Shape, True),
+            ("App icons", "preferences-desktop-emoticons", T("New apps get a Devium icon") if auto_icons.settings()["on"] else
+             T("{n} changed").replace("{n}", str(len(devium_icons.app_choices()))), Apps, True),
+            ("Icon colours", "color-picker", T("The same as your accent, or their own"),
+             simple("Icon colours", "The colours of the Devium icons, and of websites you installed as apps.", X.icon_colour_card, X.web_icons_card), True),
+            ("Folder colours", "folder", state_of("folders"), Folders, True),
+            ("Window corners" if L.HYPR else "Window buttons and corners", "preferences-system-windows", state_of("windows"), Windows, True),
+            ("Pointer", "input-mouse", state_of("pointer"), Pointer, True),
+            ("Fonts", "preferences-desktop-font", (L.part("fonts") or {}).get("ui") or state_of("fonts"), Fonts, True),
+            ("Terminal colours", "utilities-terminal", state_of("terminal", look_terminal.THEMES), Terminal, True),
+        ]),
+        ("When you start and unlock", [
+            ("Lock screen", "system-lock-screen", T("Your own, with widgets") if lock_screen.on() else T("Design your own: clock, widgets, pictures"), Lock, L.KDE),
+            ("Login screen", "system-users", T("Clock, layout, greeting and picture"), Login,
+             os.path.isdir(SDDM) or os.path.exists("/etc/lightdm/lightdm-gtk-greeter.conf")),
+            ("Boot screen", "system-reboot", T("Design your own: bar, colours, pictures, words"), Boot, shutil.which("plymouth") is not None),
+            ("Boot menu", "view-list-details", T("Themes for the list where you pick Devium or Windows"), BootMenu, grub_theme.available()),
+        ]),
+        ("Share", [
+            ("Look codes", "emblem-shared", T("Your look as a short code, or a friend's"), Codes, True),
+            ("Look files", "document-save", T("Your look with your wallpaper, as one file"),
+             simple("Look files", "Send your look to a friend, or use theirs.", X.share_look_card), True),
+        ]),
     ]
+
+
+def features():
+    """Every window of this page."""
+    return [("Accent", "color-picker", "", Accent, True)] + [f for _name, group in groups() for f in group]
+
+
+class AccentCard(QWidget):
+    """The colour everything uses: one colour, or two that flow into each other."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.page = page
+        col = QVBoxLayout(self)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(8)
+        self.bar = QLabel()
+        self.bar.setFixedHeight(18)
+        self.bar.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.bar.setScaledContents(True)
+        self.login = QCheckBox(T("On the login screen too (asks for your password)"))
+        self.login.setVisible(os.path.isdir(LOGIN_THEME))
+        col.addWidget(X.label(T("Accent colour"), "h2"))
+        col.addWidget(self.bar)
+        self.choices = []
+        for title, colours in (("One colour", X.ACCENTS), ("Two-tone", X.TWO_TONE)):
+            col.addWidget(X.label(T(title), "subtitle"))
+            made = []
+            for name, a, b in colours:
+                c = QPushButton(T(name))
+                c.setIcon(X.swatch(a, b))
+                c.setIconSize(QSize(26, 26))
+                c.setMinimumHeight(42)
+                c.setCheckable(True)
+                c.clicked.connect(lambda _c=False, a=a, b=b: self.pick(a, b))
+                made.append(c)
+                self.choices.append((c, a, b))
+            col.addWidget(Columns(made, 128, 5))
+        self.note = X.label("", "subtitle")
+        self.more = [X.button(T("Make my own two-tone…"), lambda: Accent(page).exec(), icon="color-picker"), X.button(T("Any one colour…"), self.custom),
+                     X.button(T("Match my wallpaper"), self.wallpaper, icon="preferences-desktop-wallpaper")]
+        col.addLayout(X.row(*self.more))
+        col.addWidget(self.login)
+        col.addWidget(self.note)
+
+    def show_state(self):
+        now = tuple(L.accent())
+        self.bar.setPixmap(gradient(*now, 600, 18))
+        for c, a, b in self.choices:
+            c.setChecked((a, b) == now)
+
+    def custom(self):
+        c = QColorDialog.getColor(QColor(L.accent()[0]), self, T("Pick any colour"))
+        if c.isValid():
+            self.pick(c.name(), X.second_colour(c.name()))
+
+    def wallpaper(self):
+        try:
+            c = X.accent_from_image(X.wallpaper_path())
+        except Exception:
+            c = None
+        self.pick(c, X.second_colour(c)) if c else self.note.setText(T("Couldn't find a colour in the wallpaper."))
+
+    def pick(self, a, b):
+        self.page.run([STUDIO, "accent", a, b] + (["login"] if self.login.isChecked() else []), self.note,
+                      T("Done! Devium apps use the new colours next time you open them."))
+        self.show_state()
+
+    def busy(self, on):
+        for w in [c for c, _a, _b in self.choices] + self.more:
+            w.setEnabled(not on)
 
 
 def make_page(win):
     page = X.Page(T("Make it yours"), T("Every way to change how Devium looks. Nothing here is on until you use it, and you can undo "
                                         "every change to your desktop."))
-    undo = X.button(T("Undo"), lambda: step("undo"), icon="edit-undo")
-    redo = X.button(T("Redo"), lambda: step("redo"), icon="edit-redo")
-    note = X.label("", "subtitle", wrap=False)
-    page.add(X.card(X.row(undo, redo, note)))
-    holder = QWidget()
-    grid = QGridLayout(holder)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(10)
-    grid.setColumnStretch(0, 1)
-    grid.setColumnStretch(1, 1)
-    page.add(holder)
+    undo = X.button(T("Undo"), lambda: page.run([STUDIO, "undo"], note), icon="edit-undo")
+    redo = X.button(T("Redo"), lambda: page.run([STUDIO, "redo"], note), icon="edit-redo")
+    note = X.label("", "subtitle")
     page.tiles, page.busy = {}, None
+
+    def run(args, where, done=""):
+        """Run one change in the background; everything on the page that changes the look waits for it."""
+        if page.busy is not None:
+            return
+        page.busy = p = QProcess(page)
+        for b in (undo, redo):
+            b.setEnabled(False)
+        accent.busy(True)
+        where.setText(T("Working…"))
+
+        def finished(code=1, _status=None):
+            if page.busy is None:
+                return
+            page.busy = None
+            accent.busy(False)
+            where.setText(done if code == 0 else T("That didn't work."))
+            show_state()
+        p.finished.connect(finished)
+        p.errorOccurred.connect(lambda e: e == QProcess.ProcessError.FailedToStart and finished())
+        p.start("python3", args)
+
+    page.run, accent = run, AccentCard(page)
+    page.add(X.card(X.row(undo, redo), note))
+    page.add(X.card(accent))
+    grids = {}
 
     def show_state():
         h = L.load(L.HISTORY, {})
@@ -1313,40 +1306,35 @@ def make_page(win):
         undo.setEnabled(bool(a) and page.busy is None)
         redo.setEnabled(bool(b) and page.busy is None)
         note.setText(T("Last change:") + f" {T(a[-1]['what'])}, {L.ago(a[-1]['when'])}" if a else T("Nothing to undo yet."))
-        for name, icon, text, window, here in features():
-            if not here:
-                continue
-            if name not in page.tiles:
-                t = win_tile(T(name), text, icon, lambda _c=False, w=window: w(page).exec())
-                n = len(page.tiles)
-                grid.addWidget(t, n // 2, n % 2)
-                page.tiles[name] = t
-            else:
-                page.tiles[name].findChildren(QLabel, "subtitle")[0].setText(text)
+        accent.show_state()
+        for title, group in groups():
+            for name, icon, text, window, here in group:
+                if not here:
+                    continue
+                if name in page.tiles:
+                    page.tiles[name].findChildren(QLabel, "subtitle")[0].setText(text)
+                    continue
+                if title not in grids:
+                    page.add(X.label(T(title), "h2"))
+                    grids[title] = page.add(Columns(least=250, most=3, gap=10))
+                page.tiles[name] = grids[title].add(win_tile(T(name), text, icon, lambda _c=False, w=window: w(page).exec()))
 
-    def step(which):
-        page.busy = p = QProcess(page)
-        undo.setEnabled(False)
-        redo.setEnabled(False)
-        note.setText(T("Working…"))
-
-        def finished(*_a):
-            page.busy = None
-            show_state()
-        p.finished.connect(finished)
-        p.start("python3", [STUDIO, which])
+    show_state()
 
     def on_show():
         if page.busy is None:
             show_state()
 
     page.show_state, page.on_show = show_state, on_show
-    page.add(X.card(X.label(T("More ways"), "h2"),
-                    X.row(X.button(T("Accent colours and wallpapers"), lambda: win.go("look"), icon="preferences-desktop-color"),
-                          X.button(T("Tweaks"), lambda: ui.launch("devium-setup-wizard", "--customise"), icon="preferences-desktop-theme"),
-                          X.button(T("Pick a dock"), lambda: ui.launch("devium-setup-wizard"), icon="user-desktop"))))
+    more = [X.button(T("Tweaks"), lambda: ui.launch("devium-setup-wizard", "--customise"), True, "preferences-desktop-theme")]
+    if L.KDE:
+        more += [X.button(T("Light, dark and themes"), lambda: ui.launch("systemsettings", "kcm_colors"), icon="preferences-desktop-color")]
+    page.add(X.card(X.label(T("Even more"), "h2"), X.label(T("Dozens of small tweaks: see-through and wobbly windows, hot corners, a bigger pointer, "
+                                                            "night light and more."), "subtitle"), X.row(*more)))
     import base_dialog
-    page.add(X.card(base_dialog.Box(page, on_show)))
+    page.add(X.card(X.label(T("Start again"), "h2"),
+                    X.label(T("Dock gone, or the theme looks broken? This puts the desktop back to how Devium starts. Your files and apps stay."), "subtitle"),
+                    X.row(X.button(T("Reset desktop"), lambda: X.reset_desktop(page), icon="edit-undo")), base_dialog.Box(page, on_show)))
     page.finish()
     return page
 

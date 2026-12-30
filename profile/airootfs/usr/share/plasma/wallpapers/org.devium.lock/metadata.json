@@ -1,0 +1,18 @@
+{
+  "KPlugin": {
+    "Id": "org.devium.lock",
+    "Name": "My own (Devium)",
+    "Description": "The lock screen you design in Devium Tools > Make it yours > Lock screen",
+    "Icon": "system-lock-screen",
+    "Authors": [
+      {
+        "Name": "Yeeboein"
+      }
+    ],
+    "License": "GPL-2.0-or-later",
+    "Version": "1.0",
+    "Website": "https://github.com/yeeboein/devium-linux"
+  },
+  "KPackageStructure": "Plasma/Wallpaper",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

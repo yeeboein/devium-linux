@@ -55,7 +55,7 @@ SETTINGS = [
     ("sound audio volume speaker microphone", "Sound", ["systemsettings", "kcm_pulseaudio"]),
     ("wallpaper background", "Wallpaper", ["systemsettings", "kcm_wallpaper"]),
     ("theme dark mode light mode colours colors", "Colours and theme", ["systemsettings", "kcm_colors"]),
-    ("accent colour color", "Accent colour (Devium Tools)", ["devium-tools", "look"]),
+    ("accent colour color", "Accent colour (Devium Tools)", ["devium-tools", "yours"]),
     ("keyboard layout language", "Keyboard", ["systemsettings", "kcm_keyboard"]),
     ("shortcuts keys hotkeys keybinds", "Keybinds", ["devium-keys"]),
     ("mouse touchpad trackpad", "Mouse and touchpad", ["systemsettings", "kcm_touchpad"]),
@@ -77,11 +77,13 @@ SETTINGS = [
     ("drivers nvidia graphics broadcom", "Drivers (Devium Tools)", ["devium-tools", "drivers"]),
     ("health disk temperature smart", "Health check (Devium Tools)", ["devium-tools", "health"]),
     ("phone android iphone kde connect", "Phone link (Devium Tools)", ["devium-tools", "phone"]),
-    ("reset desktop dock panel default", "Reset desktop (Devium Tools)", ["devium-tools", "look"]),
+    ("reset desktop dock panel default", "Reset desktop (Devium Tools)", ["devium-tools", "yours"]),
     ("tiling tile hyprland split windows", "Automatic tiling (Devium Configure > Customise)", ["devium-setup-wizard", "--customise"]),
     ("customise customize tweaks transparent see-through blur wobbly mac buttons hot corners", "Customise the look (Devium Configure)",
      ["devium-setup-wizard", "--customise"]),
-    ("widgets desktop weather sea clock focus pomodoro", "Desktop widgets (Devium Tools > Look)", ["devium-tools", "look"]),
+    ("widgets desktop weather sea clock focus pomodoro", "Desktop widgets (Devium Tools)", ["devium-tools", "yours"]),
+    ("dock panel taskbar trash bin magnify icons size customise", "Customise the dock (Devium Tools)", ["devium-tools", "dock"]),
+    ("lock screen boot screen design clock picture", "Lock and boot screen (Devium Tools)", ["devium-tools", "yours"]),
     ("git github ssh docker ports developer", "Developer (Devium Tools)", ["devium-tools", "developer"]),
     ("database postgres mysql redis mongo https env secret snippets share mise coding", "Coding tools (Devium Tools)",
      ["devium-tools", "coding"]),
@@ -101,7 +103,7 @@ SETTINGS = [
 # ---------------------------------------------------------------------------- web search
 from urllib.parse import quote_plus
 
-ENGINES = {   # Devium Tools > Look can change the default (~/.config/devium/search-engine)
+ENGINES = {   # Devium Tools > Make it yours can change the default (~/.config/devium/search-engine)
     "duckduckgo": ("DuckDuckGo", "https://duckduckgo.com/?q={}"),
     "brave": ("Brave Search", "https://search.brave.com/search?q={}"),
     "google": ("Google", "https://www.google.com/search?q={}"),

@@ -1,9 +1,9 @@
 {
   "KPlugin": {
     "Id": "org.devium.growing",
-    "Name": "Growing icons (Devium)",
-    "Description": "The icons on this panel grow under your mouse, like on a Mac. Works on every panel",
-    "Icon": "zoom-in",
+    "Name": "Dock",
+    "Description": "Icons that grow under your mouse, their names and more. Everything about it is in Devium Tools > Dock",
+    "Icon": "user-desktop",
     "Category": "Windows and Tasks",
     "Authors": [
       {
@@ -11,7 +11,7 @@
       }
     ],
     "License": "GPL-2.0-or-later",
-    "Version": "2.0",
+    "Version": "3.0",
     "Website": "https://github.com/yeeboein/devium-linux"
   },
   "KPackageStructure": "Plasma/Applet",

@@ -90,16 +90,16 @@ def desk(widget, x, y, w, h):
 
 # None for "desk": the widgets on the desktop stay as they are
 PRESETS = [
-    ("dock", "Floating dock", {"bars": [bar("bottom", ["kickoff", "icontasks", "marginsseparator", "trash", "systemtray", "digitalclock"],
+    ("dock", "Floating dock", {"bars": [bar("bottom", ["kickoff", "icontasks", "marginsseparator", "systemtray", "digitalclock"],
                                             length="fit", size=60, floating=True, hide="dodgewindows")], "desk": None}),
     ("windows", "Like Windows", {"bars": [bar("bottom", ["panelspacer", "kickoff", "icontasks", "panelspacer", "systemtray", "digitalclock",
                                                          "showdesktop"], size=48)], "desk": None}),
     ("classic", "Classic taskbar", {"bars": [bar("bottom", ["kicker", "taskmanager", "systemtray", "digitalclock"], size=36, opacity="opaque")],
                                     "desk": None}),
     ("mac", "Like a Mac", {"bars": [bar("top", ["kickoff", "appmenu", "panelspacer", "systemtray", "digitalclock"], size=30, opacity="translucent"),
-                                    bar("bottom", ["kickerdash", "icontasks", "marginsseparator", "trash", V + "growing"], length="fit", size=64, floating=True,
+                                    bar("bottom", ["kickerdash", "icontasks", V + "growing"], length="fit", size=64, floating=True,
                                         hide="dodgewindows")], "desk": None}),
-    ("side", "Side bar", {"bars": [bar("left", ["kickerdash", "icontasks", "panelspacer", "trash"], align="left", size=60),
+    ("side", "Side bar", {"bars": [bar("left", ["kickerdash", "icontasks", "panelspacer"], align="left", size=60),
                                    bar("top", ["panelspacer", "digitalclock", "panelspacer", "systemtray"], size=30)], "desk": None}),
     ("coder", "Coder", {"bars": [bar("top", ["kickoff", "pager", "taskmanager", "systemmonitor.cpu", "systemmonitor.memory", "systemtray",
                                              "digitalclock"], size=34, opacity="opaque")],
@@ -355,8 +355,7 @@ def put(layout):
             break
     if layout["desk"] is not None:
         done["missing"] += [m for m in put_widgets(v) if m not in done["missing"]]
-    if D.extras()["grow"]:
-        D.grow_everywhere()
+    D.grow_everywhere()
     if done["missing"]:
         print("Not installed here, so left out: " + ", ".join(ITEMS.get(m, (m,))[0] for m in done["missing"]))
     return None

@@ -575,8 +575,8 @@ class Wizard(QWidget):
         dock = QCheckBox("Hide the dock when a window covers it")
         dock.setChecked(True)
         self.inputs["dock-hide"] = dock
-        trash = QCheckBox("Show the bin on the taskbar")
-        trash.setChecked(devium_dock.has_bin(devium_dock.current()) if KDE and self.reconfig else True)
+        trash = QCheckBox("Show the trash on the dock")
+        trash.setChecked(KDE and self.reconfig and devium_dock.has_bin())
         self.inputs["dock-bin"] = trash
         # Only show what works on this desktop:
         #  - ArchPill (Quickshell) needs a Wayland desktop such as KDE Plasma; on X11 / Xfce it's unreliable
@@ -617,16 +617,10 @@ class Wizard(QWidget):
         self.dock_picker = None
         if KDE:
             from dock_picker import DockPicker
-
-            def dock_changed(style):      # each style comes with a bin or without; your own choice wins
-                if not self.bin_chosen:
-                    trash.setChecked(devium_dock.has_bin(style))
-            self.bin_chosen = devium_dock.extras()["bin"] is not None
-            trash.clicked.connect(lambda: setattr(self, "bin_chosen", True))
             now = devium_dock.current()["id"] if self.reconfig else "dark-glass"
             l.addWidget(label("Dock", "h2"))
             l.addWidget(label("Pick a look for your dock, or make your own. Your pinned apps stay.", "subtitle"))
-            self.dock_picker = DockPicker(now, dock_changed)
+            self.dock_picker = DockPicker(now)
             l.addWidget(self.dock_picker)
             if self.reconfig and look_studio.part("layout"):
                 l.addWidget(label("You made your own layout, so your bars stay as they are. To use one of these docks, first pick "
@@ -1222,7 +1216,7 @@ class Wizard(QWidget):
             lines.append(f"xfconf-query -c xsettings -p /Net/ThemeName -s {gtk}; "
                          "xfconf-query -c xfwm4 -p /general/theme -s Default")
         if KDE and not plain:
-            # Accent colour: Devium blue by default, or the one picked in Devium Tools > Look
+            # Accent colour: Devium blue by default, or the one picked in Devium Tools > Make it yours
             accent = "#8fb4d8"
             try:
                 accent = open(os.path.join(CONFIG, "accent")).read().split()[0]

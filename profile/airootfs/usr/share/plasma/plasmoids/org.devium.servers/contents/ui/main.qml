@@ -10,7 +10,7 @@ PlasmoidItem {
     id: root
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : compactRepresentation
-    // the accent colour picked in Devium Tools > Look (KDE's highlight colour)
+    // the accent colour picked in Devium Tools > Make it yours (KDE's highlight colour)
     Binding { target: Theme; property: "accent"; value: Kirigami.Theme.highlightColor }
     property var servers: []
     P5Support.DataSource {

@@ -115,6 +115,8 @@ def kde():
     if os.path.isdir("/usr/share/wallpapers/Next"):
         run(["plasma-apply-wallpaperimage", "/usr/share/wallpapers/Next"])
     run(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+    import lock_screen
+    lock_screen.off()
 
 
 def restart_xfce(change):

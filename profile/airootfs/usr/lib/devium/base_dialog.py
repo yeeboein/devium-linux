@@ -41,7 +41,7 @@ class Box(QWidget):
                               .replace("{name}", base.NAME))
             return
         self.button.setText(T("Bring all Devium features back") if on else
-                            T("Remove all Devium Customise features and have base {name} (you may download these again later)")
+                            T("Remove all Devium Customise features\nand have base {name} (you may download these again later)")
                             .replace("{name}", base.NAME))
         self.text.setText(note or (T("This is base {name}. Your Devium desktop is saved, just as it was.") if on else
                                    T("Want plain {name}, the way its makers ship it? Your files and apps stay."))

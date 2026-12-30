@@ -3,7 +3,7 @@
 help for people coming from Windows, accessibility, language and support - in one app.
 
   devium-tools            open on the Home page (Devium Hub)
-  devium-tools <page>     open a page: apps, getapps, updates, look, backup, drivers, health, phone, clean, coding, speed,
+  devium-tools <page>     open a page: yours, dock, apps, getapps, updates, backup, drivers, health, phone, clean, coding, speed,
                           battery, privacy, printers, developer, windows, accessibility, language,
                           help, report
 """
@@ -21,7 +21,7 @@ sys.path.insert(0, "/usr/lib/devium")
 
 from PyQt6.QtCore import QProcess, QSize, Qt, QTimer
 from PyQt6.QtGui import QFont, QGuiApplication, QIcon
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QFrame,
+from PyQt6.QtWidgets import (QApplication, QBoxLayout, QCheckBox, QComboBox, QDialog, QFormLayout, QFrame,
                              QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                              QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
                              QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QStackedWidget,
@@ -42,7 +42,9 @@ import tools_fix as fix_page          # noqa: E402
 import tools_secureboot as secureboot_page          # noqa: E402
 import tools_getapps as getapps_page          # noqa: E402
 import tools_desktops as desktops_page          # noqa: E402
+import tools_dock as dock_page          # noqa: E402
 import this_desktop          # noqa: E402
+from wrap import Columns, Row          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
@@ -155,7 +157,7 @@ def card(*widgets):
 
 
 def row(*widgets, stretch=True):
-    r = QHBoxLayout()
+    r = Row()
     for w in widgets:
         r.addWidget(w)
     if stretch:
@@ -318,16 +320,13 @@ class HomePage(Page):
             w.deleteLater()
         self.win = win
         self.col.insertWidget(0, ui.header(T("Devium Tools"), T("Everything to look after your computer, in one place."), 56))
-        self.stats = QHBoxLayout()
-        self.stats.setSpacing(12)
         self.disk, self.ram, self.power, self.ver = (StatCard(T("Storage")), StatCard(T("Memory")),
                                                      StatCard(T("Battery")), StatCard("Devium"))
         for c in (self.disk, self.ram, self.power, self.ver):
             c.setMinimumHeight(112)
             c.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-            self.stats.addWidget(c, 1)
-        self.col.addLayout(self.stats)
-        self.switches = QHBoxLayout()
+        self.col.addWidget(Columns((self.disk, self.ram, self.power, self.ver), 170, 4, 12))
+        self.switches = Row()
         self.switches.setSpacing(12)
         self.switch_buttons = {}
         for key, name, tip in (("focus", "Focus mode", "Pause notifications and dim everything except the window you use"),
@@ -369,7 +368,8 @@ class HomePage(Page):
                  lambda: win.go("coding")),
             ]),
             (T("Everyday"), [
-                (T("Look"), "Accent colour, and reset the desktop", "preferences-desktop-color", lambda: win.go("look")),
+                (T("Make it yours"), "Colours, icons, widgets, lock screen and boot screen", "preferences-desktop-theme", lambda: win.go("yours")),
+                (T("Dock"), "Size, place, trash, growing icons, pictures", "user-desktop", lambda: win.go("dock")),
                 (T("Wallpapers"), "Desktop and lock screen pictures", "preferences-desktop-wallpaper",
                  lambda: ui.launch("devium-wallpaper", "gui")),
                 (T("Screenshot Editor"), "Capture, crop and mark up (Meta+Ctrl+S)",
@@ -387,18 +387,13 @@ class HomePage(Page):
             ]),
         ]
         if this_desktop.off():      # their pages and commands are switched off here
-            gone = {T("Look"), T("Wallpapers"), T("Screenshot Editor"), T("Keybinds")}
+            gone = {T("Make it yours"), T("Dock"), T("Wallpapers"), T("Screenshot Editor"), T("Keybinds")}
             groups = [(title, [t for t in tiles if t[0] not in gone]) for title, tiles in groups]
-        self.grids = []       # [(grid, [tiles])]: laid out in 3, 2 or 1 columns depending on the window width
+        elif not KDE:
+            groups = [(title, [t for t in tiles if t[0] != T("Dock")]) for title, tiles in groups]
         for title, tiles in groups:
             self.add(label(title, "h2"))
-            grid = QGridLayout()
-            grid.setSpacing(12)
-            made = [Tile(name, desc, icon, act) for name, desc, icon, act in tiles]
-            self.grids.append((grid, made))
-            holder = QWidget()
-            holder.setLayout(grid)
-            self.add(holder)
+            self.add(Columns([Tile(name, desc, icon, act) for name, desc, icon, act in tiles], 250, 3, 12))
         links = label(f"<a href='{REPO}/blob/main/docs/GUIDE.md'>Guide</a> &nbsp;·&nbsp; "
                       f"<a href='{REPO}/releases'>Releases</a> &nbsp;·&nbsp; "
                       f"<a href='{REPO}'>GitHub</a> &nbsp;·&nbsp; "
@@ -431,28 +426,6 @@ class HomePage(Page):
         for key, b in self.switch_buttons.items():
             b.setEnabled(shutil.which({"focus": "devium-focus", "lite": "devium-lite", "glass": "devium-glass"}[key]) is not None)
             b.setChecked(self.switch_state(key) if b.isEnabled() else False)
-
-    def relayout(self):
-        cols = 3 if self.width() >= 900 else 2 if self.width() >= 560 else 1
-        if getattr(self, "cols", 0) == cols:
-            return
-        self.cols = cols
-        for grid, tiles in self.grids:
-            for t in tiles:
-                grid.removeWidget(t)
-            for c in range(3):
-                grid.setColumnStretch(c, 1 if c < cols else 0)
-            for i, t in enumerate(tiles):
-                grid.addWidget(t, i // cols, i % cols)
-        self.stats.setDirection(QHBoxLayout.Direction.LeftToRight)
-
-    def resizeEvent(self, ev):
-        super().resizeEvent(ev)
-        self.relayout()
-
-    def showEvent(self, ev):
-        super().showEvent(ev)
-        self.relayout()
 
     def on_show(self):
         self.refresh_switches()
@@ -630,12 +603,12 @@ class UpdatesPage(Page):
                      button("Make a restore point", lambda: root(self, "Restore point", "snapshot"),
                             icon="document-save"),
                      button("Devium updates", lambda: win.go("devium-updates"), icon="devium")))
-        self.auto = QCheckBox(T("Automatic updates") + " (daily, on mains power, restore point first)")
+        self.auto = QCheckBox(T("Automatic updates"))
         self.auto.setChecked(run(["systemctl", "is-enabled", "devium-autoupdate.timer"]).strip() == "enabled")
         self.auto.toggled.connect(self.toggle_auto)
         self.add(card(self.auto, label(
             "Arch Linux has no separate \"security only\" updates: every fix comes with the normal updates. "
-            "So automatic updates install everything, quietly, once a day. You can undo the last one here.",
+            "So automatic updates install everything, quietly, once a day, while plugged in and with a restore point first. You can undo the last one here.",
             "subtitle")))
         self.finish()
 
@@ -1549,54 +1522,70 @@ extra.setup(Page=Page, card=card, row=row, button=button, label=label, root=root
             human=human, RunDialog=RunDialog, in_terminal=in_terminal)
 studio.win_tile = Tile
 
-PAGES = [
-    ("home", T("Home"), "go-home", HomePage),
-    ("apps", T("App Manager"), "view-list-details", AppsPage),
-    ("getapps", T("Get apps"), "download", getapps_page.make_page),
-    ("updates", T("Update Arch"), "system-software-update", UpdatesPage),
-    ("devium-updates", T("Devium updates"), "devium", DeviumUpdatesPage),
-    ("yours", T("Make it yours"), "preferences-desktop-theme", studio.make_page),
-    ("desktops", T("Desktops"), "preferences-system-windows", desktops_page.make_page),
-    ("look", T("Look"), "preferences-desktop-color", extra.make_look_page),
-    ("backup", T("Backup and move"), "document-save", extra.make_backup_page),
-    ("drivers", T("Drivers"), "preferences-system-hardware", extra.make_drivers_page),
-    ("health", T("Health check"), "utilities-system-monitor", extra.make_health_page),
-    ("phone", T("Phone link"), "smartphone", extra.make_phone_page),
-    ("storage", T("System storage"), "drive-harddisk", storage.make_storage_page),
-    ("controllers", T("Controllers"), "input-gamepad", controllers_page.make_page),
-    ("keyboard", T("On-screen keyboard"), "input-keyboard-virtual", keyboard_page.make_page),
-    ("myface", "myFace", "camera-photo", myface.make_page),
-    ("settings", T("Everyday settings"), "preferences-system", settings_page.make_page),
-    ("startup", T("Start-up"), "system-run", startup.make_startup_page),
-    ("clean", T("Clean up"), "edit-clear", dev.make_clean_page),
-    ("background", T("Background and extras"), "preferences-system-startup", background.make_page),
-    ("speed", T("Speed and memory"), "speedometer", SpeedPage),
-    ("battery", T("Battery"), "battery", BatteryPage),
-    ("privacy", T("Privacy"), "security-high", lambda win: dev.add_guest_card(PrivacyPage(win))),
-    ("secureboot", T("Secure Boot"), "security-high", secureboot_page.make_page),
-    ("printers", T("Printers and scanners"), "printer", PrintersPage),
-    ("developer", T("Developer"), "code-context", DeveloperPage),
-    ("coding", T("Coding tools"), "code-block", dev.make_coding_page),
-    ("windows", T("Coming from Windows"), "computer", WindowsPage),
-    ("accessibility", T("Accessibility"), "preferences-desktop-accessibility", AccessibilityPage),
-    ("language", T("Language"), "preferences-desktop-locale", LanguagePage),
-    ("fix", T("Fix a problem"), "tools-wizard", fix_page.make_page),
-    ("help", T("Get help"), "help-browser", HelpPage),
+# (heading, [(key, name, icon, what makes the page), ...])
+GROUPS = [
+    ("", [("home", T("Home"), "go-home", HomePage)]),
+    (T("Make it yours"), [
+        ("yours", T("Make it yours"), "preferences-desktop-theme", studio.make_page),
+        ("dock", T("Dock"), "user-desktop", dock_page.make_page),
+        ("desktops", T("Desktops"), "preferences-system-windows", desktops_page.make_page),
+    ]),
+    (T("Apps and updates"), [
+        ("apps", T("App Manager"), "view-list-details", AppsPage),
+        ("getapps", T("Get apps"), "download", getapps_page.make_page),
+        ("updates", T("Update Arch"), "system-software-update", UpdatesPage),
+        ("devium-updates", T("Devium updates"), "devium", DeviumUpdatesPage),
+        ("windows", T("Coming from Windows"), "computer", WindowsPage),
+    ]),
+    (T("Look after your computer"), [
+        ("health", T("Health check"), "utilities-system-monitor", extra.make_health_page),
+        ("clean", T("Clean up"), "edit-clear", dev.make_clean_page),
+        ("storage", T("System storage"), "drive-harddisk", storage.make_storage_page),
+        ("speed", T("Speed and memory"), "speedometer", SpeedPage),
+        ("startup", T("Start-up"), "system-run", startup.make_startup_page),
+        ("background", T("Background and extras"), "preferences-system-startup", background.make_page),
+        ("battery", T("Battery"), "battery", BatteryPage),
+        ("backup", T("Backup and move"), "document-save", extra.make_backup_page),
+    ]),
+    (T("Devices"), [
+        ("drivers", T("Drivers"), "preferences-system-hardware", extra.make_drivers_page),
+        ("phone", T("Phone link"), "smartphone", extra.make_phone_page),
+        ("printers", T("Printers and scanners"), "printer", PrintersPage),
+        ("controllers", T("Controllers"), "input-gamepad", controllers_page.make_page),
+        ("keyboard", T("On-screen keyboard"), "input-keyboard-virtual", keyboard_page.make_page),
+    ]),
+    (T("Settings"), [
+        ("settings", T("Everyday settings"), "preferences-system", settings_page.make_page),
+        ("privacy", T("Privacy"), "security-high", lambda win: dev.add_guest_card(PrivacyPage(win))),
+        ("myface", "myFace", "camera-photo", myface.make_page),
+        ("secureboot", T("Secure Boot"), "security-high", secureboot_page.make_page),
+        ("accessibility", T("Accessibility"), "preferences-desktop-accessibility", AccessibilityPage),
+        ("language", T("Language"), "preferences-desktop-locale", LanguagePage),
+    ]),
+    (T("For developers"), [
+        ("developer", T("Developer"), "code-context", DeveloperPage),
+        ("coding", T("Coding tools"), "code-block", dev.make_coding_page),
+    ]),
+    (T("Help"), [
+        ("fix", T("Fix a problem"), "tools-wizard", fix_page.make_page),
+        ("help", T("Get help"), "help-browser", HelpPage),
+    ]),
 ]
-OFF = {"yours", "look", "keyboard"}      # these change KDE and Xfce, so they are hidden on any other desktop
-if this_desktop.off():
-    PAGES = [p for p in PAGES if p[0] not in OFF]
+OFF = {"yours", "dock", "keyboard"} if this_desktop.off() else set() if KDE else {"dock"}      # they change KDE (and Xfce), so they are hidden elsewhere
+GROUPS = [(title, [p for p in pages if p[0] not in OFF]) for title, pages in GROUPS]
+MOVED = {"look": "yours"}      # pages that went into another one: old shortcuts still find them
 
 
 PAGE_WORDS = {
     "controllers": "gamepad joystick xbox playstation ps5 ps4 switch 8bitdo steam bluetooth rumble game pad test",
     "myface": "face unlock windows hello camera login sudo biometric",
-    "settings": "screen sound wifi bluetooth mouse keyboard default apps date time power users task manager middle click scroll",
+    "settings": "screen sound wifi bluetooth mouse keyboard default apps date time power users task manager middle click scroll web search spotlight",
     "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "getapps": "aur github repo repository install download app store appimage git clone yay paru package", "updates": "update upgrade undo restore point pacman arch system",
     "devium-updates": "devium version beta stable release new features iso updater",
-    "yours": "customise customize look undo redo day night code share accent gradient icon shape folder colour color window buttons corners round pointer cursor font widget calendar battery login boot terminal theme sound dock start button",
+    "yours": "customise customize look undo redo day night code share accent gradient icon shape folder colour color window buttons corners round pointer cursor font widget calendar battery login boot terminal theme sound start button accent colour color reset desktop widgets lock screen boot screen two tone wallpaper slideshow",
+    "dock": "taskbar panel bar dock trash bin magnify grow hover size icons names clock start button position picture",
     "desktops": "desktop environment de kde plasma xfce gnome cinnamon mate lxqt switch change install remove session login",
-    "look": "accent colour color reset desktop widgets", "backup": "backup restore usb move export import",
+    "backup": "backup restore usb move export import",
     "drivers": "nvidia wifi broadcom fingerprint graphics", "health": "smart disk temperature battery wear",
     "phone": "android iphone kde connect qr", "storage": "disk space usage full drive used big",
     "clean": "junk cache trash duplicates free space", "background": "startup autostart services bloat extras",
@@ -1610,12 +1599,15 @@ PAGE_WORDS = {
 
 
 class Tools(QWidget):
+    NARROW = 720      # below this the list of pages is behind a button
+
     def __init__(self, start="home"):
         super().__init__()
         self.setWindowTitle(T("Devium Tools"))
         self.setWindowIcon(ui.app_icon())
+        self.setMinimumSize(360, 320)
         self.resize(1000, 680)
-        lay = QHBoxLayout(self)
+        self.lay = lay = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
         lay.setContentsMargins(8, 8, 8, 8)
         self.nav = QListWidget()
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -1625,8 +1617,7 @@ class Tools(QWidget):
         self.search.setPlaceholderText(T("Search tools") + "...")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_nav)
-        side = QWidget()
-        side.setFixedWidth(240)
+        self.side = side = QWidget()
         sl = QVBoxLayout(side)
         sl.setContentsMargins(0, 0, 0, 0)
         sl.setSpacing(8)
@@ -1635,16 +1626,38 @@ class Tools(QWidget):
         self.configure = button(T("Configure"), lambda: ui.launch("devium-setup-wizard"), primary=True, icon="configure")
         self.configure.setToolTip(T("Add or remove apps and the look"))
         sl.addWidget(self.configure)
+        self.menu = button("", lambda: self.show_side(not self.side.isVisible()), icon="application-menu")
+        self.menu.setToolTip(T("All pages"))
+        self.where = label("", "h2", wrap=False)
+        self.top = QWidget()
+        tl = QHBoxLayout(self.top)
+        tl.setContentsMargins(4, 0, 4, 0)
+        tl.addWidget(self.menu)
+        tl.addWidget(self.where, 1)
         self.stack = QStackedWidget()
-        self.pages = {}
-        for key, name, icon, cls in PAGES:
-            self.nav.addItem(QListWidgetItem(QIcon.fromTheme(icon), name))
-            page = cls(self)
-            self.pages[key] = page
-            self.stack.addWidget(page)
-        self.nav.currentRowChanged.connect(self.show_page)
+        self.pages, self.names = {}, {}
+        for title, pages in GROUPS:
+            if title and pages:
+                head = QListWidgetItem(title.upper())
+                head.setFlags(Qt.ItemFlag.NoItemFlags)
+                small = head.font()
+                small.setPointSizeF(8)
+                small.setBold(True)
+                head.setFont(small)
+                self.nav.addItem(head)
+            for key, name, icon, cls in pages:
+                it = QListWidgetItem(QIcon.fromTheme(icon), name)
+                it.setData(Qt.ItemDataRole.UserRole, key)
+                self.nav.addItem(it)
+                self.pages[key], self.names[key] = cls(self), name
+                self.stack.addWidget(self.pages[key])
+        self.nav.currentItemChanged.connect(lambda it, _old: it and self.show_page(it.data(Qt.ItemDataRole.UserRole)))
+        self.nav.itemClicked.connect(lambda it: it.data(Qt.ItemDataRole.UserRole) and self.narrow and self.show_side(False))
+        lay.addWidget(self.top)
         lay.addWidget(side)
         lay.addWidget(self.stack, 1)
+        self.narrow = None
+        self.fit()
         if start == "report":
             self.go("help")
             crash = None
@@ -1653,28 +1666,55 @@ class Tools(QWidget):
                 crash = (sys.argv[i + 1] if len(sys.argv) > i + 1 else "", sys.argv[i + 2] if len(sys.argv) > i + 2 else "")
             QTimer.singleShot(200, lambda: ReportDialog(self, crash).exec())
         else:
-            self.go(start if start in self.pages else "home")
+            self.go(start)
+
+    def fit(self):
+        """Wide: the list of pages on the left. Narrow (a tiled or tall window): a bar on top with a button for the list."""
+        narrow = self.width() < self.NARROW
+        if narrow == self.narrow:
+            return
+        self.narrow = narrow
+        self.lay.setDirection(QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight)
+        self.side.setMinimumWidth(0 if narrow else 240)
+        self.side.setMaximumWidth(16777215 if narrow else 240)
+        self.top.setVisible(narrow)
+        self.show_side(not narrow)
+
+    def show_side(self, on):
+        self.side.setVisible(on or not self.narrow)
+        self.stack.setVisible(not (on and self.narrow))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()
+
+    def items(self):
+        return [self.nav.item(i) for i in range(self.nav.count())]
 
     def go(self, key):
+        key = MOVED.get(key, key)
         self.search.clear()
-        self.nav.setCurrentRow(list(self.pages).index(key))
+        self.nav.setCurrentItem(next(it for it in self.items() if it.data(Qt.ItemDataRole.UserRole) == (key if key in self.pages else "home")))
+        if self.narrow:
+            self.show_side(False)
 
     def filter_nav(self, text):
         """Search box above the list: hide the pages that don't match, Enter-less (the first match is selected)."""
         t = text.strip().lower()
         first = None
-        for i in range(self.nav.count()):
-            it = self.nav.item(i)
-            show = not t or t in it.text().lower() or t in PAGE_WORDS.get(list(self.pages)[i], "")
+        for it in self.items():
+            key = it.data(Qt.ItemDataRole.UserRole)
+            show = not t or bool(key) and (t in it.text().lower() or t in PAGE_WORDS.get(key, ""))
             it.setHidden(not show)
             if show and first is None and t:
-                first = i
+                first = it
         if first is not None:
-            self.nav.setCurrentRow(first)
+            self.nav.setCurrentItem(first)
 
-    def show_page(self, i):
-        self.stack.setCurrentIndex(i)
-        self.stack.currentWidget().on_show()
+    def show_page(self, key):
+        self.where.setText(self.names[key])
+        self.stack.setCurrentWidget(self.pages[key])
+        self.pages[key].on_show()
 
 
 def main():

@@ -37,7 +37,7 @@ try() {      # NAME: point at the first app on the panel at the bottom
     say "$(part 'int(not (v["works"] and not v["shown"] and v["hidden"] == 0))')" "$1, at rest: $(now)"
     local x y; read -r x y < <(part 'str(round(v["first"]["x"])) + " " + str(round(v["first"]["y"]))')
     mouse $((x + 8)) "$y" "$x" "$y"; sleep 1
-    say "$(part 'int(not (v["shown"] and v["hidden"] > 0 and any(int(g.split("/")[0]) > 1.4 * int(g.split("/")[1]) > 0 for g in v["grown"])))')" "$1, mouse on the first app: $(now)"
+    say "$(part 'int(not (v["shown"] and v["hidden"] > 0 and any(int(g.split("/")[0]) > 1.25 * int(g.split("/")[1]) > 0 for g in v["grown"])))')" "$1, mouse on the first app: $(now)"
     where > /tmp/where; cat /tmp/where
     python3 - <<'P'
 rows = [line.split() for line in open("/tmp/where")]

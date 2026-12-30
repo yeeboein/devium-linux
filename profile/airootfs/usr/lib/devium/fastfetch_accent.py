@@ -1,4 +1,4 @@
-"""Give Devium's fastfetch the user's accent colour (picked in Devium Tools > Look).
+"""Give Devium's fastfetch the user's accent colour (picked in Devium Tools > Make it yours).
 
   python3 fastfetch_accent.py /etc/xdg/fastfetch/config.jsonc
 

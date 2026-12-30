@@ -12,7 +12,7 @@ LOGO = "/usr/share/devium/logo.png"
 DISCORD = "https://discord.gg/YTMattgyG3"
 ACCENT = "#8fb4d8"
 ACCENT2 = "#b4b8e0"
-# Accent colour picked in Devium Tools > Look (beta15)
+# Accent colour picked in Devium Tools > Make it yours (beta15)
 try:
     _a = open(os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")),
                            "devium", "accent")).read().split()
@@ -58,6 +58,7 @@ QListWidget#nav::item:selected {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT2});
     color: {ACCENT_TEXT};
 }}
+QPushButton:checked {{ background: palette(button); border: 1px solid {ACCENT_LINE}; }}
 QPushButton:hover:!disabled {{ border: 1px solid {ACCENT_LINE}; }}
 QPushButton#tile2 {{
     text-align: left; border-radius: 16px; border: 1px solid palette(mid); background: palette(base);

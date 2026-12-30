@@ -164,6 +164,9 @@ def set_lock(path):
                "--group", "org.kde.image", "--group", "General"]
         ok = run(cmd + ["--key", "Image", ("file://" + path) if path else LOCK_DEFAULT_DIR])
         run(cmd + ["--key", "PreviewImage", ("file://" + path) if path else LOCK_DEFAULT_DIR])
+        import lock_screen
+        if lock_screen.on():      # a lock screen of your own: only its picture changes
+            lock_screen.new_picture(path)
         return ok
     if HYPR:
         conf = os.path.join(HOME, ".config/hypr/hyprlock.conf")

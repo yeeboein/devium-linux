@@ -42,7 +42,7 @@ Everything you need to make a website, a video, a Discord banner or a post that 
 
 **Terminal logo (fastfetch):** `#b8cee4`, `#96b2d0`, `#7a92b0`; separators `#5c6878`.
 
-The accent can be changed by the user in Devium Tools > Look, so apps read it from `~/.config/devium/accent`. Marketing material always uses the default blue and lavender above.
+The accent can be changed by the user in Devium Tools > Make it yours, so apps read it from `~/.config/devium/accent`. Marketing material always uses the default blue and lavender above.
 
 ## Fonts
 - **Inter** for headings, the website and videos (free, open licence). Use Bold for headlines, Medium for small text.

@@ -23,12 +23,12 @@ picture("desktop")
 print(sh("u devium-dock | grep ●; journalctl -b --no-pager -o cat | grep -i 'devium.*error\\|TypeError' | sort | uniq -c | tail -8"))
 
 T = "devium-tools "
-for page in "home apps getapps updates yours look backup drivers health storage controllers keyboard myface settings startup clean speed battery privacy secureboot printers developer coding windows fix".split():
+for page in "home apps getapps updates yours dock backup drivers health storage controllers keyboard myface settings startup clean speed battery privacy secureboot printers developer coding windows fix".split():
     app("tools-" + page, T + page, "size:1120x700", "wait:3")
 app("tools-end", T + "home", "size:1120x700", "end")
 for page in ("Welcome", "Web browser", "Languages", "Gaming", "Make games", "Look and feel", "Customise", "Summary"):
     app("configure-" + page.split()[-1].lower(), "devium-setup-wizard", "go:" + page, "wait:1")
-for name, tile in (("accent", "Accent"), ("shape", "Icon shape"), ("folders", "Folder"), ("windows", "Window"), ("bootmenu", "Boot menu"), ("login", "Login"), ("dockextras", "Dock extras"),
+for name, tile in (("accent", "Accent"), ("shape", "Icon shape"), ("folders", "Folder"), ("windows", "Window"), ("bootmenu", "Boot menu"), ("login", "Login"), ("lock", "Lock screen"), ("boot", "Boot screen"),
                    ("codes", "Look code"), ("daynight", "Day and night"), ("layout", "Layout maker")):
     app("yours-" + name, T + "yours", "click:" + tile, "wait:3")
 app("spotlight", "devium-spotlight", "type:fire", "wait:2", full=True)
@@ -55,6 +55,47 @@ if not only or "desktop-apps" in only:
     time.sleep(6)
     picture("desktop-apps")
     quit_apps()
+# the lock screen you design, in KDE's own lock screen program, and really locked
+MADE = """import sys, json; sys.path.insert(0, "/usr/lib/devium"); import lock_screen as l
+json.dump(l.ready()["widgets"][1], open("/tmp/lock.json", "w"))"""
+if not only or "lockscreen" in only:
+    print("lock:", sh(f"cat > /tmp/made.py <<'EOF'\n{MADE}\nEOF\nu python3 /tmp/made.py; u -b python3 /usr/lib/devium/lock_screen.py try /tmp/lock.json"))
+    time.sleep(9)
+    picture("lockscreen-try")
+    sh("pkill -x kscreenlocker_g; pkill -f 'lock_screen.py try'")
+    print("use:", sh("u python3 /usr/lib/devium/lock_screen.py use /tmp/lock.json; cat /home/devium/.config/kscreenlockerrc | cut -c1-300; u loginctl lock-session; u qdbus6 org.freedesktop.ScreenSaver /ScreenSaver Lock"))
+    time.sleep(8)
+    mouse(900, 500)
+    mouse(930, 540)
+    time.sleep(3)
+    picture("lockscreen")
+    print(sh("journalctl -b --no-pager -o cat | grep -i 'kscreenlocker\\|devium.lock\\|LockItem\\|LockBack' | sort | uniq -c | tail -20; loginctl unlock-sessions"))
+    time.sleep(3)
+    print("off:", sh("u python3 /usr/lib/devium/lock_screen.py off; cat /home/devium/.config/kscreenlockerrc"))
+if not only or "bootscreen" in only:      # the way Devium Tools saves it
+    print("boot:", sh("""mkdir -p /home/devium/b; cat > /tmp/b.py <<'EOF'
+import sys, json; sys.path.insert(0, "/usr/lib/devium"); import boot_screen as b
+json.dump(b.ready()["bar"][1] if "bar" in b.ready() else next(iter(b.ready().values()))[1], open("/home/devium/b/design.json", "w"))
+EOF
+python3 /tmp/b.py; chown -R devium: /home/devium/b; PKEXEC_UID=$(id -u devium) bash /usr/lib/devium/devium-helper boot-style design /home/devium/b; echo "answer $?"; ls /usr/share/plymouth/themes; plymouth-set-default-theme""", 200)[-900:])
+if not only or "mydock" in only:
+    for key, extras in (("mydock-bin", {"bin": True, "grow": True, "grow_size": 90, "grow_most": 70, "spot": "circle", "corners": 100, "fill": "#5a2a7a", "date": "1"}),
+                        ("mydock-left", {"edge": "left", "bin": True, "line": False}), ("mydock-off", None)):
+        print(key, sh(f"u python3 /usr/lib/devium/look_studio.py set dock_extras '{json.dumps(extras)}'", 90)[-300:])
+        time.sleep(5)
+        if key == "mydock-bin":
+            mouse(900, 900)
+            mouse(930, 1140)
+            time.sleep(.5)
+            mouse(934, 1142)
+            time.sleep(1.5)
+        picture(key)
+        mouse(1900, 500)
+    sh("u qdbus6 org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Properties.Set org.kde.PlasmaShell editMode true")
+    time.sleep(4)
+    picture("mydock-edit")
+    sh("u qdbus6 org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Properties.Set org.kde.PlasmaShell editMode false")
+    print(sh("journalctl -b --no-pager -o cat | grep -i 'devium.*error\\|growing.*qml\\|TypeError' | sort | uniq -c | tail -8"))
 for style in ("Classic Mac", "Islands", "Accent capsule", "Light islands", "Magnify"):
     key = "dock-" + style.lower().replace(" ", "-")
     if only and key not in only:

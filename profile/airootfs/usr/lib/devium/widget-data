@@ -10,6 +10,7 @@
   widget-data launch CMD...  start a Devium app
   widget-data focus work|break   notification when a focus timer ends
   widget-data nowplaying     the song that's playing: title, artist, cover, position and nearby lyric lines
+                             (nowplaying quiet: never looks up the words online, for the lock screen)
   widget-data media playpause|next|previous   control the music player
 """
 import glob
@@ -130,7 +131,7 @@ APP_DIRS = [os.path.expanduser("~/.local/share/applications"), "/usr/share/appli
             os.path.expanduser("~/.local/share/flatpak/exports/share/applications")]
 
 
-def nowplaying_info():
+def nowplaying_info(look_up=True):
     """What the Now playing widget shows. Lyrics come from the local cache; a missing song is looked up in the
     background (once), so this never waits for the internet."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -143,9 +144,9 @@ def nowplaying_info():
            "artist": song["artist"], "album": song["album"], "art": song["art"], "player": song["player"],
            "position": round(song["position"], 2), "length": round(song["length"], 2)}
     lyr = lyricslib.cached(song)
-    if lyr is None:
+    if lyr is None and look_up:
         lyricslib.prefetch_in_background(song)
-    elif lyr.get("synced"):
+    elif lyr and lyr.get("synced"):
         out["lyrics"] = lyricslib.window(lyr["synced"], song["position"])
     return out
 
@@ -194,7 +195,7 @@ def main():
         if a[1].startswith(allowed):
             spawn(a[1:])
     elif k == "nowplaying":
-        print(json.dumps(nowplaying_info()))
+        print(json.dumps(nowplaying_info("quiet" not in a)))
     elif k == "media" and len(a) > 1:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import nowplaying

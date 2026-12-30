@@ -25,6 +25,7 @@ import zlib
 LIB = os.path.dirname(os.path.abspath(__file__))
 if LIB not in sys.path:
     sys.path.insert(0, LIB)
+import dock_options      # noqa: E402
 import this_desktop      # noqa: E402
 
 HOME = os.path.expanduser("~")
@@ -193,7 +194,7 @@ def apply_part(key, value):
 
 
 NAMES = {"shape": "Icon shape", "folders": "Folder colours", "windows": "Window buttons and corners", "pointer": "Pointer",
-         "fonts": "Fonts", "terminal": "Terminal colours", "sounds": "Sounds", "dock_extras": "Dock extras", "dots": "Microphone and camera dots",
+         "fonts": "Fonts", "terminal": "Terminal colours", "sounds": "Sounds", "dock_extras": "Dock", "dots": "Microphone and camera dots",
          "layout": "Layout"}
 
 
@@ -489,7 +490,7 @@ def make_code(look=None):
     look = dict(look or current_look())
     look.pop("wallpaper", None)
     if "dock_extras" in look:
-        look["dock_extras"] = {k: v for k, v in look["dock_extras"].items() if k != "start"}
+        look["dock_extras"] = {k: v for k, v in look["dock_extras"].items() if k not in dock_options.PRIVATE}
     if look.get("icon_colour") == "follow":
         look.pop("icon_colour")
     if look.get("webapp_icons") == "tile":
@@ -535,7 +536,7 @@ def read_code(code):
         look["dock"] = devium_dock.find(look["dock"]) or {}
     look.pop("wallpaper", None)      # files on somebody else's computer
     if isinstance(look.get("dock_extras"), dict):
-        look["dock_extras"].pop("start", None)
+        look["dock_extras"] = {k: v for k, v in look["dock_extras"].items() if k not in dock_options.PRIVATE}
     look.setdefault("icon_colour", "follow")
     look.setdefault("tweaks", [])
     return clean_look(look)

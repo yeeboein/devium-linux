@@ -3,7 +3,7 @@
 
 The same widgets as the KDE widget pack (clock, weather, sea, system, focus timer, Git projects,
 dev servers, Devium shortcuts), drawn on the desktop behind your windows. Pick them in
-Devium Tools > Look > Devium widgets. Drag a widget to move it.
+Devium Tools > Make it yours > Devium widgets. Drag a widget to move it.
 
   devium-desk-widgets            start (does nothing if no widgets are picked)
   devium-desk-widgets --restart  restart after changing the settings

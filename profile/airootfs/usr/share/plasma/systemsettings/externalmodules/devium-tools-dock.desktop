@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Dock
+Comment=What is on the dock, its size and look, and growing icons
+Icon=user-desktop
+Exec=devium-tools dock
+Keywords=dock;panel;taskbar;trash;magnify;
+X-KDE-System-Settings-Parent-Category=devium
+X-KDE-Weight=7

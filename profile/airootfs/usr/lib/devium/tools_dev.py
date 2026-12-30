@@ -283,7 +283,7 @@ def set_guard(on):
 
 
 def make_guard_card(page):
-    box = QCheckBox(T("Stop commits that contain passwords, API keys or private keys"))
+    box = QCheckBox(T("Stop commits with passwords or keys in them"))
     box.setChecked(guard_on())
     box.toggled.connect(set_guard)
     leaks = X.label("", "subtitle")

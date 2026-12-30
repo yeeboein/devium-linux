@@ -23,7 +23,7 @@ def load(n):
     m = importlib.util.module_from_spec(importlib.util.spec_from_loader(l.name, l)); l.exec_module(m); return m
 T = load("devium-tools")
 app = T.QApplication(["x"])
-keys = [p[0] for p in T.PAGES]
+keys = [p[0] for _title, group in T.GROUPS for p in group]
 print("PAGES", " ".join(keys))
 T.Tools("yours")
 W = load("devium-setup-wizard")
@@ -50,7 +50,7 @@ for d, program in PROGRAM.items():
     text, off = r.stdout, d not in ("kde", "xfce")
     pages = text.split("\n")[0].split()
     tests = {"runs": "sh /usr/lib/devium/hide-configure" in text,
-             "pages": all((p in pages) != off for p in ("yours", "look", "keyboard")) and "desktops" in pages,
+             "pages": all((p in pages) != off for p in ("yours", "keyboard")) and ("dock" in pages) == (d == "kde") and "desktops" in pages,
              "Customise": ("HIDDEN ['Customise']" in text) == off and ("AFTER Summary" in text) == off,
              "leaves KDE and Xfce alone": not off or not any(x in text for x in ("archpill", "dock", "kwriteconfig6", "xfconf", "konsolerc", "devium-look")),
              "dock kept": not off or os.path.exists(t + "/devium/dock.js"),

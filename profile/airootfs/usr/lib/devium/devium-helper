@@ -35,7 +35,7 @@
 #   devium-helper sddm-accent A B    give the login screen the accent colour you picked
 #   devium-helper login-wallpaper PICTURE|default   the login screen picture (devium-wallpaper uses this)
 #   devium-helper login-style KEY=VALUE...|default   the login screen's clock, layout and greeting (Make it yours)
-#   devium-helper boot-style STYLE BACKGROUND A B [LOGO] | boot-style devium   the boot screen (Make it yours)
+#   devium-helper boot-style design FOLDER | boot-style devium   the boot screen you made (Make it yours), or Devium's
 #   devium-helper grub-theme use FOLDER | grub-theme off   the look of the boot menu (made by grub_theme.py)
 #   devium-helper devpack ID...      install developer tools from Devium Tools > Developer
 #   devium-helper local-https USER   install mkcert and trust its local certificate authority (https://localhost)
@@ -1345,13 +1345,12 @@ EOF
     boot-style)
         shift
         command -v plymouth >/dev/null || { echo "This computer has no boot screen (plymouth isn't installed)."; exit 1; }
-        logo="${5:-}"
-        if [[ -n $logo ]]; then
-            [[ -f $logo && ! -L $logo ]] || { echo "not a picture file"; exit 1; }
-            [[ -z ${PKEXEC_UID:-} || $(stat -c %u "$logo") == "$PKEXEC_UID" ]] || { echo "that file isn't yours"; exit 1; }
-            (( $(stat -c %s "$logo") < 20000000 )) || { echo "that picture is too big"; exit 1; }
-        fi
-        python3 -I /usr/lib/devium/boot_screen.py "$@" || exit 1
+        case "${1:-} $#" in
+            "devium 1") python3 -I /usr/lib/devium/boot_screen.py devium || exit 1 ;;
+            "design 2") [[ ${PKEXEC_UID:-} =~ ^[0-9]+$ ]] || { echo "Use this from Devium Tools."; exit 1; }
+                        python3 -I /usr/lib/devium/boot_screen.py design "$2" "$PKEXEC_UID" || exit 1 ;;
+            *) echo "usage: boot-style design FOLDER | boot-style devium"; exit 1 ;;
+        esac
         ;;
     login-wallpaper)
         # The picture for the login screen (SDDM on KDE and Hyprland, LightDM on Xfce).

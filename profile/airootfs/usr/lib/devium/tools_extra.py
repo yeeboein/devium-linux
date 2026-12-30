@@ -1,4 +1,4 @@
-"""Devium Tools pages added in beta15: Look (accent colour, reset desktop), Phone link,
+"""Devium Tools pages added in beta15: accent colours, reset desktop, Phone link,
 Backup and move, Drivers, Health check, and the developer extras (ports, project starters, tool packs).
 
 Imported by devium-tools, which passes in its small helpers (Page, card, row, button, ...)."""
@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QFileD
 import devium_ui as ui
 import this_desktop
 from devium_i18n import T
+from wrap import Columns
 
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "devium")
@@ -49,6 +50,20 @@ ACCENTS = [   # name, main colour, second colour (for the soft gradient)
     ("Forest", "#5fa777", "#8fc9a0"),
     ("Gold", "#e6c35c", "#efd78a"),
     ("Black", "#17171a", "#34343b"),
+]
+TWO_TONE = [   # from one colour to a really different one
+    ("Sunset", "#ff8a5c", "#e0559a"),
+    ("Ocean", "#3fa9f5", "#3fe0c5"),
+    ("Aurora", "#54e0a0", "#8a7bf0"),
+    ("Berry", "#b45cf0", "#f0609a"),
+    ("Fire", "#f0503c", "#f8b840"),
+    ("Lime", "#a8e04c", "#30b8a0"),
+    ("Candy", "#ff9ac8", "#90c8ff"),
+    ("Dusk", "#5868d8", "#e08a70"),
+    ("Shamrock", "#38b060", "#d8e070"),
+    ("Galaxy", "#4a50c8", "#c060e0"),
+    ("Peach sky", "#f8b088", "#88b8f0"),
+    ("Steel", "#8898b0", "#d8e4f0"),
 ]
 
 
@@ -115,7 +130,8 @@ def apply_accent(a, b, login_screen=True, parent=None):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def swatch(a, b, size=38):
+def swatch(a, b, size=38, ring=False):
+    """A round button picture that goes from a to b. ring: a thin line around it, so a dark colour can be seen too."""
     pix = QPixmap(size, size)
     pix.fill(Qt.GlobalColor.transparent)
     from PyQt6.QtGui import QLinearGradient, QPainter, QBrush
@@ -125,7 +141,7 @@ def swatch(a, b, size=38):
     g.setColorAt(0, QColor(a))
     g.setColorAt(1, QColor(b))
     p.setBrush(QBrush(g))
-    p.setPen(Qt.PenStyle.NoPen)
+    p.setPen(QColor(150, 160, 175) if ring else Qt.PenStyle.NoPen)
     p.drawEllipse(2, 2, size - 4, size - 4)
     p.end()
     return QIcon(pix)
@@ -211,18 +227,15 @@ def add_widget(plugin):
 
 
 def widgets_card(page):
-    grid = QGridLayout()
-    grid.setSpacing(6)
-    for i, (pid, name, desc) in enumerate(DEVIUM_WIDGETS):
+    w = Columns(least=140, gap=6)
+    for pid, name, desc in DEVIUM_WIDGETS:
         b = QPushButton(f"+  {T(name)}")
         b.setToolTip(T(desc))
         b.setMinimumHeight(36)
         b.clicked.connect(lambda _c=False, pid=pid, name=name:
                           page.widget_note.setText(T("Added") + f" {T(name)}. " + T("Drag it where you like.")
                                                    if add_widget(pid) else T("Couldn't add it. Is Plasma running?")))
-        grid.addWidget(b, i // 4, i % 4)
-    w = QWidget()
-    w.setLayout(grid)
+        w.add(b)
     page.widget_note = label("", "subtitle")
     return card(label(T("Devium widgets"), "h2"),
                 label("Widgets for your desktop in the Devium style. Click one to add it, then drag it where you "
@@ -241,17 +254,14 @@ def desk_widgets_card(page):
     except (OSError, ValueError):
         cfg = {"widgets": []}
     on = {w.get("id") for w in cfg.get("widgets", [])}
-    grid = QGridLayout()
-    boxes = []
-    for i, (pid, name, desc) in enumerate(DEVIUM_WIDGETS):
+    holder, boxes = Columns(least=140), []
+    for pid, name, desc in DEVIUM_WIDGETS:
         wid = pid.split(".")[-1]
         b = QCheckBox(T(name))
         b.setToolTip(T(desc))
         b.setChecked(wid in on)
         boxes.append((wid, b))
-        grid.addWidget(b, i // 4, i % 4)
-    holder = QWidget()
-    holder.setLayout(grid)
+        holder.add(b)
     place = QLineEdit(cfg.get("place", ""))
     place.setPlaceholderText(T("Place for weather and sea (empty = from your IP address)"))
     imperial = QCheckBox(T("Use °F, mph and feet"))
@@ -413,12 +423,14 @@ def icon_colour_card(page):
     """App icon colour: follow the accent colour, or its own (for example Black icons with a blue accent)."""
     box = QComboBox()
     box.addItem(T("Same as the accent colour"), "follow")
-    for name, ca, cb in ACCENTS:
-        box.addItem(T(name), f"{ca} {cb}")
+    for name, ca, cb in ACCENTS + TWO_TONE:
+        box.addItem(swatch(ca, cb), T(name), f"{ca} {cb}")
     try:
         cur = open(ICON_COLOUR_FILE).read().strip() or "follow"
     except OSError:
         cur = "follow"
+    if box.findData(cur) < 0 and len(cur.split()) == 2:
+        box.addItem(swatch(*cur.split()), T("Your own"), cur)
     idx = box.findData(cur)
     box.setCurrentIndex(max(0, idx))
 
@@ -549,70 +561,7 @@ def web_icons_card(page):
                   row(QLabel(T("Icons:")), box, button(T("Refresh now"), run_icons, icon="view-refresh")), report))
 
 
-def make_look_page(win):
-    page = Page(T("Look"), T("Pick your accent colour, or put the desktop back to how Devium starts."))
-    a, b = current_accent()
-    page.current = label("", "subtitle")
-
-    def show_current(a, b):
-        page.current.setText(T("Current accent:") + f" <b style='color:{a}'>{a}</b>")
-        page.current.setTextFormat(Qt.TextFormat.RichText)
-
-    show_current(a, b)
-    login = QCheckBox(T("Use it on the login screen too (asks for your password)"))
-    login.setChecked(True)
-    login.setVisible(os.path.isdir("/usr/share/sddm/themes/devium"))
-    grid = QGridLayout()
-    grid.setSpacing(8)
-
-    def pick(ca, cb):
-        apply_accent(ca, cb, login.isChecked(), page)
-        show_current(ca, cb)
-        page.done_note.setText(T("Done! Devium apps use the new colour next time you open them."))
-
-    for i, (name, ca, cb) in enumerate(ACCENTS):
-        btn = QPushButton(T(name))
-        btn.setIcon(swatch(ca, cb))
-        btn.setIconSize(btn.iconSize() * 2)
-        btn.setMinimumHeight(48)
-        btn.clicked.connect(lambda _c=False, ca=ca, cb=cb: pick(ca, cb))
-        grid.addWidget(btn, i // 4, i % 4)
-
-    def custom():
-        c = QColorDialog.getColor(QColor(current_accent()[0]), page, T("Pick any colour"))
-        if c.isValid():
-            pick(c.name(), second_colour(c.name()))
-
-    w = QWidget()
-    w.setLayout(grid)
-    page.done_note = label("", "subtitle")
-    what = ("the theme highlight, the dock, window borders" if KDE else
-            "window borders, the bar" if HYPR else "highlights")
-    def from_wallpaper():
-        try:
-            c = accent_from_image(wallpaper_path())
-        except Exception:
-            c = None
-        if not c:
-            page.done_note.setText(T("Couldn't find a colour in the wallpaper."))
-            return
-        pick(c, second_colour(c))
-
-    page.add(card(label(T("Accent colour"), "h2"),
-                  label(f"Changes {what}, the Devium apps and the login screen to match.", "subtitle"),
-                  w, row(button(T("Pick any colour…"), custom, icon="color-picker"),
-                         button(T("Match my wallpaper"), from_wallpaper, icon="preferences-desktop-wallpaper"), login),
-                  page.current, page.done_note))
-    page.add(card(label(T("Make it yours"), "h2"),
-                  label(T("Day and night looks, your own window buttons, pointer, fonts, folder colours, sounds, terminal colours, "
-                          "login screen, boot screen and more. With undo."), "subtitle"),
-                  row(button(T("Open Make it yours"), lambda: win.go("yours"), True, "preferences-desktop-theme"))))
-    icon_colour_card(page)
-    slideshow_card(page)
-    share_look_card(page)
-    if shutil.which("devium-wallpaper"):
-        wallpapers_card(page)
-    web_icons_card(page)
+def search_engine_card(page):
     engines = [("browser", "Your browser and its search engine"), ("duckduckgo", "DuckDuckGo"),
                ("brave", "Brave Search"), ("google", "Google"),
                ("startpage", "Startpage"), ("bing", "Bing"), ("ecosia", "Ecosia")]
@@ -637,29 +586,6 @@ def make_look_page(win):
                         "then your words. Typing an address like github.com opens it. Normally it uses your default browser "
                         "and the search engine you picked in that browser.", "subtitle"),
                   row(QLabel(T("Search with:")), eng_box)))
-    page.add(card(label(T("Customise"), "h2"),
-                  label("Dozens of optional tweaks: macOS-style window buttons, see-through windows, blur, wobbly "
-                        "windows, magic lamp, hot corners, clock with seconds, bigger cursor, night light and more.",
-                        "subtitle"),
-                  row(button(T("Open Customise"), lambda: ui.launch("devium-setup-wizard", "--customise"), True,
-                             "preferences-desktop-theme"))))
-    page.add(card(label(T("Reset desktop"), "h2"),
-                  label("Dock in the wrong place, panels gone, or the theme looks broken? Put the desktop back "
-                        "to Devium's defaults without reinstalling. Your files and apps stay.", "subtitle"),
-                  row(button(T("Reset desktop"), lambda: reset_desktop(page), icon="edit-undo"))))
-    if KDE and os.path.isdir("/usr/share/plasma/plasmoids/org.devium.clock"):
-        page.add(widgets_card(page))
-    elif (XFCE or HYPR) and shutil.which("devium-desk-widgets"):
-        page.add(desk_widgets_card(page))
-    if KDE:
-        page.add(card(label(T("More looks"), "h2"),
-                      label("Light or dark theme, icons, fonts and more wallpaper options are in System Settings.", "subtitle"),
-                      row(button(T("Colours and theme"), lambda: ui.launch("systemsettings", "kcm_colors"),
-                                 icon="preferences-desktop-color"),
-                          button(T("Wallpaper"), lambda: ui.launch("systemsettings", "kcm_wallpaper"),
-                                 icon="preferences-desktop-wallpaper"))))
-    page.finish()
-    return page
 
 
 # ============================================================================ Phone link (KDE Connect)
@@ -683,7 +609,8 @@ def make_phone_page(win):
         if pix:
             pic.setPixmap(pix)
         else:
-            pic.setText(url)
+            pic.setText(url.replace("/", "/\u200b").replace("?", "?\u200b"))      # it may go on to the next line
+            pic.setWordWrap(True)
         pic.setAlignment(Qt.AlignmentFlag.AlignCenter)
         col.addWidget(pic)
         cap = QLabel(f"<b>{title}</b>")
