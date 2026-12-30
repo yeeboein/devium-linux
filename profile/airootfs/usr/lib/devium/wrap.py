@@ -1,6 +1,6 @@
 """Rows that go on to the next line and grids with fewer columns when a window is narrow (tiled windows, tall screens)."""
 from PyQt6.QtCore import QRect, QSize
-from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QWidget
+from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QPushButton, QWidget
 
 
 class Row(QHBoxLayout):
@@ -86,3 +86,33 @@ class Columns(QWidget):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self.place(max(1, min(self.most, (self.width() + self.grid.spacing()) // (self.least + self.grid.spacing()))))
+
+
+class LongButton(QPushButton):
+    """A button whose text goes on to the next line when there is no room for it (Qt's own buttons can't)."""
+
+    def __init__(self, text="", least=200):
+        super().__init__()
+        self.least, self.words = least, ""
+        self.setMinimumWidth(least)
+        self.setText(text)
+
+    def setText(self, text):
+        self.words = text
+        self.wrap()
+
+    def wrap(self):
+        icon = 0 if self.icon().isNull() else self.iconSize().width() + 8
+        room, lines = max(self.width(), self.least) - 44 - icon, [""]
+        for word in self.words.split():
+            longer = (lines[-1] + " " + word).strip()
+            if lines[-1] and self.fontMetrics().horizontalAdvance(longer) > room:
+                lines.append(word)
+            else:
+                lines[-1] = longer
+        if self.text() != "\n".join(lines):
+            super().setText("\n".join(lines))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.wrap()

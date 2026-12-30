@@ -237,7 +237,7 @@ def make_storage_page(win):
                 name, colour, opens = page.names[cid]
                 pct = 100 * size / max(1, total)
                 lay.addWidget(dot(colour), row, 0)
-                lay.addWidget(QLabel(T(name)), row, 1)
+                lay.addWidget(X.label(T(name)), row, 1)
                 lab = QLabel(f"{X.human(size)}  ·  {pct:.0f}%")
                 lab.setObjectName("subtitle")
                 lay.addWidget(lab, row, 2)
@@ -260,17 +260,19 @@ def make_storage_page(win):
     def show_drives():
         clear(page.drives_lay)
         for i, (src, fs, total, used, target) in enumerate(drives()):
-            page.drives_lay.addWidget(QLabel(f"{target}  ({src.replace('/dev/', '')}, {fs})"), i, 0)
+            page.drives_lay.addWidget(X.label(f"{target}  ({src.replace('/dev/', '')}, {fs})"), i, 0)
             bar = QProgressBar()
             bar.setMaximum(1000)
             bar.setValue(int(1000 * used / max(1, total)))
             bar.setFormat("")
             bar.setFixedHeight(12)
             page.drives_lay.addWidget(bar, i, 1)
-            lab = QLabel(f"{X.human(used)} / {X.human(total)}")
+            lab = X.label(f"{X.human(used)} / {X.human(total)}")
             lab.setObjectName("subtitle")
             page.drives_lay.addWidget(lab, i, 2)
+        page.drives_lay.setColumnStretch(0, 1)
         page.drives_lay.setColumnStretch(1, 1)
+        page.drives_lay.setColumnStretch(2, 1)
 
     def scan():
         page.summary.setText(T("Measuring… (this can take a minute the first time)"))

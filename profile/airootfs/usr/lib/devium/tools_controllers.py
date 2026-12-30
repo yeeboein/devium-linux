@@ -182,7 +182,7 @@ def make_page(win):
                               "stops USB pads going to sleep; lets button-mapping apps work; and adds this test screen and "
                               "AntiMicroX, which turns controller buttons into keyboard keys and mouse moves. Nothing runs in "
                               "the background and nothing is sent anywhere."), "subtitle"),
-                    X.row(X.button(T("Make sure controller support works as well as possible"),
+                    X.row(X.button(T("Set it all up"),
                                    lambda: X.root(page, T("Controllers"), "controllers", done=lambda c: refresh()), True,
                                    "input-gamepad"),
                           X.button(T("Look again"), refresh, icon="view-refresh"))))

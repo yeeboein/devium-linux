@@ -3,9 +3,10 @@ Used by Devium Tools > Make it yours and by Devium Configure > Customise."""
 import os
 
 from PyQt6.QtCore import QProcess
-from PyQt6.QtWidgets import QLabel, QMessageBox, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QLabel, QMessageBox, QProgressBar, QVBoxLayout, QWidget
 
 import devium_base as base
+from wrap import LongButton
 
 TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "devium_base.py")
 try:
@@ -21,7 +22,7 @@ class Box(QWidget):
         self.after, self.proc = after or (lambda: None), None
         l = QVBoxLayout(self)
         l.setContentsMargins(0, 0, 0, 0)
-        self.text, self.button, self.bar = QLabel(), QPushButton(), QProgressBar()
+        self.text, self.button, self.bar = QLabel(), LongButton(), QProgressBar()
         self.text.setObjectName("subtitle")
         self.text.setWordWrap(True)
         self.bar.setRange(0, 0)
@@ -41,7 +42,7 @@ class Box(QWidget):
                               .replace("{name}", base.NAME))
             return
         self.button.setText(T("Bring all Devium features back") if on else
-                            T("Remove all Devium Customise features\nand have base {name} (you may download these again later)")
+                            T("Remove all Devium Customise features and have base {name} (you may download these again later)")
                             .replace("{name}", base.NAME))
         self.text.setText(note or (T("This is base {name}. Your Devium desktop is saved, just as it was.") if on else
                                    T("Want plain {name}, the way its makers ship it? Your files and apps stay."))
