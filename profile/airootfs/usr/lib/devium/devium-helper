@@ -124,7 +124,7 @@ efi_flag() { od -An -tu1 -j4 -N1 "/sys/firmware/efi/efivars/$1-8be4df61-93ca-11d
 sb_sign() {
     local f bad=0
     for f in /boot/vmlinuz-* "$@"; do
-        [[ -f $f ]] || continue
+        [[ -f $f && $f != *-cachyos-eac ]] || continue      # that one keeps the signature Epic knows (anticheat)
         sbctl sign -s "$f" >/dev/null || { echo "Could not sign $f"; bad=1; }
     done
     return $bad
@@ -170,6 +170,7 @@ secure_boot() {
         sb_sign "$grub" || return 1
     fi
 
+    [[ -n ${SIGN_ONLY:-} ]] && return 0      # anticheat gives the computer the keys, together with one more
     if [[ $(efi_flag SetupMode) == 1 ]]; then
         step "Giving your computer the keys (yours, and Microsoft's for Windows)"
         chattr -i /sys/firmware/efi/efivars/{PK,KEK,db}-* 2>/dev/null
@@ -1240,6 +1241,15 @@ EOF
         rm -f /etc/devium/surface-ready
         [[ -f /boot/grub/grub.cfg ]] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
         step "Done. Restart to use the normal kernel."
+        ;;
+    anticheat)      # Devium Tools > Games: a kernel that Epic's anti-cheat accepts, next to your own
+        case "${2:-}" in
+            on) pacman_unlock && /usr/lib/devium/anticheat get && SIGN_ONLY=1 secure_boot && /usr/lib/devium/anticheat setup || exit 1 ;;
+            off) pacman_unlock && /usr/lib/devium/anticheat off || exit 1 ;;
+            play) /usr/local/bin/eac-setup boot || exit 1 ;;
+            check) /usr/local/bin/eac-status ;;
+            *) exit 1 ;;
+        esac
         ;;
     keyboard-on)
         # On-screen keyboard: the one that belongs to this desktop, and the login screen. devium-keyboard does your own settings.

@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Proton-CachyOS: the CachyOS version of Proton, which runs Windows games in Steam and Heroic. Devium Tools > Games.
+
+  devium-proton              what you have, and what is new
+  devium-proton install      get the newest one (or update it)
+  devium-proton remove       take it off again
+
+It comes from CachyOS's own page on GitHub and is checked before it is opened. In Steam: right-click a game > Properties >
+Compatibility > Proton-CachyOS. An update keeps that name, so your games keep using it.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+HOME = os.path.expanduser("~")
+API = "https://api.github.com/repos/CachyOS/proton-cachyos/releases?per_page=20"
+NAME = "proton-cachyos-devium"
+# (app, its folder, where in it the Protons go)
+PLACES = [("Steam", f"{HOME}/.var/app/com.valvesoftware.Steam", "data/Steam/compatibilitytools.d"),
+          ("Steam", f"{HOME}/.local/share/Steam", "compatibilitytools.d"),
+          ("Heroic", f"{HOME}/.var/app/com.heroicgameslauncher.hgl", "config/heroic/tools/proton"),
+          ("Heroic", f"{HOME}/.config/heroic", "tools/proton")]
+
+
+class Problem(Exception):
+    pass
+
+
+def places():
+    """[(app, folder)] of the ones you have."""
+    return [(app, os.path.join(base, inner)) for app, base, inner in PLACES if os.path.isdir(base)]
+
+
+def have():
+    """The version that is installed everywhere it should be, or ""."""
+    found = set()
+    for _app, folder in places():
+        try:
+            with open(os.path.join(folder, NAME, "devium-version")) as f:
+                found.add(f.read().strip())
+        except OSError:
+            found.add("")
+    return found.pop() if len(found) == 1 else ""
+
+
+def ask(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "devium-proton"}), timeout=30)
+
+
+def newest(releases):
+    """(version, address, checksum or its address, size) of the newest one that works on every 64-bit computer."""
+    for r in releases:
+        if r.get("draft") or r.get("prerelease"):
+            continue
+        files = {a["name"]: a for a in r.get("assets", [])}
+        for name, a in files.items():
+            if re.fullmatch(r"proton-cachyos-[\w.-]*x86_64\.tar\.(xz|zst|gz)", name):
+                digest, base = str(a.get("digest") or ""), re.sub(r"\.tar\.\w+$", "", name)
+                sums = next((files[n]["browser_download_url"] for n in files if n.startswith(base + ".") and re.search(r"sha(256|512)", n)), "")
+                want = digest[7:] if digest.startswith("sha256:") else sums
+                if want:
+                    return re.sub(r"^proton-cachyos-|-x86_64$", "", base), a["browser_download_url"], want, a.get("size", 0)
+    raise Problem("No Proton-CachyOS was found on its page. Try again later.")
+
+
+def latest():
+    try:
+        with ask(API) as r:
+            return newest(json.load(r))
+    except (OSError, ValueError, KeyError):
+        raise Problem("GitHub can't be reached. Check your internet and try again.") from None
+
+
+def check(path, want):
+    """Is the download what CachyOS made?"""
+    if want.startswith("https://"):
+        with ask(want) as r:
+            want = (r.read(4096).decode(errors="replace").split() or [""])[0]
+    kind = {64: "sha256", 128: "sha512"}.get(len(want))
+    if not kind:
+        return False
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, kind).hexdigest() == want.lower()
+
+
+def rename(folder, version):
+    """The same name after every update: Steam remembers a game's Proton by it."""
+    path = os.path.join(folder, "compatibilitytool.vdf")
+    with open(path, errors="replace") as f:
+        text = f.read()
+    text, a = re.subn(r'("compat_tools"\s*\{\s*(?://[^\n]*\s*)*)"[^"]*"', rf'\1"{NAME}"', text, count=1)
+    text, b = re.subn(r'("display_name"\s*)"[^"]*"', r'\1"Proton-CachyOS"', text, count=1)
+    if not (a and b):
+        raise Problem("This Proton looks different from what Devium knows, so it was not installed.")
+    with open(path, "w") as f:
+        f.write(text)
+    with open(os.path.join(folder, "devium-version"), "w") as f:
+        f.write(version + "\n")
+
+
+def install():
+    where = places()
+    if not where:
+        raise Problem("Install Steam or Heroic first and open it once. Then come back.")
+    version, url, want, size = latest()
+    if have() == version:
+        print(f"You already have the newest one ({version}).")
+        return
+    if shutil.disk_usage(HOME).free < size * 6 + 10 ** 9:
+        raise Problem("There is too little free space: about 3 GB is needed.")
+    base = os.path.join(HOME, ".cache", "devium")
+    os.makedirs(base, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=base) as tmp:
+        print(f"### Downloading Proton-CachyOS {version} ({size // 1_000_000} MB)", flush=True)
+        path, opened = os.path.join(tmp, "proton.tar"), os.path.join(tmp, "opened")
+        if subprocess.run(["curl", "-fL", "--retry", "4", "--progress-bar", "-o", path, url]).returncode:
+            raise Problem("The download didn't work. Try again.")
+        print("### Checking it", flush=True)
+        if not check(path, want):
+            raise Problem("The download is damaged, so it was thrown away. Try again.")
+        print("### Unpacking it", flush=True)
+        os.mkdir(opened)
+        if subprocess.run(["tar", "-xf", path, "-C", opened, "--no-same-owner"]).returncode:
+            raise Problem("It could not be unpacked. Is your disk full?")
+        os.remove(path)
+        inner = [d for d in os.listdir(opened) if os.path.isfile(os.path.join(opened, d, "proton"))]
+        if len(inner) != 1:
+            raise Problem("This Proton looks different from what Devium knows, so it was not installed.")
+        ready = os.path.join(opened, inner[0])
+        rename(ready, version)
+        for app, folder in where:
+            os.makedirs(folder, exist_ok=True)
+            new, there = os.path.join(folder, "." + NAME + ".new"), os.path.join(folder, NAME)
+            shutil.rmtree(new, ignore_errors=True)
+            if subprocess.run(["cp", "-a", "--reflink=auto", ready, new]).returncode:
+                shutil.rmtree(new, ignore_errors=True)
+                raise Problem("It could not be copied. Is your disk full?")
+            shutil.rmtree(there, ignore_errors=True)
+            os.rename(new, there)
+            print(f"Ready in {app}.")
+    print("Restart Steam to see it: right-click a game > Properties > Compatibility > Proton-CachyOS.")
+
+
+def main(a):
+    try:
+        if a == ["install"]:
+            install()
+        elif a == ["remove"]:
+            for _app, folder in places():
+                shutil.rmtree(os.path.join(folder, NAME), ignore_errors=True)
+            print("Proton-CachyOS is removed. Games that used it need another Proton (Properties > Compatibility).")
+        elif not a:
+            print(f"Installed: {have() or 'no'}\nNewest:    {latest()[0]}\ndevium-proton install   gets the newest one")
+        else:
+            print(__doc__.strip())
+            return 0 if a[0] in ("help", "-h", "--help") else 1
+    except Problem as e:
+        print(e)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

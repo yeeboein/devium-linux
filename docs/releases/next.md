@@ -7,6 +7,10 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma5.5 (in the next release)
+- **Devium Tools > Games:** Proton-CachyOS for Steam and Heroic in one click, the anti-cheat parts for Steam, and Epic's launcher.
+- **Game mode for Fortnite (beta):** Epic only accepts some signed kernels. Devium checks if your computer can do it, sets up CachyOS's
+  one next to your own, and restarts into it when you want to play. Needs Secure Boot, a TPM 2.0 chip and an IOMMU.
+- **The kernel is called Devium** in fastfetch and Devium Tools.
 - **Devium Tools > Dock:** more than 70 things to change about the dock: what is on it and in which order, your own picture, place,
   size, glass, how much icons grow, names, open apps and the clock. You try it in a picture first. In KDE's edit mode it is
   called "Dock" now.

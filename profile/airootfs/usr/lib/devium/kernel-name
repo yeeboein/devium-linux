@@ -1,0 +1,8 @@
+#!/bin/sh
+# The kernel's name as Devium shows it. (What programs see, "uname -r", stays as it is: updates and drivers look for that name.)
+v=$(uname -r)
+n=${v%%-*}
+case $v in
+    *cachyos-eac*) k=" (games)" ;; *cachyos*) k=" (Boost)" ;; *surface*) k=" (Surface)" ;; *-lts*) k=" LTS" ;; *-zen*) k=" Zen" ;; *) k="" ;;
+esac
+echo "Devium $n$k"

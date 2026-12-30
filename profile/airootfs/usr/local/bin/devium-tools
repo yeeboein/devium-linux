@@ -43,6 +43,7 @@ import tools_secureboot as secureboot_page          # noqa: E402
 import tools_getapps as getapps_page          # noqa: E402
 import tools_desktops as desktops_page          # noqa: E402
 import tools_dock as dock_page          # noqa: E402
+import tools_games as games_page          # noqa: E402
 import this_desktop          # noqa: E402
 from wrap import Columns, Row          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
@@ -1293,7 +1294,7 @@ def system_summary():
     gpu = ", ".join(l.split(": ", 1)[-1] for l in run(["lspci"]).splitlines() if " VGA " in l or "3D controller" in l)
     return "\n".join([
         f"Devium {ui.devium_version()} ({ui.edition()})",
-        f"Kernel {os.uname().release}",
+        f"Kernel {run(['/usr/lib/devium/kernel-name']).strip()} ({os.uname().release})",
         f"RAM {human(m['MemTotal'])}, disk free {human(shutil.disk_usage('/').free)}",
         f"CPU {next((l.split(':', 1)[1].strip() for l in read('/proc/cpuinfo').splitlines() if l.startswith('model name')), '?')}",
         f"GPU {gpu or '?'}",
@@ -1533,6 +1534,7 @@ GROUPS = [
     (T("Apps and updates"), [
         ("apps", T("App Manager"), "view-list-details", AppsPage),
         ("getapps", T("Get apps"), "download", getapps_page.make_page),
+        ("games", T("Games"), "applications-games", games_page.make_page),
         ("updates", T("Update Arch"), "system-software-update", UpdatesPage),
         ("devium-updates", T("Devium updates"), "devium", DeviumUpdatesPage),
         ("windows", T("Coming from Windows"), "computer", WindowsPage),
@@ -1577,6 +1579,7 @@ MOVED = {"look": "yours"}      # pages that went into another one: old shortcuts
 
 
 PAGE_WORDS = {
+    "games": "steam proton cachyos heroic epic fortnite easy anti-cheat eac battleye play windows games wine",
     "controllers": "gamepad joystick xbox playstation ps5 ps4 switch 8bitdo steam bluetooth rumble game pad test",
     "myface": "face unlock windows hello camera login sudo biometric",
     "settings": "screen sound wifi bluetooth mouse keyboard default apps date time power users task manager middle click scroll web search spotlight",

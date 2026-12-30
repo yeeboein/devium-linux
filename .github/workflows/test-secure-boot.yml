@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/test-secure-boot.yml, tools/test/secure-boot.sh, profile/airootfs/etc/pacman.d/hooks/zzz-devium-secure-boot.hook]
+    paths: [.github/workflows/test-secure-boot.yml, tools/test/secure-boot.sh, tools/test/secure-vm.sh, profile/airootfs/etc/pacman.d/hooks/zzz-devium-secure-boot.hook]
 
 permissions:
   contents: read

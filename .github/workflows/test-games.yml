@@ -1,0 +1,25 @@
+name: Test games
+
+# Devium Tools > Games: Proton-CachyOS and the game mode for Easy Anti-Cheat. By hand, and when they change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/test-games.yml
+      - tools/test/games.sh
+      - tools/test/secure-vm.sh
+      - profile/airootfs/usr/lib/devium/anticheat
+      - profile/airootfs/usr/local/bin/devium-proton
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Proton and game mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo docker run --rm --privileged -v /dev:/dev -v "$PWD:/repo" archlinux:latest bash /repo/tools/test/games.sh

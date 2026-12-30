@@ -248,6 +248,8 @@ PAGES = [
              "mb": 500, "flatpak": ["com.valvesoftware.Steam"]},
             {"id": "protonup", "name": "ProtonUp-Qt", "desc": "Install newer Proton versions (Proton-GE) in one click",
              "mb": 50, "flatpak": ["net.davidotek.pupgui2"]},
+            {"id": "epic", "name": "Epic Games", "desc": "Epic's own launcher. Fortnite needs one more step: Devium Tools > Games", "mb": 300,
+             "flatpak": ["com.epicgames.launcher"]},
             {"id": "wine", "name": "Wine", "desc": "Run Windows apps and games (plus winetricks)", "mb": 700,
              "pacman": ["wine", "winetricks"]},
             {"id": "bottles", "name": "Bottles", "desc": "Easy app for running Windows programs with Wine", "mb": 300,

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Easy Anti-Cheat for Linux v2 (Fortnite). Epic only lets its games start on a kernel that is signed with a key Epic knows, with
+# Secure Boot, a TPM 2.0 chip and an IOMMU. CachyOS makes such a kernel, and "eac-setup", which sets it up next to GRUB. This gets
+# exactly those from CachyOS (signed packages). Devium's own kernel stays the one that starts.
+# Run by devium-helper (anticheat ...). https://wiki.cachyos.org/configuration/easy_anti_cheat/
+#   check | get | setup | off
+set -uo pipefail
+KEY=882DCFE48E2051D48E2562ABF3B607488DB35A47      # CachyOS <admin@cachyos.org>: every package must be signed with it
+CONF=/etc/pacman.conf SB=/etc/devium/secure-boot
+step() { printf '\n### %s\n' "$*"; }
+no() { echo "$*"; exit 1; }
+flag() { [[ $(od -An -tu1 -j4 -N1 "/sys/firmware/efi/efivars/$1-8be4df61-93ca-11d2-aa0d-00e098032b8c" 2>/dev/null | tr -d ' ') == 1 ]]; }
+repo_off() { sed -i '/^# >>> Devium games/,/^# <<< Devium games/d' "$CONF"; }
+
+check() {      # what is missing, in plain words. Nothing is changed.
+    local product vendor; product=$(cat /sys/class/dmi/id/product_name 2>/dev/null) vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+    [[ -d /run/archiso ]] && no "Install Devium first: this doesn't work while trying it from the USB stick."
+    [[ -d /sys/firmware/efi ]] || no "This computer starts the old way (BIOS). Epic needs Secure Boot, which it doesn't have."
+    [[ $product == *Surface* || $vendor == Apple* || $product == Jupiter || $product == Galileo ]] &&
+        no "This computer doesn't take your own Secure Boot keys, so Epic's anti-cheat can't work on it."
+    [[ $(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null) == 2 ]] ||
+        no "The security chip (TPM 2.0) is missing or off. Look in the computer's settings for TPM, fTPM or PTT and switch it on."
+    compgen -G '/sys/firmware/acpi/tables/DMAR*' >/dev/null || compgen -G '/sys/firmware/acpi/tables/IVRS*' >/dev/null ||
+        no "The IOMMU is off. Look in the computer's settings for IOMMU, AMD-Vi or VT-d and switch it on."
+    # not "findmnt --mountpoint": it may be mounted only when something looks at it
+    [[ -d /boot/grub && -d /boot/efi/EFI/Devium ]] || no "Devium's own start menu was not found."
+    lsblk -sno TYPE "$(findmnt -no SOURCE --target /boot | sed 's/\[.*//')" 2>/dev/null | grep -qx crypt &&
+        no "Your disk is encrypted, with the start files inside. Game mode can't work with that yet: it would put the key of your disk where anyone can read it."
+    return 0
+}
+
+get() {
+    check
+    (( $(df --output=avail -BM / | tail -1 | tr -dc 0-9) >= 3000 )) || no "This needs 3 GB of free space. Nothing was changed."
+    [[ -d /boot/efi/EFI/cachyos-eac ]] || (( $(df --output=avail -BM /boot/efi | tail -1 | tr -dc 0-9) >= 80 )) ||
+        no "The start partition has too little space: 80 MB is needed. Nothing was changed."
+    step "Checking the CachyOS signing key"
+    pacman-key --finger "$KEY" >/dev/null 2>&1 || pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$KEY" ||
+        no "The key could not be downloaded. Nothing was changed."
+    pacman-key --lsign-key "$KEY" >/dev/null 2>&1 || no "The key could not be trusted. Nothing was changed."
+    repo_off      # after everything else: only for what Arch doesn't have
+    printf '%s\n' '# >>> Devium games (Devium Tools > Games)' '[cachyos]' 'SigLevel = Required DatabaseOptional' \
+        'Server = https://cdn77.cachyos.org/repo/x86_64/cachyos' 'Server = https://mirror.cachyos.org/repo/x86_64/cachyos' '# <<< Devium games' >> "$CONF"
+    step "Updating your system first"
+    pacman -Syu --noconfirm || { repo_off; no "Your system could not be updated, so nothing else was done."; }
+    # only the two scripts out of the package: the rest of it is CachyOS's own settings
+    step "Getting CachyOS's set-up script"
+    mkdir -p /var/cache/devium-games/open
+    local ok=1
+    pacman -Swdd --noconfirm --cachedir /var/cache/devium-games cachyos-settings &&
+        bsdtar -xf "$(ls -t /var/cache/devium-games/cachyos-settings-*.pkg.tar.zst | head -1)" -C /var/cache/devium-games/open usr/bin/eac-setup usr/bin/eac-status &&
+        install -m755 /var/cache/devium-games/open/usr/bin/eac-setup /var/cache/devium-games/open/usr/bin/eac-status /usr/local/bin/ && ok=0
+    rm -rf /var/cache/devium-games
+    (( ok == 0 )) || { repo_off; no "The set-up script could not be downloaded."; }
+}
+
+setup() {      # Devium's start menu and kernels are signed by now
+    if ! flag SetupMode && [[ $(cat "$SB" 2>/dev/null) != enrolled ]]; then
+        step "One step only you can do: put Secure Boot in Setup Mode"
+        echo "1. Restart into the computer's settings (there is a button on the Games page)."
+        echo "2. Find Secure Boot and pick Reset to Setup Mode, Clear keys or Delete all keys."
+        echo "3. Save, start Devium, and press the button on the Games page again."
+        exit 0
+    fi
+    # Devium's start menu is made for Secure Boot already: tell eac-setup, or it would make a new one with fewer parts in it
+    mkdir -p /var/lib/eac-setup /etc/devium; sha256sum < /boot/efi/EFI/Devium/grubx64.efi > /var/lib/eac-setup/grub.sha256
+    step "Setting up the kernel for games"
+    EAC_BOOT_MANAGER=grub PATH=/usr/local/bin:$PATH eac-setup -y || no "It could not be finished. The reason is above. Devium still starts as before."
+    echo enrolled > "$SB"
+    rm -f /usr/local/share/applications/cachyos-eac-boot.desktop      # it looks for the script in another place; the Games page has a button
+    touch /etc/devium/anticheat-ready
+    step "Done"
+    if flag SecureBoot; then echo "Press \"Restart to play\" on the Games page. The restart after that is normal Devium again."
+    else echo "Now switch Secure Boot on in the computer's settings. Then press \"Restart to play\" on the Games page."; fi
+}
+
+off() {
+    local num p gone=() copy
+    [[ $(uname -r) == *-cachyos-eac* ]] && no "You are in game mode now. Restart to normal Devium first."
+    for p in $(pacman -Qq | grep -E '^(linux-cachyos-eac(-.*)?|systemd-boot-cachyos-signed|cachyos-eac-grub-hook|cachyos-eac-signing-key)$'); do gone+=("$p"); done
+    (( ${#gone[@]} )) && { pacman -Rns --noconfirm "${gone[@]}" || exit 1; }
+    for num in $(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-F]\{4\}\)[* ] CachyOS EAC\b.*/\1/p'); do efibootmgr -q -b "$num" -B; done
+    # only the files that eac-setup made, one by one; a folder goes only when it is empty
+    copy=/boot/efi/$(cat /etc/machine-id)/linux-cachyos-eac
+    rm -f /boot/efi/EFI/cachyos-eac/systemd-bootx64.efi /boot/efi/loader/entries/cachyos-eac.conf "$copy/vmlinuz" "$copy/initramfs"
+    rmdir /boot/efi/EFI/cachyos-eac "$copy" 2>/dev/null
+    repo_off; pacman -Sy >/dev/null 2>&1
+    sed -i '/^# Added by eac-setup/,/^GRUB_TOP_LEVEL=/d' /etc/default/grub
+    rm -f /etc/devium/anticheat-ready /var/lib/eac-setup/grub.sha256 /usr/local/bin/eac-setup /usr/local/bin/eac-status
+    grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+    echo "Game mode is removed. Secure Boot stays as it is."
+}
+
+case "${1:-}" in
+    check|get|setup|off) "$1" ;;
+    *) sed -n '2,6p' "$0"; exit 1 ;;
+esac
