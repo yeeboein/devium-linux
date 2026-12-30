@@ -1,4 +1,5 @@
 """Which desktop is this? More than one can be installed (Devium Tools > Desktops), so the one you are logged in to counts."""
+import json
 import os
 import shutil
 import subprocess
@@ -26,6 +27,12 @@ def off():
     """On GNOME, Cinnamon, MATE or LXQt everything that may break there is switched off. Nothing is removed: in KDE Plasma and
     Xfce it is all there."""
     says = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    if not says:      # a small helper in the background: what the last login was (desktop-look)
+        try:
+            with open(os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium", "desktop-look.json")) as f:
+                return json.load(f).get("now") == "other"
+        except (OSError, ValueError, AttributeError):
+            return False
     return any(d in says for d in NAMES if d not in SUPPORTED)
 
 

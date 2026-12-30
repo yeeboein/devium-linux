@@ -39,11 +39,14 @@ def main():
         for s, k in KEYS:
             v = d.get(side, {}).get(f"{s} {k}")
             gs("set", s, k, v) if v else gs("reset", s, k)
-    d["now"] = side
+    before, d["now"] = d.get("now", "devium"), side
     os.makedirs(os.path.dirname(FILE), exist_ok=True)
     with open(FILE + ".new", "w") as f:
         json.dump(d, f, indent=1)
     os.replace(FILE + ".new", FILE)
+    if before != side:      # app icons: their own there, Devium's here
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "devium_icons.py"), "newapps"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 main()

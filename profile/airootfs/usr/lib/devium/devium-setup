@@ -357,6 +357,10 @@ desktop_add() {      # desktop_add ID USER
         runuser -u "$2" -- mkdir -p "$home/.config"
         runuser -u "$2" -- cp -r $DESKTOPS/xfce/etc/skel/.config/xfce4 "$home/.config/"
     fi
+    if [[ $1 == lxqt && -d $home && ! -e $home/.config/lxqt/session.conf ]]; then      # or it asks which window manager you want
+        runuser -u "$2" -- mkdir -p "$home/.config/lxqt"
+        printf '[General]\nwindow_manager=openbox\n' | runuser -u "$2" -- tee "$home/.config/lxqt/session.conf" >/dev/null
+    fi
     [[ $1 == kde && ! -e /etc/devium/desktop ]] && echo kde > /etc/devium/desktop
     find /var/cache/pacman/pkg -maxdepth 1 -type f -name '*.pkg.tar.*' -mmin -120 -delete 2>/dev/null
     echo "Ready. Your own desktop is still here too."

@@ -580,7 +580,9 @@ def app_icons():
     os.makedirs(APP_ART, exist_ok=True)
     lock = open(os.path.join(APP_ART, ".lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
-    choices, auto = app_choices(), auto_icons.update()
+    import this_desktop
+    # GNOME and friends: apps show their own icons there. Your picks are kept, and come back in KDE and Xfce.
+    choices, auto = ({}, {}) if this_desktop.off() else (app_choices(), auto_icons.update())
     before = {p: read_text(p) for p in glob.glob(os.path.join(USER_APPS, "*.desktop")) if f"\n{OLD_ICON}=" in read_text(p)}
     want = {}
     for app in {**auto, **choices}:

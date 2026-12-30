@@ -98,9 +98,14 @@ def features(d):
     off = d not in ("kde", "xfce")
     for cmd, what in (("devium-look code", "the look command"), ("devium-dock list", "the dock command")):
         said = vm.sh(f"u timeout 20 {cmd} 2>&1 | head -5")
-        check(f"{d}: {what} is {'off' if off else 'on'}", ("switched off" in said) == (off and "dock" in cmd) or (off and said == ""), said)
+        check(f"{d}: {what} is {'off' if off else 'on'}", ("switched off" in said) == off, said)
     said = vm.sh("u timeout 6 devium-spotlight 2>&1 | head -3")
     check(f"{d}: Spotlight is {'off' if off else 'on'}", ("switched off" in said) == off, said)
+    tiles = vm.sh("grep -l X-Devium-Icon /home/tess/.local/share/applications/*.desktop 2>/dev/null | wc -l")
+    if off:
+        check(f"{d}: apps have their own icons", tiles == "0", tiles)
+    else:
+        print(f"{d}: {tiles} new apps have a Devium icon")
     vm.sh("pkill -f devium-spotlight; pkill -f devium-setup-wizard; u -b devium-tools desktops")
     time.sleep(9)
     vm.picture(f"{d}-tools")
@@ -108,6 +113,8 @@ def features(d):
     time.sleep(11)
     vm.picture(f"{d}-configure")
     vm.sh("pkill -f devium-setup-wizard")
+    time.sleep(20)
+    vm.picture(f"{d}-clean")
 
 
 if session(own, "e-new"):
@@ -144,6 +151,7 @@ if extra:
         check(f"{extra} is gone", vm.sh(f"command -v {NAMES[extra]}") == "")
         check(f"{own} stayed", vm.sh(f"command -v {NAMES[own]}") != "" and vm.sh(f"pgrep -u tess -f '{NAMES[own]}'") != "")
         log_out()
+        vm.sh("systemctl restart display-manager", 60)
         session(own, "i-after-removing")
 vm.stop()
 print(f"{len(fails)} WRONG: {fails}" if fails else "ALL GOOD", flush=True)
