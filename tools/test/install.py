@@ -86,7 +86,7 @@ class VM:
         self.n += 1
         open(f"share/c{self.n}", "w").write(cmd + "\n")
         at = len(self.seen)
-        self.ser.sendall(f"curl -s http://10.0.2.2:8199/c{self.n} | bash 2>&1; echo 'EN''D{self.n}.'\n".encode())
+        self.ser.sendall(f"cd /; curl -s http://10.0.2.2:8199/c{self.n} | bash 2>&1; echo 'EN''D{self.n}.'\n".encode())
         self.wait(f"END{self.n}.", limit, at)
         text = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", bytes(self.seen[at:]).decode(errors="replace")).replace("\r", "").split(f"END{self.n}.")[0]
         text = "\n".join(x for x in text.split("\n") if "10.0.2.2:8199" not in x).strip()

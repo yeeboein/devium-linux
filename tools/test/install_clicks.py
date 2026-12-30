@@ -4,11 +4,7 @@ NAMES = {"kde": "plasmashell", "xfce": "xfce4-session", "gnome": "gnome-shell", 
 LOG = "/root/.cache/calamares/session.log"
 own = want.replace("-plain", "")
 
-vm.click(700, 200)      # the first one in the list, then down to the one we want
-time.sleep(1)
-vm.keys("home")
-for _ in range(ORDER.index(want)):
-    vm.keys("down")
+vm.click(360, 100 + 22 * ORDER.index(want))
 time.sleep(1.5)
 vm.picture("7-picked")
 forward(6), vm.picture("8-disk")

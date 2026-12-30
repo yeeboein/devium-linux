@@ -29,7 +29,7 @@ Plasma, and you pick your desktop in the installer:
 | Desktop | Best for |
 |---|---|
 | **KDE Plasma** | most computers. The normal KDE, nothing changed. Add Devium's look later if you like |
-| **KDE Plasma, Devium style** | the same, with Devium's dock, colours, icons and shortcuts already on |
+| **KDE, Devium style** | the same, with Devium's dock, colours, icons and shortcuts already on |
 | **Xfce** | old or slow laptops, 4 GB of RAM or less |
 | **GNOME**, **Cinnamon** | if you already like them. Devium isn't made for them (see below) |
 

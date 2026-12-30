@@ -163,7 +163,8 @@ mkdir -p "$STAGE/airootfs/opt/devium-repo"
 CALAMARES=0
 if [[ ${DEVIUM_NO_CALAMARES:-0} != 1 ]]; then
     say "Building the Devium installer (Calamares) - this takes a while"
-    if build_aur ckbcomp && build_aur calamares; then
+    retry() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; }      # one lost download shouldn't cost the installer
+    if retry build_aur ckbcomp && retry build_aur calamares; then
         CALAMARES=1
     else
         warn "Could not build Calamares; the ISO will use the text installer instead."

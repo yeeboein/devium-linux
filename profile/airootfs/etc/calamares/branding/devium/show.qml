@@ -24,7 +24,7 @@ Presentation {
     Slide {
         Text { anchors.centerIn: parent; width: parent.width * 0.8; horizontalAlignment: Text.AlignHCenter
                wrapMode: Text.WordWrap; color: "#dde3ea"; font.pixelSize: 18
-               text: "<b>Handy shortcuts</b><br><br>Meta+Shift+S: snip part of the screen<br>Meta+U: updates<br>Meta+T: Devium Tools<br>Something wrong? Devium Tools > <b>Fix a problem</b>" }
+               text: "<b>Handy shortcuts (Devium style and Xfce)</b><br><br>Meta+Shift+S: snip part of the screen<br>Meta+U: updates<br>Meta+T: Devium Tools<br>Something wrong? Devium Tools > <b>Fix a problem</b>" }
     }
     Slide {
         Text { anchors.centerIn: parent; width: parent.width * 0.8; horizontalAlignment: Text.AlignHCenter
