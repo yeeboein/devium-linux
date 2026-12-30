@@ -57,12 +57,14 @@ PlasmoidItem {
         if (!row && !findRow()) return
         const found = []
         for (const c of row.children) if (growing.indexOf(plugin(c)) >= 0 && c.visible) look(c, found, c.applet, null, null)
-        for (const i of icons) if (!found.some(f => f.item === i.item)) { show(i); if (i.quiet) i.quiet.destroy(); i.copy.destroy() }
+        for (const i of icons) if (!found.some(f => f.item === i.item)) { show(i); if (i.quiet) i.quiet.destroy(); i.copy.leave() }
         for (const f of found) {
             const old = icons.find(i => i.item === f.item)
             f.hide = old ? old.hide : hider.createObject(f.item)
             f.copy = old ? old.copy : grown.createObject(big.contentItem)
-            f.copy.icon = f.icon
+            f.app = !!f.task
+            f.copy.picture = f.icon.source
+            f.copy.mask = f.icon.isMask
             f.copy.task = f.task
             if (!old) {      // its picture is ready before you come
                 f.copy.size = Math.min(f.icon.width, f.icon.height)
@@ -81,7 +83,9 @@ PlasmoidItem {
         big.prepare()
         draw()
     }
-    function show(i) { if (i.item && i.hide) i.hide.xScale = 1 }
+    // KDE takes icons away at any time; asking a gone one anything is an error
+    function alive(thing) { try { return !!thing && thing.width !== undefined } catch (e) { return false } }
+    function show(i) { if (alive(i.item) && i.hide) i.hide.xScale = 1 }
     function rest() {
         for (const i of icons) show(i)
         amount = 0
@@ -106,7 +110,8 @@ PlasmoidItem {
         let best = null, nearest = 1e9
         const list = []
         for (const i of icons) {
-            if (!i.item || !i.hide || !i.item.visible || !i.item.parent) { if (i.copy) i.copy.size = 0; continue }
+            if (!alive(i.item) || !alive(i.icon)) { fresh = Math.max(fresh, 1); continue }      // its copy stays until collect() has the new one
+            if (!i.hide || !i.item.visible || !i.item.parent) { i.copy.size = 0; continue }
             const size = Math.max(i.icon.paintedWidth, i.icon.paintedHeight) || Math.min(i.icon.width, i.icon.height)
             const at = placeOf(i), along = upright ? at.y : at.x, off = Math.abs(along - mouse), far = off / (size * 2.2)
             if (off < nearest && off < size * 1.1) { best = i; nearest = off }
@@ -132,6 +137,9 @@ PlasmoidItem {
         for (let n = right + 1; n < list.length; n++) list[n].push = list[n - 1].push + short(list[n - 1], list[n])
         for (const e of list) {
             const c = e.of.copy
+            c.picture = e.of.icon.source
+            c.mask = e.of.icon.isMask
+            c.says = nameOf(e.of)
             c.more = e.more
             c.size = e.size
             c.now = e.now
@@ -140,11 +148,13 @@ PlasmoidItem {
             c.across = e.across
             e.of.hide.xScale = c.seen >= 3 ? 0 : 1      // only once the big one is really on the screen, so nothing blinks
         }
-        if ((under ? under.item : null) !== (best ? best.item : null)) under = best
+        if (!best && fresh > 0 && under && alive(under.copy)) return      // the app you clicked is getting its new icon
+        if (under !== best) under = best
     }
     function nameOf(i) {
         if (!i || !i.applet) return ""
-        const m = i.task ? i.task.model : null
+        if (i.app && !alive(i.task)) return i.copy ? i.copy.says : ""
+        const m = i.app ? i.task.model : null
         return m ? m.AppName || m.display || "" : i.applet.plasmoid.title
     }
     // app icons come and go: KDE's list of them says when
@@ -153,7 +163,7 @@ PlasmoidItem {
         const lists = []
         const seek = (item) => { if (/^TaskList/.test(item.toString())) lists.push(item); else for (const c of item.children) seek(c) }
         for (const c of row.children) if (plugin(c) === "org.kde.plasma.icontasks") seek(c)
-        for (const l of lists) l.childrenChanged.connect(() => { fresh = 12; soon.restart() })
+        for (const l of lists) l.childrenChanged.connect(() => { fresh = 8; soon.restart() })
         soon.restart()
         if (!lists.length && tries++ < 20) again.restart()
     }
@@ -165,7 +175,7 @@ PlasmoidItem {
 
     // KDE's own pop-up with the name would say it twice. Open apps keep theirs: it shows their windows (one that is still
     // starting has none yet).
-    readonly property bool ownName: !!under && !(under.task && under.task.model && (under.task.model.IsWindow || under.task.model.IsGroupParent))
+    readonly property bool ownName: !!under && !(root.alive(under.task) && under.task.model && (under.task.model.IsWindow || under.task.model.IsGroupParent))
     // That pop-up sits right on the panel, so the icon grows only as far as the panel goes while it is there.
     property var popup: null
     property real below: popup && under && popup === under.tip && !ownName ? 1 : 0
@@ -232,7 +242,9 @@ PlasmoidItem {
         id: grown
         Item {
             id: copy
-            property var icon: null
+            property var picture: ""
+            property bool mask: false
+            property string says: ""
             property var task: null
             property real size: 0
             property real now: 0
@@ -241,6 +253,14 @@ PlasmoidItem {
             property real along: 0
             property real across: 0
             property int seen: 0       // how many times it was drawn
+            // its icon is gone from the panel. An app that starts gets a new one in a moment: until then this one stays
+            function leave() {
+                if (!big.shown || near <= 0) { destroy(); return }
+                task = null
+                near = -1
+                bye.start()
+            }
+            Timer { id: bye; interval: 330; onTriggered: copy.destroy() }
             visible: size > 0
             opacity: big.shown ? 1 : 0
             width: now
@@ -256,8 +276,8 @@ PlasmoidItem {
                 transformOrigin: Item.TopLeft
                 roundToIconSize: false
                 animated: false
-                source: copy.icon ? copy.icon.source : ""
-                isMask: copy.icon ? copy.icon.isMask : false
+                source: copy.picture
+                isMask: copy.mask
                 Kirigami.Theme.inherit: false
                 Kirigami.Theme.textColor: colours.ink
             }
