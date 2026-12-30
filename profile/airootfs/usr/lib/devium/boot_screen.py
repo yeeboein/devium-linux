@@ -428,8 +428,9 @@ def main():
             open(CHOICE, "w").write(choice)
         elif os.path.exists(CHOICE):
             os.remove(CHOICE)
-        if os.path.isdir(keep):
+        if a != ["devium"]:
             shutil.rmtree(mine, ignore_errors=True)
+        if os.path.isdir(keep):
             os.rename(keep, mine)
         rebuild()
         print("The boot files could not be rebuilt, so your boot screen stays as it was.")

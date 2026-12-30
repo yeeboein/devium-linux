@@ -129,6 +129,27 @@ if own == "kde" and want != "kde-plain":
     print(vm.sh("u devium-dock dark-glass 2>&1 | tail -2; u python3 /usr/lib/devium/look_tweaks.py set mac-buttons=on 2>&1 | tail -2", 90))
     time.sleep(8)
     vm.picture("f-devium-look")
+if own == "kde":      # a boot screen of your own, saved as Devium Tools does it, and seen at the next start
+    print(vm.sh("""mkdir -p /home/tess/b; cat > /tmp/b.py <<'X'
+import json, sys
+sys.path.insert(0, "/usr/lib/devium")
+import boot_screen
+json.dump(boot_screen.clean({"back": {"kind": "colour", "top": "#5a1a7a", "bottom": "#102a5a"}, "items": [
+    {"type": "logo", "x": .5, "y": .35}, {"type": "text", "text": "My own boot screen", "x": .5, "y": .55},
+    {"type": "bar", "x": .5, "y": .7, "size": 150, "colour": "#ffcc33", "colour2": "#ff5577"}]}), open("/home/tess/b/design.json", "w"))
+X
+python3 /tmp/b.py; chown -R tess: /home/tess/b; PKEXEC_UID=$(id -u tess) /usr/lib/devium/devium-helper boot-style design /home/tess/b; echo "answer $?"; cat /proc/cmdline""", 300))
+    check("your own boot screen is saved", vm.sh("plymouth-set-default-theme") == "devium-mine")
+    vm.sh("sync; sync", 60)
+    vm.stop()
+    vm = VM()
+    for n in range(16):
+        time.sleep(1.2)
+        vm.picture(f"k-boot-{n:02}")
+    check("it starts with your own boot screen", vm.login("root", "test"))
+    vm.sh(U.replace("NAME", "tess"))
+    print(vm.sh("PKEXEC_UID=$(id -u tess) /usr/lib/devium/devium-helper boot-style devium", 300))
+    check("and back to Devium's", vm.sh("plymouth-set-default-theme; ls -d /usr/share/plymouth/themes/devium-mine 2>/dev/null") == "devium")
 if extra:
     log_out()
     time.sleep(5)
