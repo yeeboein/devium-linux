@@ -424,7 +424,8 @@ def draw_back(back, folder, uid=None, most=(1920, 1080)):
 
 # ----------------------------------------------------------------- the script plymouth runs
 def number(c):
-    return ", ".join(f"{x / 255:.3f}" for x in parts(c))
+    """For Plymouth. It adds a little noise to a gradient, and a colour that is all the way up then turns over to black: stay just below."""
+    return ", ".join(f"{min(x, 251) / 255:.3f}" for x in parts(c))
 
 
 LATE = "(1 - Math.Min(1, t / 45)) * (1 - Math.Min(1, t / 45))"      # from 1 to 0 in the first second
