@@ -13,6 +13,9 @@ import os
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, "/usr/lib/devium")
+import this_desktop      # noqa: E402
 import tempfile
 
 FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium", "snippets.json")
@@ -128,4 +131,5 @@ def main():
 
 
 if __name__ == "__main__":
+    this_desktop.only_here("Devium's screenshot tool")
     sys.exit(main())

@@ -341,8 +341,9 @@ class HomePage(Page):
             self.switch_buttons[key] = b
             self.switches.addWidget(b)
         self.switches.addStretch(1)
-        self.col.addWidget(label(T("Quick switches"), "h2"))
-        self.col.addLayout(self.switches)
+        if not this_desktop.off():
+            self.col.addWidget(label(T("Quick switches"), "h2"))
+            self.col.addLayout(self.switches)
         groups = [
             (T("Look after your computer"), [
                 (T("Update Arch"), "Update the system, with undo (Meta+U)", "system-software-update",
@@ -385,6 +386,9 @@ class HomePage(Page):
                 (T("About Devium"), "Version, licence and credits", "devium", lambda: ui.launch("devium-about")),
             ]),
         ]
+        if this_desktop.off():      # their pages and commands are switched off here
+            gone = {T("Look"), T("Wallpapers"), T("Screenshot Editor"), T("Keybinds")}
+            groups = [(title, [t for t in tiles if t[0] not in gone]) for title, tiles in groups]
         self.grids = []       # [(grid, [tiles])]: laid out in 3, 2 or 1 columns depending on the window width
         for title, tiles in groups:
             self.add(label(title, "h2"))
@@ -1579,6 +1583,9 @@ PAGES = [
     ("fix", T("Fix a problem"), "tools-wizard", fix_page.make_page),
     ("help", T("Get help"), "help-browser", HelpPage),
 ]
+OFF = {"yours", "look", "keyboard"}      # these change KDE and Xfce, so they are hidden on any other desktop
+if this_desktop.off():
+    PAGES = [p for p in PAGES if p[0] not in OFF]
 
 
 PAGE_WORDS = {

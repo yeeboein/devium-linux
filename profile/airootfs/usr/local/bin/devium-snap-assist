@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, "/usr/lib/devium")
+import this_desktop      # noqa: E402
 
 OFF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium", "snap-assist-off")
 SKIP_CLASSES = ("xfce4-panel", "xfdesktop", "plank", "devium-desk-widgets", "devium-snap-assist", "wrapper-2.0",
@@ -248,6 +249,7 @@ def hypr_pick():
 
 
 if __name__ == "__main__":
+    this_desktop.only_here("")
     if "--watch" in sys.argv:
         sys.exit(watch())
     if "--pick" in sys.argv:

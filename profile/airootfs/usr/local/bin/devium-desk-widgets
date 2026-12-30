@@ -16,6 +16,9 @@ import signal
 import subprocess
 import sys
 
+sys.path.insert(0, "/usr/lib/devium")
+import this_desktop      # noqa: E402
+
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium", "desk-widgets.json")
 QS_SHELL = "/usr/share/devium/desk-widgets"
 TYPES = {"clock": "ClockWidget", "weather": "WeatherWidget", "sea": "SeaWidget", "system": "SystemWidget",
@@ -154,4 +157,5 @@ def x11(cfg):
 
 
 if __name__ == "__main__":
+    this_desktop.only_here("")
     sys.exit(main())

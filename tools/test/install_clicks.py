@@ -1,2 +1,154 @@
+# The second half of install.py (same names): the clicks in the installer, then the new system.
+ORDER = ["kde-plain", "kde", "xfce", "gnome", "cinnamon"]
+NAMES = {"kde": "plasmashell", "xfce": "xfce4-session", "gnome": "gnome-shell", "cinnamon": "cinnamon-session", "mate": "mate-session", "lxqt": "lxqt-session"}
+LOG = "/root/.cache/calamares/session.log"
+own = want.replace("-plain", "")
+
+vm.click(700, 200)      # the first one in the list, then down to the one we want
+time.sleep(1)
+vm.keys("home")
+for _ in range(ORDER.index(want)):
+    vm.keys("down")
+time.sleep(1.5)
+vm.picture("7-picked")
+forward(6), vm.picture("8-disk")
+forward(3)
+vm.type("tess")
+vm.keys("tab"), vm.keys("tab"), vm.keys("tab")
+vm.type("test")
+vm.keys("tab")
+vm.type("test")
+time.sleep(2)
+vm.picture("9-user")
+forward(3), vm.picture("a-summary")
+forward(3), vm.picture("b-sure")
+vm.keys("alt", "i")
+time.sleep(1)
+vm.keys("ret")
+time.sleep(20)
+vm.picture("c-installing")
+began, shot = time.time(), False
+while True:
+    time.sleep(12)
+    s = vm.sh(f"""grep -c 'Installation failed' {LOG}; mount | grep -c calamares-root; cat /proc/loadavg; du -s --block-size=M /tmp/calamares-root* 2>/dev/null | cut -f1
+        grep -a 'Starting job' {LOG} | tail -1 | cut -c1-120""")
+    lines = s.split("\n")
+    gone = int(time.time() - began)
+    if gone % 60 < 13:
+        print(gone, "s", " | ".join(lines), flush=True)
+    if lines[0] != "0" or gone > 2700 or (gone > 60 and lines[1:2] == ["0"]):
+        break
+ok = lines[0] == "0" and gone < 2700 and "umount" in vm.sh(f"grep -a -i 'umount' {LOG} | tail -3").lower()
+check(f"installed in {gone // 60} min", ok)
+vm.picture("d-installed")
+if not ok:
+    vm.sh(f"grep -a -v '^ *$' {LOG} | tail -70 | cut -c1-220", 60, True)
+    vm.stop()
+    sys.exit(1)
+vm.sh("sync; mount | grep vda")
 vm.stop()
-os._exit(0)
+
+# ---------------------------------------------------------------- the new system
+vm = VM()
+check("it starts from its own disk", vm.login("root", "test"))
+vm.sh(U.replace("NAME", "tess"))
+print(vm.sh("cat /etc/devium/desktop /etc/devium-release; systemctl --failed --no-legend; readlink -f /etc/systemd/system/display-manager.service; df -h / | tail -1; "
+            "ls /usr/share/xsessions /usr/share/wayland-sessions"))
+for d, p in NAMES.items():
+    there = vm.sh(f"command -v {p}") != ""
+    check(f"{d} is {'here' if d == own else 'not here'}", there == (d == own))
+
+
+def session(d, name):
+    """Log in at the login screen, like a person does."""
+    time.sleep(12)
+    if vm.sh("systemctl is-active gdm") == "active":
+        vm.keys("ret")
+        time.sleep(3)
+    elif name:
+        vm.keys("shift")
+        time.sleep(1)
+        vm.picture(name + "-login")
+    vm.type("test")
+    time.sleep(.5)
+    vm.keys("ret")
+    up = False
+    for _ in range(45):
+        if up := vm.sh(f"pgrep -u tess -f '{NAMES[d]}'") != "":
+            break
+        time.sleep(1)
+    time.sleep(25)
+    check(f"{d} opens after logging in", up)
+    if not up:
+        vm.picture((name or "x") + "-stuck")
+        vm.sh("journalctl -b -p 3 --no-pager | tail -15 | cut -c1-200; ls -la /var/lib/sddm; cat /var/lib/sddm/state.conf", 40, True)
+    if name:
+        vm.picture(name + "-desktop")
+    return up
+
+
+def out():
+    vm.sh("loginctl terminate-user tess", 60)
+    time.sleep(6)
+
+
+KEEP = "cd /home/tess/.config; find devium autostart kglobalshortcutsrc kwinrc plasma-org.kde.plasma.desktop-appletsrc xfce4 quickshell -type f 2>/dev/null " \
+       "| grep -v 'desktop-look.json\\|firstrun.log\\|setup-seen\\|history\\|cache' | sort | xargs -r md5sum"
+LOOK = "for k in gtk-theme icon-theme cursor-theme color-scheme; do u gsettings get org.gnome.desktop.interface $k; done"
+
+
+def features(d):
+    """Devium's own things: on in KDE and Xfce, off anywhere else."""
+    off = d not in ("kde", "xfce")
+    for cmd, what in (("devium-look code", "the look command"), ("devium-dock list", "the dock command")):
+        said = vm.sh(f"u timeout 20 {cmd} 2>&1 | head -5")
+        check(f"{d}: {what} is {'off' if off else 'on'}", ("switched off" in said) == (off and "dock" in cmd) or (off and said == ""), said)
+    said = vm.sh("u timeout 6 devium-spotlight 2>&1 | head -3")
+    check(f"{d}: Spotlight is {'off' if off else 'on'}", ("switched off" in said) == off, said)
+    vm.sh("pkill -f devium-spotlight; pkill -f devium-setup-wizard; u -b devium-tools desktops")
+    time.sleep(9)
+    vm.picture(f"{d}-tools")
+    vm.sh("pkill -f devium-tools; u -b env DEVIUM_ALLOW_CLOSE=1 devium-setup-wizard")
+    time.sleep(11)
+    vm.picture(f"{d}-configure")
+    vm.sh("pkill -f devium-setup-wizard")
+
+
+if session(own, "e-new"):
+    features(own)
+    vm.sh("touch /home/tess/.config/devium/setup-seen; chown tess: /home/tess/.config/devium/setup-seen; u rm -f .config/devium/desktop-look.json")
+if own == "kde" and want != "kde-plain":
+    print(vm.sh("u devium-dock dark-glass 2>&1 | tail -2; u python3 /usr/lib/devium/look_tweaks.py set mac-buttons=on 2>&1 | tail -2", 90))
+    time.sleep(8)
+    vm.picture("f-devium-look")
+if extra:
+    out()
+    time.sleep(5)
+    before = vm.sh(KEEP)
+    print(f"--- adding {extra}", flush=True)
+    print(vm.sh(f"/usr/lib/devium/devium-helper desktop add {extra} tess 2>&1 | tail -4; /usr/lib/devium/devium-helper desktop start {extra} tess 2>&1 | tail -2", 1500))
+    check(f"{extra} is here", vm.sh(f"command -v {NAMES[extra]}") != "")
+    check(f"{own} is still here", vm.sh(f"command -v {NAMES[own]}") != "")
+    vm.sh("systemctl restart display-manager", 60)
+    if session(extra, "g-added"):
+        print(extra, "look:", vm.sh(LOOK).split("\n"))
+        features(extra)
+    out()
+    print(vm.sh(f"/usr/lib/devium/devium-helper desktop start {own} tess 2>&1 | tail -1"))
+    after = vm.sh(KEEP)
+    changed = set(before.split("\n")) - set(after.split("\n"))
+    check(f"nothing of the {own} setup changed", extra in ("kde", "xfce") or not changed, sorted(changed))
+    vm.sh("systemctl restart display-manager", 60)
+    if session(own, "h-back"):
+        print(own, "look:", vm.sh(LOOK).split("\n"))
+        features(own)
+        said = vm.sh(f"/usr/lib/devium/devium-helper desktop remove {own} tess 2>&1 | tail -2", 100)
+        check("the desktop in use can't be removed", "using it right now" in said, said)
+        print(vm.sh(f"/usr/lib/devium/devium-helper desktop remove {extra} tess 2>&1 | tail -3", 300))
+        check(f"{extra} is gone", vm.sh(f"command -v {NAMES[extra]}") == "")
+        check(f"{own} stayed", vm.sh(f"command -v {NAMES[own]}") != "" and vm.sh(f"pgrep -u tess -f '{NAMES[own]}'") != "")
+        out()
+        session(own, "i-after-removing")
+vm.stop()
+print(f"{len(fails)} WRONG: {fails}" if fails else "ALL GOOD", flush=True)
+sys.exit(1 if fails else 0)

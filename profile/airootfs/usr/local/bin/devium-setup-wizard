@@ -329,6 +329,7 @@ class Wizard(QWidget):
                           self.choice_page(page), page)
         self.add_page("Look and feel", self.look_page())
         self.add_page("Customise", self.custom_page())
+        self.steps.item(self.steps.count() - 1).setHidden(bool(OTHER))
         self.add_page("Summary", self.summary_page())
         self.add_page("Installing", self.install_page())
         self.add_page("Done", self.done_page())
@@ -348,6 +349,8 @@ class Wizard(QWidget):
         # skip the Python libraries page when Python isn't ticked
         w = self.stack.widget(i)
         if w.property("catalog") == "pylibs" and not self.checked("python"):
+            i += 1 if i >= self.stack.currentIndex() else -1
+        if OTHER and self.steps.item(i).text() == "Customise":      # switched off here
             i += 1 if i >= self.stack.currentIndex() else -1
         self.stack.setCurrentIndex(i)
         self.steps.setCurrentRow(i)
@@ -535,7 +538,8 @@ class Wizard(QWidget):
             clock_box = QWidget()
             QVBoxLayout(clock_box).setContentsMargins(0, 0, 0, 0)
             l.addWidget(clock_box)
-        l.addWidget(label("Extras", "h2"))
+        if not OTHER:
+            l.addWidget(label("Extras", "h2"))
         ap = (QRadioButton if KDE else QCheckBox)(f"ArchPill   —   pill with time, music, battery; dock shows just apps "
                                                   f"({fmt_mb(cat.ARCHPILL['mb'])})")
         has_archpill = (os.path.exists(os.path.join(CONFIG, "archpill-wanted")) or
@@ -934,12 +938,14 @@ class Wizard(QWidget):
         if (self.checked("quickshell") or self.checked("archpill")) and not installed("quickshell"):
             pac += cat.ARCHPILL["pacman"]
             mb += cat.ARCHPILL["mb"]
-        magnify_gone = self.reconfig and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify"))
+        magnify_gone = self.reconfig and not OTHER and os.path.exists(os.path.expanduser("~/.local/bin/linux-magnify"))
         # Unticked things that were installed: remove them (never Devium's base packages,
         # never packages another ticked item still needs)
         keep = base_packages() | {x for it in items for x in it.get("pacman", [])}
         rm_pac, rm_fl, freed, unlink, unhelper = [], [], 0, [], []
         for iid in self.was_installed:
+            if OTHER and any(iid == x["id"] for page in cat.PAGES[1:3] for x in page["items"]):
+                continue      # your other desktop's file manager and terminal stay
             if not self.checked(iid):
                 it = self.items[iid]
                 unlink += it.get("link", [])
@@ -984,14 +990,14 @@ class Wizard(QWidget):
                 if os.path.exists(KDELITE) and KDE else []) + [("Devium Dark theme" if self.checked("style-deviumdark") else
                  ("Devium" if self.checked("style-devium") else this_desktop.NAMES[OTHER] + "'s own" if OTHER else "Base KDE") + " theme, " +
                  ("dark" if self.checked("theme-dark") else "light")),
-                f"{p['shell']['name']} shell",
+                f"{p['shell']['name']} shell"] + ([] if OTHER else [
                 "ArchPill on" if self.checked("archpill") else "ArchPill off",
-                "Quickshell" if self.checked("quickshell") else "no Quickshell"]
+                "Quickshell" if self.checked("quickshell") else "no Quickshell"])
         if self.dock_picker and not self.checked("style-kde"):
             look.append(f"{self.dock_picker.style_now()['name']} dock")
-        if self.icon_pack.isChecked():
+        if self.icon_pack.isChecked() and not OTHER:
             look.append("Devium icon pack")
-        n_tweaks = sum(1 for v in self.tweak_changes().values() if v)
+        n_tweaks = 0 if OTHER else sum(1 for v in self.tweak_changes().values() if v)
         if n_tweaks:
             look.append(f"{n_tweaks} look tweak{'s' if n_tweaks != 1 else ''}")
         left = free - p["mb"]
@@ -1076,11 +1082,11 @@ class Wizard(QWidget):
         """Everything that runs as the user (no password needed)."""
         q = lambda s: "'" + s.replace("'", "'\\''") + "'"
         lines = ["set +e"]
-        if self.reconfig:      # so all of it can be undone in one step
+        if self.reconfig and not OTHER:      # so all of it can be undone in one step
             lines.append("devium-look remember 'Devium Configure'")
         lines.append("export DEVIUM_LOOK_BUSY=1")
         plain = self.stays_plain()
-        if not (plain and not any(self.tweak_changes().values()) and not self.checked("archpill") and not self.icon_pack.isChecked()):
+        if not OTHER and not (plain and not any(self.tweak_changes().values()) and not self.checked("archpill") and not self.icon_pack.isChecked()):
             lines.append("python3 /usr/lib/devium/devium_base.py again")
         chosen = {it["id"]: it for it in p["items"]}
         if "keyboard" in chosen and "keyboard" not in self.was_installed:
@@ -1097,8 +1103,13 @@ class Wizard(QWidget):
                 else:
                     lines.append(f"xdg-settings set default-web-browser {q(it['desktop'])}")
             if it["id"] in [x["id"] for x in cat.PAGES[1]["items"]] and it.get("desktop"):
-                lines.append(f"xdg-mime default {q(it['desktop'])} inode/directory")
-            if it["id"] in [x["id"] for x in cat.PAGES[2]["items"]] and it.get("exec"):
+                if OTHER:      # only here: KDE and Xfce keep theirs
+                    f = f"~/.config/{'x-cinnamon' if OTHER == 'cinnamon' else OTHER}-mimeapps.list"
+                    lines.append(f"grep -qs '^.Default Applications' {f} || printf '[Default Applications]\\n' >> {f}; sed -i '/^inode.directory=/d; "
+                                 f"s|^.Default Applications.$|&\\ninode/directory={it['desktop']}|' {f}")
+                else:
+                    lines.append(f"xdg-mime default {q(it['desktop'])} inode/directory")
+            if it["id"] in [x["id"] for x in cat.PAGES[2]["items"]] and it.get("exec") and not OTHER:
                 lines.append(f"kwriteconfig6 --file kdeglobals --group General --key TerminalApplication {q(it['exec'])} 2>/dev/null")
                 lines.append(f"mkdir -p ~/.config/xfce4 && printf 'TerminalEmulator=%s\\n' {q(it['exec'])} > ~/.config/xfce4/helpers.rc")
                 lines.append(f"kwriteconfig6 --file kdeglobals --group General --key TerminalService {q(it['desktop'])}")
@@ -1133,6 +1144,16 @@ class Wizard(QWidget):
                     lines.append(f"command -v {cli} >/dev/null && {cli} --install-extension {q(e)} --force")
         if "rust" in chosen:
             lines.append("command -v rustup >/dev/null && rustup default stable")
+        if OTHER:      # brightness, and nothing else: Devium's look is off here, and what you set up in KDE or Xfce stays as it is
+            light = self.checked("theme-light")
+            if light != self.was_light or not self.reconfig:
+                for name in {{"cinnamon": "org.cinnamon.desktop.interface", "mate": "org.mate.interface"}.get(OTHER, "org.gnome.desktop.interface"),
+                             "org.gnome.desktop.interface"}:
+                    lines.append(f"gsettings set {name} gtk-theme {'Adwaita' if light else 'Adwaita-dark'}")
+                lines.append(f"gsettings set org.gnome.desktop.interface color-scheme {'prefer-light' if light else 'prefer-dark'}")
+            lines.append(f"mkdir -p {q(CONFIG)} && touch {q(os.path.join(CONFIG, 'shell-chosen'))} {q(DONE_MARKER)}")
+            lines.append("sh /usr/lib/devium/hide-configure")
+            return "\n".join(lines)
         # dock: swap Konsole / Dolphin launchers for the chosen apps, add the editor, dock auto-hide
         # The dock starts with just the terminal pinned (right-click any app > Pin to add more)
         term = next((it for it in p["items"] if it["id"] in [x["id"] for x in cat.PAGES[2]["items"]]), None)
@@ -1230,16 +1251,6 @@ class Wizard(QWidget):
                          f"gsettings set org.gnome.desktop.interface icon-theme {q(icon_theme)} 2>/dev/null; "
                          f"gsettings set org.gnome.desktop.interface color-scheme "
                          f"{'prefer-light' if light else 'prefer-dark'} 2>/dev/null; true")
-        elif OTHER:
-            schema = {"cinnamon": "org.cinnamon.desktop.interface", "mate": "org.mate.interface"}.get(OTHER, "org.gnome.desktop.interface")
-            if self.icon_pack.isChecked():
-                lines.append(f"gsettings set {schema} icon-theme {q(icon_theme)}")
-            elif self.reconfig and self.icons_now.startswith("Devium"):
-                lines.append(f"gsettings reset {schema} icon-theme")
-            if light != self.was_light or not self.reconfig:
-                for name in {schema, "org.gnome.desktop.interface"}:
-                    lines.append(f"gsettings set {name} gtk-theme {'Adwaita' if light else 'Adwaita-dark'}")
-                lines.append(f"gsettings set org.gnome.desktop.interface color-scheme {'prefer-light' if light else 'prefer-dark'}")
         elif not plain or self.icon_pack.isChecked():
             lines.append(f"/usr/lib/plasma-changeicons {q(icon_theme)} 2>/dev/null || "
                          f"kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme {q(icon_theme)}")
@@ -1305,7 +1316,7 @@ class Wizard(QWidget):
 
     def stays_plain(self):
         """Plain KDE, and nothing here asks for another look: then KDE is left exactly as it is."""
-        return KDE and BASE and not self.reconfig and self.checked("style-kde") and self.checked("theme-light") == self.was_light
+        return KDE and BASE and self.checked("style-kde") and self.checked("theme-light") == self.was_light
 
     def cancel_install(self):
         r = QMessageBox.question(

@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, "/usr/lib/devium")
+import this_desktop      # noqa: E402
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (QAction, QBrush, QColor, QFont, QGuiApplication, QImage, QKeySequence, QPainter, QPainterPath,
                          QPen, QPolygonF)
@@ -457,4 +458,5 @@ def main():
 
 
 if __name__ == "__main__":
+    this_desktop.only_here("Devium's screenshot editor")
     sys.exit(main())

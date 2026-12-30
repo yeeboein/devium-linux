@@ -16,6 +16,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, "/usr/lib/devium")
+import this_desktop      # noqa: E402
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "devium", "glass-was")
 NOT_GLASS = {"glass-images", "solid-dock", "xfce-no-compositor"}    # options that aren't see-through themselves
 
@@ -82,4 +83,5 @@ def main(lt=None):
 
 
 if __name__ == "__main__":
+    this_desktop.only_here("See-through")
     sys.exit(main())

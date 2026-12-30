@@ -147,6 +147,7 @@ mkdir /ov; curl -s http://10.0.2.2:8199/stage.tgz | tar xzf - -C /ov --no-same-o
 rm -rf /ov/etc/{shadow,passwd,sudoers.d,localtime,hostname,mkinitcpio.conf.d,pacman.d,systemd} /ov/root
 find /ov -type d -exec chmod 755 {} +
 tar cf - -C /ov . | tar xf - -C /
+pacman -U --noconfirm /ov/opt/devium-repo/calamares-3*.pkg.tar.zst 2>&1 | tail -3
 echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > /etc/pacman.d/mirrorlist
 # there and back again: the Devium style has to be complete after plain KDE
 S=/usr/lib/devium/devium-setup; before=$(cd /; md5sum etc/xdg/k* etc/xdg/plasmarc etc/skel/.config/kglobalshortcutsrc etc/sddm.conf.d/10* usr/share/applications/devium-*)
@@ -161,6 +162,8 @@ cat >> /etc/calamares/modules/unpackfs.conf <<'Y'
       destination: ""
 Y
 sed -i 's#^script:#&\n    - "sh -c \\"rm -f ${ROOT}/opt/devium-repo/devium-desktop-*; cp /opt/devium-repo/devium-desktop-* ${ROOT}/opt/devium-repo/\\""#; /reflector/d' /etc/calamares/modules/shellprocess-livecleanup.conf
+sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
+sed -i 's#^script:#&\n    - "-systemctl enable serial-getty@ttyS0.service"#' /etc/calamares/modules/shellprocess-devium.conf
 """ + U.replace("NAME", "devium"), 300))
 vm.sh("systemctl start sddm")
 for _ in range(60):

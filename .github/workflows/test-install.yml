@@ -1,12 +1,12 @@
 name: Test the installer
 
-# Installs Devium in a virtual machine with each desktop and starts the new system. It uses a released ISO with the files of this
-# checkout on top, so no ISO is built. Started by hand.
+# Installs Devium in a virtual machine with each desktop, starts the new system, adds one more desktop and goes back. It uses a
+# released ISO with the files of this checkout on top, so no ISO is built. Started by hand.
 on:
   workflow_dispatch:
     inputs:
       release: {description: 'which release to put the files on', default: gamma5.5}
-      desktops: {description: 'which ones (JSON)', default: '["kde-plain","kde","xfce","gnome","cinnamon"]'}
+      desktops: {description: 'which ones, and the desktop to add after (JSON)', default: '["kde-plain mate","kde gnome","xfce kde","gnome kde","cinnamon lxqt"]'}
 
 permissions:
   contents: read
@@ -14,29 +14,42 @@ permissions:
 concurrency: {group: test-install, cancel-in-progress: true}
 
 jobs:
+  files:
+    name: This checkout's files
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: .aur-cache, key: "installer-${{ hashFiles('build.sh') }}"}
+      - run: |
+          sudo docker run --rm --privileged -v "$PWD:/devium" -w /devium -e DEVIUM_FILES_ONLY=1 -e DEVIUM_VERSION=test archlinux:latest \
+            bash -c 'git config --global --add safe.directory /devium; ./build.sh' >build.log 2>&1 || { tail -40 build.log; exit 1; }
+          tail -4 build.log; sudo chown -R "$USER" .aur-cache; ls work/profile/airootfs/usr/share/devium/desktops work/profile/airootfs/opt/devium-repo
+          ls work/profile/airootfs/opt/devium-repo/calamares-3*; sudo tar cf stage.tar -C work/profile airootfs
+      - uses: actions/upload-artifact@v4
+        with: {name: stage, path: stage.tar, retention-days: 1}
   install:
     name: ${{ matrix.desktop }}
+    needs: files
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         desktop: ${{ fromJSON(inputs.desktops) }}
-        include:
-          - {desktop: kde-plain, add: mate}
-          - {desktop: xfce, add: kde}
-          - {desktop: gnome, add: lxqt}
     steps:
       - uses: actions/checkout@v4
-      - name: Get the ISO, the tools and this checkout's files
+      - uses: actions/download-artifact@v4
+        with: {name: stage}
+      - name: Get the ISO and the tools
         run: |
           (sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils libarchive-tools imagemagick webp) >/dev/null &
           curl -fsSL -o "$RUNNER_TEMP/d.iso" "https://github.com/${{ github.repository }}/releases/download/${{ inputs.release }}/devium-kdeplasma-${{ inputs.release }}-x86_64.iso" &
-          sudo docker run --rm --privileged -v "$PWD:/devium" -w /devium -e DEVIUM_FILES_ONLY=1 -e DEVIUM_VERSION=test archlinux:latest \
-            bash -c 'git config --global --add safe.directory /devium; ./build.sh' >build.log 2>&1 || { tail -30 build.log; exit 1; }
-          tail -4 build.log; wait; sudo chmod 666 /dev/kvm; ls work/profile/airootfs/usr/share/devium/desktops
+          mkdir -p work/profile; sudo tar xf stage.tar -C work/profile; wait; sudo chmod 666 /dev/kvm
       - name: Install and start it
-        run: python3 -u tools/test/install.py "$RUNNER_TEMP/d.iso" work/profile ${{ matrix.desktop }} shots ${{ matrix.add }}
+        env: {WHICH: '${{ matrix.desktop }}'}
+        run: set -- $WHICH; python3 -u tools/test/install.py "$RUNNER_TEMP/d.iso" work/profile "$1" shots $2
       - name: The pictures as text
         if: always()
         run: |

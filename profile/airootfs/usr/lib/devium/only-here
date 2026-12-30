@@ -1,0 +1,8 @@
+#!/bin/sh
+# only-here NAME: is this KDE Plasma or Xfce? On another desktop NAME is switched off (nothing is removed): says so and fails.
+# this_desktop.py is the same for Python. An empty NAME says nothing.
+case $(printf %s "${XDG_CURRENT_DESKTOP:-}" | tr '[:upper:]' '[:lower:]') in *gnome*|*cinnamon*|*mate*|*lxqt*) ;; *) exit 0 ;; esac
+[ -n "${1:-}" ] || exit 1
+echo "$1 is switched off on this desktop. It's back when you log in to KDE Plasma or Xfce."
+command -v notify-send >/dev/null && notify-send -a Devium -i devium "$1 is off on this desktop" "It's back when you log in to KDE Plasma or Xfce."
+exit 1

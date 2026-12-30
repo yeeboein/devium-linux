@@ -1,4 +1,5 @@
 [Desktop Entry]
+OnlyShowIn=KDE;XFCE;
 NoDisplay=true
 Type=Application
 Name=Snip

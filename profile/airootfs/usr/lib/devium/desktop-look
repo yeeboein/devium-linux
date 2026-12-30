@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Runs at login. GNOME and friends share a few look settings (theme, icons, pointer, fonts) with KDE and Xfce. This keeps one
+set for KDE and Xfce and another for the rest, so Devium's look doesn't leak into GNOME, and comes back just as it was."""
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import this_desktop      # noqa: E402
+
+FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "devium", "desktop-look.json")
+KEYS = [("org.gnome.desktop.interface", k) for k in ("gtk-theme", "icon-theme", "cursor-theme", "cursor-size", "font-name",
+                                                    "document-font-name", "monospace-font-name", "color-scheme")]
+KEYS += [("org.gnome.desktop.sound", "theme-name"), ("org.gnome.desktop.wm.preferences", "button-layout")]
+
+
+def gs(*a):
+    try:
+        r = subprocess.run(["gsettings", *a], capture_output=True, text=True, timeout=10)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def main():
+    if not os.environ.get("XDG_CURRENT_DESKTOP"):
+        return
+    side = "other" if this_desktop.off() else "devium"
+    try:
+        with open(FILE) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    if not d and side == "devium":
+        return      # never been on another desktop: nothing to keep apart
+    if d.get("now", "devium") != side:
+        d[d.get("now", "devium")] = {f"{s} {k}": gs("get", s, k) for s, k in KEYS}
+        for s, k in KEYS:
+            v = d.get(side, {}).get(f"{s} {k}")
+            gs("set", s, k, v) if v else gs("reset", s, k)
+    d["now"] = side
+    os.makedirs(os.path.dirname(FILE), exist_ok=True)
+    with open(FILE + ".new", "w") as f:
+        json.dump(d, f, indent=1)
+    os.replace(FILE + ".new", FILE)
+
+
+main()

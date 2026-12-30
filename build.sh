@@ -149,6 +149,8 @@ build_aur() {   # build_aur <package>: build as an unprivileged user, install it
     fi
     rm -rf "$dir"; mkdir -p "$WORK/aur"
     git clone --depth 1 "https://aur.archlinux.org/$name.git" "$dir" || return 1
+    # its recipe leaves out the "pick one" page, and Devium's installer uses that for the desktops
+    [[ $name == calamares ]] && sed -i '/^[[:space:]]*packagechooser$/d' "$dir/PKGBUILD"
     chown -R devbuild: "$WORK/aur"
     su devbuild -c "cd '$dir' && makepkg -s --noconfirm --needed" || return 1
     pacman -U --noconfirm --needed "$dir"/*.pkg.tar.zst >/dev/null
@@ -159,7 +161,7 @@ id devbuild >/dev/null 2>&1 || useradd -m devbuild
 echo "devbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/devbuild
 mkdir -p "$STAGE/airootfs/opt/devium-repo"
 CALAMARES=0
-if [[ ${DEVIUM_FILES_ONLY:-0} == 1 ]]; then CALAMARES=1; elif [[ ${DEVIUM_NO_CALAMARES:-0} != 1 ]]; then
+if [[ ${DEVIUM_NO_CALAMARES:-0} != 1 ]]; then
     say "Building the Devium installer (Calamares) - this takes a while"
     if build_aur ckbcomp && build_aur calamares; then
         CALAMARES=1

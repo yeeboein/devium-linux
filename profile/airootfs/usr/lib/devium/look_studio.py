@@ -681,4 +681,5 @@ def main():
 
 
 if __name__ == "__main__":
+    this_desktop.only_here("")
     sys.exit(main())

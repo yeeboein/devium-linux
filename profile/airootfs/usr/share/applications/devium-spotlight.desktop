@@ -1,4 +1,5 @@
 [Desktop Entry]
+OnlyShowIn=KDE;XFCE;
 Type=Application
 Name=Devium Spotlight
 Comment=Search apps, settings and files, do quick maths, run commands (Meta+Space)

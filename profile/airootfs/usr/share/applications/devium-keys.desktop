@@ -1,4 +1,5 @@
 [Desktop Entry]
+OnlyShowIn=KDE;XFCE;
 Type=Application
 Name=Keybinds
 GenericName=See and change keybinds

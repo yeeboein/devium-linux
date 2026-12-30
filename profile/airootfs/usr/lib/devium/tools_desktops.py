@@ -16,7 +16,7 @@ ABOUT = {
     "mate": ("Classic and light.", "mate"),
     "lxqt": ("Very light.", "lxqt"),
 }
-# What only works on KDE, or on KDE and Xfce
+# What may break anywhere else, so it is switched off there (this_desktop.off)
 MAY_BREAK = [
     "Devium docks and growing icons (magdoc)",
     "Spotlight and its keys (Meta+Space)",
@@ -31,9 +31,9 @@ MAY_BREAK = [
 
 def warning(name):
     return (f"<p><b>{T('{name} may break Devium features').replace('{name}', name)}</b></p><p>" +
-            T("Devium was designed for KDE Plasma and Xfce. On {name}, these may not work, or may break:").replace("{name}", name) + "</p><ul>" +
+            T("Devium was designed for KDE Plasma and Xfce. These may break on {name}, so they are switched off while you use it:").replace("{name}", name) + "</p><ul>" +
             "".join(f"<li>{T(x)}</li>" for x in MAY_BREAK) + "</ul><p>" +
-            T("Your desktop now stays installed, so you can always go back to it. Your files are not touched.") + "</p>")
+            T("Nothing is removed. Log in to KDE or Xfce again and it's all there, just as you left it. Your files are not touched.") + "</p>")
 
 
 def sure(parent, title, text, yes, icon=QMessageBox.Icon.Warning):
@@ -48,8 +48,11 @@ def make_page(win):
     page = X.Page(T("Desktops"), T("The desktop is the taskbar, the menus and the windows. You can have more than one and switch "
                                    "when you log in. The one you have now stays."))
     user = getpass.getuser()
-    page.add(X.card(X.label("⚠  " + T("Devium was designed for KDE Plasma and Xfce. On other desktops, Devium's docks, Spotlight, themes, "
-                                      "keybinds and widgets may break."))))
+    page.add(X.card(X.label("⚠  " + 
+        T("Devium's docks, Spotlight, themes, keybinds and widgets are switched off on this desktop, because they may break here. "
+          "They are all back when you log in to KDE Plasma or Xfce.") if D.off() else
+        T("Devium was designed for KDE Plasma and Xfce. On other desktops, Devium's docks, Spotlight, themes, keybinds and widgets may "
+          "break, so they are switched off there. They are all back in KDE and Xfce."))))
 
     def start(d):
         X.root(page, D.NAMES[d], "desktop", "start", d, user, done=lambda c: refresh())

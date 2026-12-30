@@ -1,4 +1,5 @@
 [Desktop Entry]
+OnlyShowIn=KDE;XFCE;
 Type=Application
 Name=Glass mode on/off
 GenericName=Turn see-through windows off or on

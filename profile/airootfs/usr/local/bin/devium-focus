@@ -12,6 +12,7 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/devium/focus"
 pidfile="${XDG_RUNTIME_DIR:-/tmp}/devium-focus-inhibit.pid"
 mkdir -p "$(dirname "$state")"
 say() { command -v notify-send >/dev/null && notify-send -a Devium -i weather-clear-night "$1" "${2:-}"; echo "$1"; }
+/usr/lib/devium/only-here "$([[ ${1:-} == status ]] || echo Focus mode)" || { [[ ${1:-} == status ]] && echo off; exit 0; }
 kde() { /usr/lib/devium/on-desktop kde; }
 
 start_on() {

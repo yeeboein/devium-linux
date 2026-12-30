@@ -1,3 +1,4 @@
 #!/bin/sh
 # devium-dock - pick a dock style (KDE Plasma): devium-dock, devium-dock 3
+/usr/lib/devium/only-here "The Devium dock" || exit 0
 exec python3 /usr/lib/devium/devium_dock.py "$@"

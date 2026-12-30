@@ -33,6 +33,8 @@ python3 tools/test/tools_opens.py || bad "tools/test/tools_opens.py"
 
 echo "== Keybind search and the tiling lock"
 python3 tools/test/keybinds_tiling.py || bad "tools/test/keybinds_tiling.py"
+echo "== Off on GNOME and the rest, on in KDE and Xfce"
+python3 tools/test/other_desktop.py || bad "tools/test/other_desktop.py"
 
 echo "== Layout maker"
 python3 tools/test/layouts.py || bad "tools/test/layouts.py"

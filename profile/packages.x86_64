@@ -87,11 +87,11 @@ plasma-nm #kde
 plasma-pa #kde
 powerdevil #kde
 bluedevil #install #kde
-kde-gtk-config #install #kde
+kde-gtk-config #kde
 breeze #kde
-breeze-gtk #install #kde
-kinfocenter #install #kde
-plasma-systemmonitor #install #kde
+breeze-gtk #kde
+kinfocenter #kde
+plasma-systemmonitor #kde
 xdg-desktop-portal-kde #kde
 qt6-wayland #kde
 kwallet-pam #install #kde
@@ -101,19 +101,19 @@ discover #install #kde
 flatpak #install
 
 # --- Apps ---
-dolphin #install #kde
+dolphin #kde
 dolphin-plugins #install #kde
-kio-extras #install #kde
+kio-extras #kde
 ffmpegthumbs #install #kde
 kdegraphics-thumbnailers #install #kde
 konsole #kde
-kate #install #kde
-spectacle #install #kde
+kate #kde
+spectacle #kde
 wl-clipboard #install #kde
-gwenview #install #kde
+gwenview #kde
 okular #install #kde
-ark #install #kde
-kcalc #install #kde
+ark #kde
+kcalc #kde
 gst-plugins-good #install
 gst-libav #install
 ffmpeg #install

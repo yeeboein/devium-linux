@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Devium desktop look
+Comment=Keeps Devium's look to KDE and Xfce when you also use another desktop
+Exec=/usr/lib/devium/desktop-look
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=1

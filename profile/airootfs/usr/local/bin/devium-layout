@@ -1,3 +1,4 @@
 #!/bin/sh
 # devium-layout - your own desktop layout (KDE Plasma): devium-layout, devium-layout use windows
+/usr/lib/devium/only-here "The layout maker" || exit 0
 exec python3 /usr/lib/devium/devium_layout.py "$@"

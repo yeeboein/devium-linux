@@ -1,3 +1,5 @@
 #!/bin/sh
 # devium-look - undo, share and switch how Devium looks: devium-look undo, devium-look code
+name="Devium's look"; [ "${1:-}" = reapply ] && name=
+/usr/lib/devium/only-here "$name" || exit 0
 exec python3 /usr/lib/devium/look_studio.py "$@"

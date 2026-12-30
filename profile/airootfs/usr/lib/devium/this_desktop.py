@@ -1,6 +1,7 @@
 """Which desktop is this? More than one can be installed (Devium Tools > Desktops), so the one you are logged in to counts."""
 import os
 import shutil
+import subprocess
 
 NAMES = {"kde": "KDE Plasma", "xfce": "Xfce", "gnome": "GNOME", "cinnamon": "Cinnamon", "mate": "MATE", "lxqt": "LXQt"}
 SUPPORTED = ("kde", "xfce")      # what Devium is made for
@@ -19,3 +20,17 @@ def current():
         if d in says:
             return d
     return next((d for d in PROGRAMS if installed(d)), "other")      # no session (a test, a login over the network)
+
+
+def off():
+    """On GNOME, Cinnamon, MATE or LXQt everything that may break there is switched off. Nothing is removed: in KDE Plasma and
+    Xfce it is all there."""
+    says = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    return any(d in says for d in NAMES if d not in SUPPORTED)
+
+
+def only_here(name=""):
+    """Stops here on a desktop where NAME is switched off."""
+    if off():
+        subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "only-here"), name])
+        raise SystemExit(0)

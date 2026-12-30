@@ -6,6 +6,7 @@
 #   devium-keyboard mouse on|off   KDE: also open when you click in a text field with the mouse, not only on touch
 #   devium-keyboard status
 set -u
+[[ ${1:-} == status ]] || /usr/lib/devium/only-here "Devium's on-screen keyboard" || exit 0
 CFG=${XDG_CONFIG_HOME:-$HOME/.config}
 STATE=$CFG/devium/keyboard
 HERE=devium-keyboard.desktop
@@ -68,7 +69,7 @@ D
             gset org.onboard theme Nightshade
             gset org.onboard.window docking-enabled true
             mkdir -p "$CFG/autostart"
-            printf '[Desktop Entry]\nType=Application\nName=On-screen keyboard\nExec=onboard\nIcon=onboard\nX-GNOME-Autostart-enabled=true\n' > "$CFG/autostart/devium-keyboard.desktop"
+            printf '[Desktop Entry]\nType=Application\nName=On-screen keyboard\nExec=onboard\nIcon=onboard\nOnlyShowIn=XFCE;\nX-GNOME-Autostart-enabled=true\n' > "$CFG/autostart/devium-keyboard.desktop"
             [[ -n ${DISPLAY:-} ]] && ! pgrep -fx '[^ ]*python[^ ]* [^ ]*onboard' >/dev/null && (setsid onboard >/dev/null 2>&1 &) ;;
         hypr)
             gset org.gnome.desktop.a11y.applications screen-keyboard-enabled true

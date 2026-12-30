@@ -9,6 +9,7 @@
 #   devium-lite status   say which
 state="${XDG_STATE_HOME:-$HOME/.local/state}/devium/lite"
 mkdir -p "$(dirname "$state")"
+/usr/lib/devium/only-here "$([[ ${1:-} == status ]] || echo Lite mode)" || { [[ ${1:-} == status ]] && echo off; exit 0; }
 say() { command -v notify-send >/dev/null && notify-send -a Devium -i speedometer "$1" "${2:-}"; echo "$1"; }
 
 lite_on() {

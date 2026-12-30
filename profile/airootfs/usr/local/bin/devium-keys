@@ -1,3 +1,4 @@
 #!/bin/sh
 # devium-keys - see and change every keybind (Meta+K)
+/usr/lib/devium/only-here "Devium's keybinds page" || exit 0
 exec python3 /usr/lib/devium/keybinds.py "$@"

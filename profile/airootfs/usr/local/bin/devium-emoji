@@ -1,3 +1,4 @@
 #!/bin/sh
 # devium-emoji - the emoji menu (Meta+.): puts an emoji where you are typing, or copies it when you are not
+/usr/lib/devium/only-here "The emoji menu" || exit 0
 exec python3 /usr/lib/devium/emoji_menu.py "$@"
