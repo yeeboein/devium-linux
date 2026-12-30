@@ -974,7 +974,7 @@ class BootMenu(Dialog):
                     elif name in grub_theme.STYLES and name != "tux":
                         im = grub_theme.preview(grub_theme.draw(name, folder, 960, 540, a, b, self.picture), 416, 960, 540)
                     else:
-                        im = grub_theme.preview(grub_theme.ready(name), 416, 1280, 720)
+                        im = grub_theme.preview(grub_theme.ready(name), 416, 1280, 720, *([grub_theme.TUX_NAMES] if name == "tux" else []))
                     im.save(shot)
                     it.setIcon(QIcon(QPixmap(shot)))
             except (grub_theme.Problem, OSError, ValueError):

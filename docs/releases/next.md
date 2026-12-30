@@ -16,6 +16,8 @@
   want them. KDE's own password box stays on top.
 - **Design your own boot screen:** drag the logo, loading bar, ring, dots, words, pictures and GIFs around, and give each its own
   colour and movement. The question for your disk password can be read now, also on Devium's own boot screen.
+- **New Tux boot menu:** your systems first, and everything else under "Advanced": safe mode, start from USB, Secure Boot settings,
+  restart and shut down. It has icons for each of them.
 - **Devium Tools is tidier:** "Look" and "Make it yours" are one page, with one-colour and two-tone accents together, and the
   pages are in groups.
 - **Devium Tools fits narrow windows:** in a tall, thin or tiled window the list goes behind a button and nothing is cut off.

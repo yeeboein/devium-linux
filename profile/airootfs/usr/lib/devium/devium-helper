@@ -1304,6 +1304,24 @@ EOF
         echo "Android is removed."
         ;;
     grub-theme)      # grub-theme use FOLDER | off
+        # Tux has its own menu: your systems first, the rest under "Advanced". GRUB's own menu scripts rest while it is used.
+        tux=/usr/share/devium/grub-themes/tux list=/etc/default/grub.tux-scripts
+        tux_menu() {
+            local s
+            if [[ $1 == on ]]; then
+                touch "$list"
+                for s in 10_linux 20_memtest86+ 30_os-prober 30_uefi-firmware 42_devium_safe; do
+                    [[ -x /etc/grub.d/$s ]] || continue
+                    grep -qxF "$s" "$list" || echo "$s" >> "$list"
+                    chmod -x "/etc/grub.d/$s"
+                done
+                install -m755 "$tux/10_tux" /etc/grub.d/10_tux
+            elif [[ -f $list ]]; then
+                while read -r s; do [[ $s == */* || ! -f /etc/grub.d/$s ]] || chmod +x "/etc/grub.d/$s"; done < "$list"
+                rm -f "$list" /etc/grub.d/10_tux
+            fi
+        }
+        had=off; [[ -f $list ]] && had=on
         conf=/etc/default/grub cfg=/boot/grub/grub.cfg place=/boot/grub/themes/devium kept=/var/lib/devium/grub-before
         keys='^GRUB_(THEME|BACKGROUND|TERMINAL|TERMINAL_OUTPUT|GFXMODE)='
         [[ -f $conf && -f $cfg ]] || { echo "This computer doesn't use Devium's boot menu (GRUB)."; exit 1; }
@@ -1326,9 +1344,10 @@ EOF
             printf 'GRUB_TERMINAL_OUTPUT="gfxterm"\nGRUB_GFXMODE="auto"\nGRUB_THEME="%s/theme.txt"\n' "$place" >> "$conf"
             [[ -d $place ]] && mv "$place" "$old/before"
             mkdir -p "${place%/*}"; mv "$old/new" "$place"
+            [[ $(realpath -- "$3") == "$tux" ]] && tux_menu on || tux_menu off
         elif [[ ${2:-} == off ]]; then
             [[ -f $kept ]] || { echo "The boot menu already has its normal look."; exit 0; }
-            sed -i -E "/$keys/d" "$conf"; cat "$kept" >> "$conf"
+            sed -i -E "/$keys/d" "$conf"; cat "$kept" >> "$conf"; tux_menu off
         else exit 1; fi
         step "Making the boot menu again"
         said=$(grub-mkconfig -o "$old/cfg" 2>&1)
@@ -1337,7 +1356,7 @@ EOF
             if [[ $2 == off ]]; then rm -rf "$place" "$kept"; echo "The boot menu has its normal look again."
             else echo "You see it the next time your computer starts."; fi
         else
-            cp -a "$old/conf" "$conf"
+            cp -a "$old/conf" "$conf"; tux_menu "$had"
             if [[ $2 == use ]]; then rm -rf "$place"; [[ -d $old/before ]] && mv "$old/before" "$place"; fi
             tail -5 <<<"$said"; echo "The boot menu could not be made with it. Your old one is still there."; exit 1
         fi

@@ -495,7 +495,7 @@ def preview(folder, width=480, w=1920, h=1080, names=("Devium", "Devium Safe mod
                 yy += e[1]
                 on = i == 0
                 fo = font((v.get("selected_item_font") if on and v.get("selected_item_font", "inherit") != "inherit" else None) or v.get("item_font"))
-                q = load("icons/" + ("windows" if "Windows" in name else "devium") + ".png")
+                q = load("icons/" + ("windows" if "Windows" in name else "advanced" if name == "Advanced" else "devium") + ".png")
                 if q:
                     q = q.resize((max(1, iw), max(1, ihh)))
                     im.paste(q, (int(x + e[0]), int(yy + (ih - ihh) / 2)), q)
@@ -522,6 +522,10 @@ def plain(width=480):
         d.text((36, 81 + i * 26), name, font=fo, fill="#000000" if i == 0 else "#aaaaaa", anchor="lm")
     d.text((36, 440), "Use the up and down keys to choose, Enter to start.", font=fo, fill="#aaaaaa", anchor="lm")
     return im.resize((width, round(width * 9 / 16)), Image.LANCZOS)
+
+
+# what the menu says when Tux is used: it has a menu of its own (grub-themes/tux/10_tux)
+TUX_NAMES = ("Devium", "Windows Boot Manager", "Advanced")
 
 
 def available():

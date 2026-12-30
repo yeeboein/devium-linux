@@ -44,7 +44,7 @@ terminal-font: "Tux Sans Regular 14"
   top = 100%-32
   width = 100%
   align = "center"
-  text = "Up / Down to choose, Enter to boot, E to edit"
+  text = "Up / Down to choose, Enter to boot, Esc to go back"
   font = "Tux Sans Regular 14"
   color = "#777777"
 }

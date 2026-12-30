@@ -1,0 +1,100 @@
+#!/bin/sh
+# Tux menu: installed systems first, everything else under "Advanced".
+# Runs the menu scripts that devium-helper switched off (grub-theme use .../tux) and regroups what they print.
+set -e
+dir="${TUX_DIR:-$(dirname "$0")}"
+list="${TUX_LIST:-/etc/default/grub.tux-scripts}"
+tmp="$(mktemp)"; adv="$(mktemp)"
+trap 'rm -f "$tmp" "$adv"' EXIT
+
+while read -r name; do
+  case "$name" in 30_uefi-firmware|"") continue ;; esac
+  [ -f "$dir/$name" ] || continue
+  # an update of GRUB switched it on again: it is in the menu already
+  [ ! -x "$dir/$name" ] || continue
+  # a failing script stops grub-mkconfig, so the old menu stays in place
+  sh "$dir/$name" > "$tmp"
+  all=0; case "$name" in *memtest*) all=1 ;; esac
+  awk -v adv="$adv" -v all="$all" '
+    function out(line) { if (toadv) print line >> adv; else print line }
+    inblock { out($0); if ($0 ~ /^}/) { inblock = 0 }; next }
+    /^(menuentry|submenu) / {
+      toadv = (all == 1 || $1 == "submenu" || tolower($0) ~ /recovery|rescue|safe mode/)
+      if ($1 == "submenu" && $0 !~ /--class/) sub(/[{][[:space:]]*$/, "--class os {")
+      if ($1 == "submenu") sub(/ \(on \/dev\/[^)]*\)/, "")
+      inblock = 1; out($0); next
+    }
+    { print }
+  ' "$tmp"
+done < "$list"
+
+# the internal EFI partition is left out of the USB list
+esp=""
+for at in /boot/efi /efi /boot; do
+  [ -d "$at/EFI" ] || continue
+  esp="$("${grub_probe:-grub-probe}" --target=fs_uuid "$at" 2>/dev/null || true)"
+  break
+done
+
+echo "submenu 'Advanced' --class advanced --id tux-advanced {"
+sed 's/^/\t/' "$adv"
+cat <<'GRUB'
+	submenu 'Boot from USB or another drive' --class usb --id tux-usb {
+		insmod regexp
+		insmod probe
+		insmod part_gpt
+		insmod part_msdos
+		insmod fat
+		insmod iso9660
+		insmod chain
+		set found=n
+		if [ "$grub_platform" = "efi" ]; then
+			for dev in (*) ; do
+				if [ -f "$dev/EFI/BOOT/BOOTX64.EFI" ]; then
+					set id=""
+					probe --set=id --fs-uuid "$dev"
+GRUB
+printf '\t\t\t\t\tif [ "$id" != "%s" -o -z "$id" ]; then\n' "$esp"
+cat <<'GRUB'
+						set found=y
+						menuentry "Start drive $dev" "$dev" --class usb {
+							set root="$2"
+							terminal_output console
+							chainloader "$2/EFI/BOOT/BOOTX64.EFI"
+						}
+					fi
+				fi
+			done
+		else
+			insmod drivemap
+			for dev in (*) ; do
+				if regexp '^\(hd[1-9][0-9]*\)$' "$dev"; then
+					set found=y
+					menuentry "Start drive $dev" "$dev" --class usb {
+						set root="$2"
+						terminal_output console
+						drivemap -s (hd0) "$2"
+						chainloader +1
+					}
+				fi
+			done
+		fi
+		if [ "$found" = "n" ]; then
+			menuentry 'No drive found. Plug it in, then restart' --class reboot {
+				reboot
+			}
+		fi
+	}
+	if [ "$grub_platform" = "efi" ]; then
+		menuentry 'Secure Boot and firmware settings' --class secureboot {
+			fwsetup
+		}
+	fi
+	menuentry 'Restart' --class reboot {
+		reboot
+	}
+	menuentry 'Shut down' --class power {
+		halt
+	}
+}
+GRUB
