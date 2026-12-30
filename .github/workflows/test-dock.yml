@@ -14,8 +14,13 @@ permissions:
   contents: read
 jobs:
   dock:
+    name: ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [use, places, styles]
     steps:
       - uses: actions/checkout@v4
       - name: A pretend graphics card (KDE only draws its panels with one)
@@ -25,10 +30,10 @@ jobs:
       - name: Use the dock
         run: |
           mkdir -m 777 shots
-          docker run --rm --privileged -v "$PWD:/repo:ro" -v "$PWD/shots:/tmp/shots" archlinux:latest bash /repo/tools/test/dock.sh
+          docker run --rm -e PART=${{ matrix.part }} --privileged -v "$PWD:/repo:ro" -v "$PWD/shots:/tmp/shots" archlinux:latest bash /repo/tools/test/dock.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dock-pictures
+          name: dock-pictures-${{ matrix.part }}
           path: shots
           retention-days: 7
