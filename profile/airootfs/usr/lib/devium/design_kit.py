@@ -283,6 +283,17 @@ def templates(kind, model):
     return out
 
 
+def fit(design, shape):
+    """The templates are made for 16:9. On another shape things keep their size, so bring them closer or further apart: what belongs
+    together stays together. What sits at an edge stays there."""
+    across, down = min(1, 16 / 9 / shape), min(1, shape / (16 / 9))
+    for i in design["items"]:
+        for key, part in (("x", across), ("y", down)):
+            if abs(i[key] - .5) < .465:
+                i[key] = round(.5 + (i[key] - .5) * part, 4)
+    return design
+
+
 # ----------------------------------------------------------------- small pictures
 def items_on(im, items, draw, folder=""):
     """Put things on a picture, each where it belongs."""

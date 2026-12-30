@@ -154,6 +154,11 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f"{name}: fits in a narrow window ({e.minimumSizeHint().width()})", e.minimumSizeHint().width() <= 620)
         e.close()
 
+    # ---- templates on another shape of screen
+    two = {"items": [{"x": .5, "y": .3}, {"x": .08, "y": .98}]}
+    check("a template stays together on a squarer screen", design_kit.fit(two, 1.5)["items"] == [{"x": .5, "y": .3312}, {"x": .08, "y": .98}])
+    check("and on a wide one", design_kit.fit({"items": [{"x": .2, "y": .3}]}, 32 / 9)["items"] == [{"x": .35, "y": .3}])
+
     # ---- design codes: what you tick goes in, your photos and your town don't
     import look_screens
     import look_studio

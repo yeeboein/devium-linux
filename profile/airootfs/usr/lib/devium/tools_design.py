@@ -374,6 +374,8 @@ class Editor(QDialog):
         if d.get("make"):
             d["back"].update(design_kit.make_back(d["make"], self.pictures, self.kind))
         self.design = self.model.clean(d)
+        if key != "before":
+            design_kit.fit(self.design, self.root.property("shape"))
         self.pick([])
 
     def add(self, kind, **look):
