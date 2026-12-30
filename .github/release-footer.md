@@ -2,9 +2,8 @@
 
 ### Download
 
-Pick one edition below and follow the [guide](https://github.com/yeeboein/devium-linux/blob/main/docs/GUIDE.md):
-- **Devium KDE Plasma** (`devium-kdeplasma-<version>-x86_64.iso`): the main one, for most computers
-- **Devium Xfce** (`devium-xfce-<version>-x86_64.iso`): lighter, for old laptops
+Get `devium-kdeplasma-<version>-x86_64.iso` and follow the [guide](https://github.com/yeeboein/devium-linux/blob/main/docs/GUIDE.md).
+It starts with KDE Plasma; the installer asks which desktop you want: KDE Plasma, Xfce (lighter, for old laptops), GNOME or Cinnamon.
 
 Secure Boot must be off to start Devium (see [Secure Boot](https://github.com/yeeboein/devium-linux/blob/main/docs/SECURE-BOOT.md)).
 

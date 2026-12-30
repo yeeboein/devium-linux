@@ -134,7 +134,7 @@ profile/airootfs/             everything that goes into the system
   usr/lib/devium/             setup script, root helper, shared UI code, Devium Configure's app list
   usr/share/devium/           logos, fastfetch logo, previews
   etc/calamares/              the installer
-editions/xfce/                Xfce edition overrides
+editions/                     the desktops: package lists, and Xfce's own files
 tools/make-icons.py           generates the Devium icon pack
 docs/                         guide, release notes, screenshots
 ```

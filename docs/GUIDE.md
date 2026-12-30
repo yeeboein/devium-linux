@@ -21,14 +21,24 @@ Devium is Arch-based and **rolling**: you install it once and keep updating, you
 
 ---
 
-## 1. Pick an edition and check your computer
+## 1. Pick a desktop and check your computer
 
-| Edition | Best for | File name |
-|---|---|---|
-| **KDE Plasma** (main) | most computers, the full Devium experience | `devium-kdeplasma-<version>-x86_64.iso` |
-| **Xfce** | old or slow laptops, lowest RAM use | `devium-xfce-<version>-x86_64.iso` |
+Up to gamma5.5 there is an ISO for KDE Plasma and one for Xfce. **After gamma5.5 there is one ISO.** It starts with normal KDE
+Plasma, and you pick your desktop in the installer:
 
-Not sure? Take **KDE Plasma**. On a computer with 4 GB of RAM or less, or a very old processor, take **Xfce**.
+| Desktop | Best for |
+|---|---|
+| **KDE Plasma** | most computers. The normal KDE, nothing changed. Add Devium's look later if you like |
+| **KDE Plasma, Devium style** | the same, with Devium's dock, colours, icons and shortcuts already on |
+| **Xfce** | old or slow laptops, 4 GB of RAM or less |
+| **GNOME**, **Cinnamon** | if you already like them. Devium isn't made for them (see below) |
+
+**Change your mind later?** Devium Tools > Desktops adds another desktop next to the one you have (also MATE and LXQt), sets which
+one opens, and takes one off again. You can also pick one on the login screen.
+
+> **Devium was designed for KDE Plasma and Xfce.** Its docks with growing icons, Spotlight, themes, icon pack, keybinds, tiling,
+> widgets, ArchPill, emoji menu and screenshot editor may break on any other desktop, so they are switched off while you use one.
+> Nothing is removed: log in to KDE or Xfce again and it's all there, just as you left it.
 
 **What you need**
 - A 64-bit computer (Intel or AMD), made in the last 12 years or so.
@@ -44,7 +54,7 @@ Not sure? Take **KDE Plasma**. On a computer with 4 GB of RAM or less, or a very
 ## 2. Download the ISO
 
 1. Open **https://github.com/yeeboein/devium-linux/releases** and pick the newest release.
-2. Under **Assets**, download the `.iso` for your edition.
+2. Under **Assets**, download the `.iso`.
    - If the ISO comes in parts (`.iso.000`, `.iso.001`, ...), download all parts and join them:
      - Linux/Mac: `cat devium-*.iso.0* > devium.iso`
      - Windows (Command Prompt): `copy /b devium-kdeplasma-<version>-x86_64.iso.000+devium-kdeplasma-<version>-x86_64.iso.001 devium.iso`

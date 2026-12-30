@@ -11,9 +11,9 @@ on:
         required: false
         default: ""
       editions:
-        description: "Editions to build (space separated): kdeplasma xfce mac"
+        description: "Editions to build (space separated): kdeplasma mac (xfce still works, but the installer offers it too)"
         required: false
-        default: "kdeplasma xfce mac"
+        default: "kdeplasma mac"
   push:
     tags: ['v*', 'beta*']
 
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      EDITIONS: ${{ github.event.inputs.editions || 'kdeplasma xfce mac' }}
+      EDITIONS: ${{ github.event.inputs.editions || 'kdeplasma mac' }}
       RELEASE: ${{ github.event.inputs.release || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
     steps:
       - uses: actions/checkout@v4

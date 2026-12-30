@@ -7,6 +7,13 @@
 **Devium 1.0**, the first full release.
 
 ## New since gamma5.5 (in the next release)
+- **Pick your desktop in the installer:** KDE Plasma, KDE in Devium style, Xfce, GNOME or Cinnamon. There is one ISO now.
+- **The live system is normal KDE:** nothing changed and nothing hidden, with the full menu and all of KDE's usual apps. If you
+  install plain KDE it stays plain until you turn on Devium's look.
+- **Devium Tools > Desktops:** add another desktop next to yours (also MATE and LXQt), choose which one opens, or take one off.
+  With more than one, the login screen lets you pick.
+- **Made for KDE and Xfce:** Devium's docks, Spotlight, themes, keybinds, tiling and widgets may break on other desktops, so they are
+  switched off while you use one. Nothing is removed. Go back to KDE or Xfce and it's all just as you left it.
 - **Use Devium icon pack (recommended):** one tick at the top of Devium Configure > Customise. It works with every theme, also
   KDE's own look. Icons you installed yourself stay unless you tick it.
 - **Growing icons rebuilt on KDE:** big icons push the others aside instead of lying over them, nothing blinks when the

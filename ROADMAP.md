@@ -202,18 +202,17 @@ shell, ArchPill, dock), Summary (sizes + free space), Installing, Done.
 - [ ] RAM trims: zram tuning, earlyoom, services off by default, devium-ram command
 - [ ] Real screenshots from a VM for the website
 
-## V1 (1.0): more desktops (no GNOME)
-ISOs: KDE Plasma (main), Xfce (old laptops), Devium for Mac.
-Installer gets a "Desktop" page to install any of these from any ISO, each with Devium theming,
-Devium apps, support, fastfetch, a Devium-style dock/bar, and ArchPill where supported.
-Tiling desktops ship a beginner-friendly starter config and a shortcuts cheat sheet.
+## V1 (1.0): more desktops
+ISOs: Devium and Devium for Mac. The live system is plain KDE; the installer has a "Desktop" page.
+Devium is made for KDE Plasma and Xfce. On the others its look and extras are switched off, never removed.
+- [x] "Desktop" page in the installer
+- [x] Devium Tools > Desktops: add, switch and remove desktops
 - [x] KDE Plasma
 - [x] Xfce
 - [x] Hyprland (Waybar, fuzzel, mako, hyprlock/hypridle, starter keybinds + SUPER+/ cheat sheet) - first ISO in beta14, last one in gamma3.5
-- [ ] Cinnamon
+- [x] GNOME and Cinnamon (as their makers ship them)
+- [x] LXQt and MATE (in Devium Tools)
 - [ ] COSMIC
-- [ ] LXQt
-- [ ] MATE
 - [ ] Sway
 - [ ] niri
 - [ ] i3

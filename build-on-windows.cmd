@@ -54,7 +54,7 @@ if (-not $Edition) {
     if ($Yes) { $Edition = 'kdeplasma' }
     while (-not $Edition) {
         Write-Host '  1  KDE Plasma (the main one)'
-        Write-Host '  2  Xfce (lighter, for old laptops)'
+        Write-Host '  2  Xfce only (the first one can install Xfce too)'
         Write-Host '  3  Devium for Mac, beta (Intel MacBooks)'
         switch (Read-Host 'Which one? 1, 2 or 3') { '1' { $Edition = 'kdeplasma' } '2' { $Edition = 'xfce' } '3' { $Edition = 'mac' } }
     }
