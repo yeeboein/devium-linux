@@ -34,7 +34,7 @@ js "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(
 high=$(height)
 devium-dock grow on; say $? "devium-dock grow on"; sleep 2
 try "KDE's own panel"
-[[ -n $high && $(height) == "$high" ]]; say $? "KDE's own panel is as high as before ($high)"
+[[ -n $high && $(height) == "$high" ]]; say $? "KDE's own panel is as high as before ($high, now $(height))"
 devium-dock grow off; sleep 1; [[ $(js "panels().forEach(function(p){ print(p.widgets('org.devium.growing').length); })") == 0 ]]; say $? "off takes it away"
 errors=$(grep -a "devium.growing" /tmp/plasma.log | grep -v 'NOW\|TREE' | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
 [[ $bad == 0 ]] && echo "ALL GOOD" || { echo "NOT GOOD"; grep -a TREE /tmp/plasma.log | sed "s/.*TREE //" | head -150; js "panels().forEach(function(p){ print(p.location + ' ' + p.height + ' ' + p.widgets().map(function(w){ return w.type; }).join(' ') + ' | '); })"; cat ~/.config/devium/dock.js | head -60; grep -av "NOW\|TREE\|PipeWire\|udisks" /tmp/plasma.log | tail -12; }

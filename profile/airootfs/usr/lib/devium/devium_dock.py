@@ -733,6 +733,12 @@ def apply_extras():
         there = json.load(open(os.path.join(CONFIG, "dock-pieces")))
     except (OSError, ValueError):
         there = None
+    # KDE's own panel that Devium never touched: icons that grow and the way it hides don't change the panel itself
+    beside = [k for name, _i, group in O.SECTIONS if name in ("Growing icons", "Names") for k in group] + [k for k in O.NORMAL if k.startswith(("hide_", "show_", "badge"))]
+    if there is None and style["id"] == "original" and all(v == O.NORMAL[k] for k, v in extras().items() if k not in beside):
+        hiding_way()
+        grow_everywhere()
+        return
     if not own and there != pieces(extras(), where, style["layout"] == "islands", style["id"] == "original"):
         apply(current())
         return

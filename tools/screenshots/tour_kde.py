@@ -29,7 +29,7 @@ app("tools-end", T + "home", "size:1120x700", "end")
 for page in ("Welcome", "Web browser", "Languages", "Gaming", "Make games", "Look and feel", "Customise", "Summary"):
     app("configure-" + page.split()[-1].lower(), "devium-setup-wizard", "go:" + page, "wait:1")
 for name, tile in (("accent", "Accent"), ("shape", "Icon shape"), ("folders", "Folder"), ("windows", "Window"), ("bootmenu", "Boot menu"), ("login", "Login"), ("lock", "Lock screen"), ("boot", "Boot screen"),
-                   ("codes", "Look code"), ("daynight", "Day and night"), ("layout", "Layout maker")):
+                   ("codes", "Design codes"), ("daynight", "Day and night"), ("layout", "Layout maker")):
     app("yours-" + name, T + "yours", "click:" + tile, "wait:3")
 app("spotlight", "devium-spotlight", "type:fire", "wait:2", full=True)
 app("spotlight-maths", "devium-spotlight", "type:10 km in miles", "wait:2", full=True)

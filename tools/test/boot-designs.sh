@@ -38,7 +38,7 @@ open("/tmp/keys", "w").write("\n".join(keys) + "\n")
 P
 [[ $? == 0 ]] || { echo NOT GOOD; exit 1; }
 if [[ $WHAT == boot ]]; then
-    Xvfb :7 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1.5; export DISPLAY=:7
+    Xvfb :7 -screen 0 1280x1024x24 >/dev/null 2>&1 & sleep 1.5; export DISPLAY=:7
     for key in $(cat /tmp/keys); do
         t=$(ls /usr/share/plymouth/themes/t-$key/*.plymouth); n=$(basename "$t" .plymouth); rm -rf "/usr/share/plymouth/themes/$n"; cp -r /usr/share/plymouth/themes/t-$key "/usr/share/plymouth/themes/$n"; sed -i "s#/themes/[^/]*\$#/themes/$n#; s#/themes/[^/]*/#/themes/$n/#" /usr/share/plymouth/themes/$n/*.plymouth
         printf '[Daemon]\nTheme=%s\nShowDelay=0\n' "$n" > /etc/plymouth/plymouthd.conf; rm -f /tmp/ply.log

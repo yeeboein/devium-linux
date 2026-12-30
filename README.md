@@ -116,7 +116,7 @@ rebooting.
 
 ## Building it yourself
 
-**On Windows:** download [build-on-windows.cmd](build-on-windows.cmd), double-click it and pick an edition. It builds in a small
+**On Windows:** download [build-on-windows.cmd](build-on-windows.cmd), double-click it and click Start. It builds in a small
 virtual machine (no WSL) and puts the ISO in your Downloads folder.
 
 **On Arch or Devium:** clone this repository and run `sudo ./build.sh`.

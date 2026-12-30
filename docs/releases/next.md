@@ -14,12 +14,19 @@
 - **Devium Tools > Dock:** more than 70 things to change about the dock: what is on it and in which order, your own picture, place,
   size, glass, how much icons grow, names, open apps and the clock. You try it in a picture first. In KDE's edit mode it is
   called "Dock" now.
+- **The dock is one real KDE widget:** it used to be KDE's app list with a second layer on top. Now it is one piece, on Wayland and X11.
+  Drag an app from the menu to it, or right-click an open app, to pin it. An older dock is changed over by itself.
+- **How docks and panels hide:** slide, fade, shrink, pop, squash, curtain, into a corner and more, each way with its own speed and
+  feel. It works on every KDE panel. There are sliders for how round each corner is.
 - **The trash is off the dock** until you want it. There is a switch for the dock and one for the desktop.
 - **Icons grow less:** 40 % instead of 55 %, and you can change it.
-- **Design your own lock screen (KDE):** clocks, date, weather, battery, music, calendar, words, pictures and glass boxes. Drag them where you
-  want them. KDE's own password box stays on top.
-- **Design your own boot screen:** drag the logo, loading bar, ring, dots, words, pictures and GIFs around, and give each its own
-  colour and movement. The question for your disk password can be read now, also on Devium's own boot screen.
+- **One editor for the lock screen, boot screen and boot menu:** drag, turn, resize, layers, undo, copy and paste, lines that help you
+  place things, 15 templates, shapes, words, pictures and GIFs. Nothing of Devium has to stay in it. On KDE's lock screen the password box
+  can go anywhere too.
+- **Design your own boot menu (GRUB):** the list, its colours, the seconds, words, shapes and pictures.
+- **The home screen maker works the same way:** things snap in place, pick several at once, undo, copy and paste.
+- **Design codes:** tick what goes in your code: colours, icons, dock, lock screen, boot screen, boot menu. Whoever gets it picks what to take
+  from it. Your own pictures and your town are never in it. Old codes still work.
 - **New Tux boot menu:** your systems first, and everything else under "Advanced": safe mode, start from USB, Secure Boot settings,
   restart and shut down. It has icons for each of them.
 - **Devium Tools is tidier:** "Look" and "Make it yours" are one page, with one-colour and two-tone accents together, and the
@@ -38,6 +45,9 @@
   mouse moves, and the icons stay in place when an app opens or the dock gets longer. The name stays while an app starts, and
   KDE's window previews no longer cover the icon.
 - **"Like a Mac" layout:** its icons grow now, and the apps button has a Devium icon.
+- **Building on Windows has a real window:** pick an edition and version, see each step and how far it is, stop and go on later, and read in
+  normal words what went wrong. It keeps your computer awake, keeps what it downloaded, can use another drive, and tries a slower way by
+  itself if the fast one doesn't start. Still no WSL and nothing to install.
 - **Fixed:** building Devium on Windows could stop with "Kernel panic ... IO-APIC + timer doesn't work". Download
   `build-on-windows.cmd` again to get the fix.
 - **Fixed:** GitHub and AUR apps made with Rust could stop with "rustup could not choose a version of cargo to run".

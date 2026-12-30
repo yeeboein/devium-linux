@@ -121,7 +121,7 @@ def build(design, folder, w=1920, h=1080, pictures=""):
     from PIL import Image, ImageOps
     import grub_theme as G
     from design_kit import items_on
-    design, r = clean(design), h / 1080
+    design, r = clean(design), min(w / 1920, h / 1080)
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
     im = B.draw_back(design["back"], pictures, most=(3840, 2400))

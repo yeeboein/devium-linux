@@ -4,13 +4,13 @@
   devium-look                     what your look is made of
   devium-look undo | redo         take back your last change to how Devium looks, or do it again
   devium-look history             the changes you can take back
-  devium-look code                your look as a short code to send to a friend
-  devium-look use CODE            use somebody's code (devium-look undo takes it back)
+  devium-look code [parts]        your design as a short code to send to a friend. Parts: all, or some like colours,dock,lock,boot,menu
+  devium-look use CODE [only=a,b] use somebody's code, or only some parts of it (devium-look undo takes the desktop back)
   devium-look daynight on|off     one look by day and another by night
   devium-look reapply             put your choices back (Devium runs this after Devium Configure and updates)
 
 A look is the accent and icon colours, light or dark, tweaks, dock, icon shape, folder colours, window buttons, pointer,
-fonts, terminal colours, sounds and the wallpaper. The login and boot screens need your password, so they are not part of it.
+fonts, terminal colours, sounds and the wallpaper. A design code can also have your lock screen, boot screen and boot menu in it (look_screens.py).
 """
 import base64
 import json
@@ -564,7 +564,7 @@ def read_code(code):
     """The look in a code. Raises ValueError with a plain sentence if it can't be used."""
     code = re.sub(r"\s+", "", code)
     if not code.startswith(("DEVIUM1-", "DEVIUM2-")):
-        raise ValueError("That isn't a Devium look code. They start with DEVIUM1- or DEVIUM2-")
+        raise ValueError("That isn't a Devium design code. They start with DEVIUM1- or DEVIUM2-")
     new = code.startswith("DEVIUM2-")
     try:
         data = code[8:]

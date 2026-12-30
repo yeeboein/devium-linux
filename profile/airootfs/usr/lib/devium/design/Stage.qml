@@ -63,7 +63,7 @@ Rectangle {
         height: width / stage.shape
         x: (parent.width - width) / 2 + stage.panX
         y: (parent.height - height) / 2 + stage.panY
-        readonly property real u: height / 1080
+        readonly property real u: Math.min(width / 1920, height / 1080)
         Item {
             id: glass      // what is really on the screen
             anchors.fill: parent

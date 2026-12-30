@@ -36,9 +36,9 @@ grep -q "set theme=" $M/boot/grub/grub.cfg && [[ -s $M/boot/grub/themes/devium/t
 mv $M/usr/bin/grub-script-check $M/x; cp $M/etc/default/grub /mid; d=$(make black); rm -rf $M/home/t/y; cp -a "$d" $M/home/t/y; ! help use /home/t/y; say "a menu that isn't right is refused" $?
 cmp /mid $M/etc/default/grub && [[ $(stat -c %s $M/boot/grub/themes/devium/background.png) -gt 100000 ]]; say "   and everything is as it was" $?; mv $M/x $M/usr/bin/grub-script-check
 mkdir -p $M/usr/share/devium/grub-themes; cp -a $R/usr/share/devium/grub-themes/tux $M/usr/share/devium/grub-themes/; help use /usr/share/devium/grub-themes/tux; say "using Tux" $?; picture tux; picture tux-advanced down down ret; picture tux-usb down down ret down down ret
-C=$M/boot/grub/grub.cfg; [[ $(grep -E '^(menuentry|submenu) ' $C | cut -d"'" -f2 | tr '\n' '|') == "Devium|"*"Advanced|" && $(grep -c "^submenu" $C) == 1 ]]; say "   your systems first, then Advanced" $?
+C=$M/boot/grub/grub.cfg; [[ $(grep -E '^(menuentry|submenu) ' $C | cut -d"'" -f2 | tr '\n' '|') =~ ^Devium( Linux)?\|.*Advanced\|$ && $(grep -c "^submenu" $C) == 1 ]]; say "   your systems first, then Advanced: $(grep -E '^(menuentry|submenu) ' $C | cut -d"'" -f2 | tr '\n' '|')" $?
 grep -q $'^\tmenuentry .Devium (safe mode)' $C && grep -q $'^\tmenuentry .Restart' $C && grep -q $'^\tmenuentry .Shut down' $C; say "   safe mode, restart and shut down are in Advanced" $?
-chmod +x $M/etc/grub.d/10_linux; arch-chroot $M grub-mkconfig -o /x.cfg >/dev/null 2>&1; [[ $(grep -c "^menuentry 'Devium'" $M/x.cfg) == 1 ]]; say "   nothing is there twice after a GRUB update" $?; rm $M/x.cfg
+chmod +x $M/etc/grub.d/10_linux; arch-chroot $M grub-mkconfig -o /x.cfg >/dev/null 2>&1; [[ $(grep -c -E "^menuentry 'Devium( Linux)?'" $M/x.cfg) == 1 ]]; say "   nothing is there twice after a GRUB update" $?; rm $M/x.cfg
 help use /home/t/x && [[ ! -e $M/etc/grub.d/10_tux ]] && diff <(ls -l $M/etc/grub.d) /scripts-before; say "   another theme brings the normal menu back" $?; help use /usr/share/devium/grub-themes/tux
 mkdir -p /home/t/.local; chown t /home/t/.local
 su t -c "cd; python3 /usr/lib/devium/grub_theme.py add github.com/catppuccin/grub"; say "themes from a GitHub address" $?

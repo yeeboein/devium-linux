@@ -437,8 +437,9 @@ def script(design, tall, frames):
 Window.SetBackgroundTopColor({number(back['top'])});
 Window.SetBackgroundBottomColor({number(back['bottom'])});
 X = Window.GetX(); Y = Window.GetY(); W = Window.GetWidth(); H = Window.GetHeight();
-k = H / {tall};
 u = H / 1080;
+if (W / 1920 < u) u = W / 1920;      // squarer screens: the width decides, so nothing gets too wide
+k = u * 1080 / {tall};
 fun fitted(name) {{
     local.image = Image(name);
     if (k > 0.99 && k < 1.01) return local.image;

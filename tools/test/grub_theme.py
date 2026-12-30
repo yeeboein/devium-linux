@@ -6,7 +6,7 @@ import sys
 import tempfile
 
 home = tempfile.mkdtemp()
-os.environ.update(HOME=home, XDG_DATA_HOME=home + "/data", XDG_CACHE_HOME=home + "/cache")
+os.environ.update(HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/data", XDG_CACHE_HOME=home + "/cache")
 sys.dont_write_bytecode = True
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../profile/airootfs/usr")
 sys.path.insert(0, root + "/lib/devium")

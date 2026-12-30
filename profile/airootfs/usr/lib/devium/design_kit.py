@@ -287,7 +287,7 @@ def templates(kind, model):
 def items_on(im, items, draw, folder=""):
     """Put things on a picture, each where it belongs."""
     from PIL import Image
-    r = im.height / 1080
+    r = min(im.width / 1920, im.height / 1080)
     for i in items:
         for art, x, y in draw(i, r, folder):
             if i["opacity"] < 100:
