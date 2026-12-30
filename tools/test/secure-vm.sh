@@ -29,6 +29,7 @@ close() {
     chmod 755 $M/usr/local/bin/t
     printf '[Unit]\nAfter=multi-user.target\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/t\n[Install]\nWantedBy=multi-user.target\n' > $M/etc/systemd/system/t.service
     arch-chroot $M systemctl enable t.service 2>/dev/null
+    arch-chroot $M systemctl mask serial-getty@ttyS0.service 2>/dev/null      # a login there hangs up on the test
     umount -R $M; losetup -d "$L"
     code=$(ls /usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd); cp /usr/share/edk2/x64/OVMF_VARS.4m.fd $W/vars; mkdir -p $W/tpm
 }
