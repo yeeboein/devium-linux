@@ -150,7 +150,14 @@ build_aur() {   # build_aur <package>: build as an unprivileged user, install it
     rm -rf "$dir"; mkdir -p "$WORK/aur"
     git clone --depth 1 "https://aur.archlinux.org/$name.git" "$dir" || return 1
     # its recipe leaves out the "pick one" page, and Devium's installer uses that for the desktops
-    [[ $name == calamares ]] && sed -i '/^[[:space:]]*packagechooser$/d' "$dir/PKGBUILD"
+    if [[ $name == calamares ]]; then
+        sed -i '/^[[:space:]]*packagechooser$/d' "$dir/PKGBUILD"
+        # Codeberg sends the whole file and then often drops the connection, which makepkg calls a failure. So get it first, whatever
+        # curl says about it: makepkg uses a file that is there already, and still checks its sha256.
+        local ver; ver=$(sed -n 's/^pkgver=//p' "$dir/PKGBUILD")
+        curl -fsSL --http1.1 --max-time 120 -o "$dir/calamares-$ver.tar.gz" \
+            "https://codeberg.org/Calamares/calamares/releases/download/v$ver/calamares-$ver.tar.gz" || ls -l "$dir"
+    fi
     chown -R devbuild: "$WORK/aur"
     su devbuild -c "cd '$dir' && makepkg -s --noconfirm --needed" || return 1
     pacman -U --noconfirm --needed "$dir"/*.pkg.tar.zst >/dev/null
