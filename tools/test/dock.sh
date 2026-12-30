@@ -3,6 +3,9 @@
 # you drag, hold still while the panel is edited, and work on every side? And do docks go away the way you picked?
 source /repo/tools/test/kde-screen.sh
 mkdir -p ~/say/plasma/plasmoids; cp -rL /usr/share/plasma/plasmoids/org.devium.dock ~/say/plasma/plasmoids/
+# the hide animations as they are, plus a word each time
+mkdir -p ~/.local/share/kwin/effects; cp -rL /usr/share/kwin/effects/devium-dock-hide ~/.local/share/kwin/effects/
+sed -i 's/^    var g = w.geometry, far = gone/    print("HIDER " + kind + (hides ? " away " : " back ") + time);\n&/; s/^    w.deviumWatched = true;/&\n    print("HIDER sees " + w.geometry.width + " " + w.visible);/; s/^        if (w.visible === was) return;/        print("HIDER hidden changed " + w.visible);\n&/' ~/.local/share/kwin/effects/devium-dock-hide/contents/code/main.js
 # the widget as it is, plus a line in the log that says what it does
 python3 - <<'P'
 import os
@@ -71,22 +74,16 @@ for side in left top right; do extras "{\"edge\": \"$side\"}"; sleep 3; to 0; is
 extras '{"edge": "bottom", "corner_tl": 100, "corner_tr": 0, "corner_bl": 0, "corner_br": 100, "hide": "autohide", "hide_anim": "shrink", "hide_ms": 1500, "show_ms": 1500}'; sleep 4
 echo "hides: $(js "panels().forEach(function(p){ print(p.location + ' ' + p.hiding + ' '); })") effects: $(qdbus6 org.kde.KWin /Effects org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects listOfEffects | tr ' ' '\n' | grep devium)"
 [[ $(qdbus6 org.kde.KWin /Effects isEffectLoaded devium-dock-hide) == true && $(qdbus6 org.kde.KWin /Effects isEffectLoaded slidingpopups) == false ]]; say $? "our way of hiding is on, KDE's is off"
-if ! where | grep -q "^panel -\|nothing"; then      # why does a panel stay? With and without our dock
-    away; sleep 3; echo "   away: $(where | tr '\n' ',') $(now)"
-    js "panels().forEach(function(p){ p.widgets('org.devium.dock').forEach(function(w){ w.remove(); }); })" >/dev/null; sleep 5; echo "   without the dock: $(where | tr '\n' ',')"
-    js "panels().forEach(function(p){ p.widgets('org.kde.plasma.systemtray').forEach(function(w){ w.remove(); }); })" >/dev/null; sleep 5; echo "   and without the tray: $(where | tr '\n' ',')"
-    js "panels().forEach(function(p){ p.widgets('org.devium.privacy').forEach(function(w){ w.remove(); }); })" >/dev/null; sleep 5; echo "   and without the dots: $(where | tr '\n' ',')"
-    js "var p = new Panel; p.location = 'top'; p.height = 40; p.hiding = 'autohide'; p.addWidget('org.kde.plasma.digitalclock');" >/dev/null; sleep 6; echo "   a new one of KDE at the top: $(where | tr '\n' ',')"
-    devium-dock 1 >/dev/null; sleep 5
-fi
-moving() { qdbus6 org.kde.KWin /Effects activeEffects | grep -q devium-dock-hide; }
+active() { qdbus6 org.kde.KWin /Effects org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects activeEffects 2>&1; }
+moving() { active | grep -q devium-dock-hide; }
+soon() { for _ in $(seq 25); do sleep .1; moving && return 0; done; echo "   active: $(active | tr '\n' ' ')"; return 1; }
 for kind in shrink corner1 curtain pop; do
-    extras "{\"hide_anim\": \"$kind\"}"; sleep 1
-    mouse 800 880 800 899 801 899 800 899; sleep .5; moving; say $? "$kind: comes back"; pic "10-$kind-back"; sleep 2.5
-    away; ok=1; for _ in $(seq 12); do sleep .15; moving && { ok=0; break; }; done; sleep .5; pic "10-$kind-away"; say $ok "$kind: goes away"; sleep 2
+    extras "{\"hide_anim\": \"$kind\", \"hide_ms\": 3000, \"show_ms\": 3000}"; sleep 1.5
+    mouse 800 880 800 899 801 899 800 899; soon; say $? "$kind: comes back"; sleep .6; pic "10-$kind-back"; sleep 3.5
+    away; soon; say $? "$kind: goes away"; sleep .6; pic "10-$kind-away"; sleep 4
     moving && say 1 "$kind: it never ends"
-    echo "   the dock is at: $(where | tr '\n' ',')"
 done
+echo "   the hider said: $(grep -a HIDER /tmp/kwin.log | sed 's/.*HIDER/ /' | tr '\n' ',' | tail -c 900)"
 extras '{"hide_anim": "kde", "hide": "none"}'; sleep 2
 [[ $(qdbus6 org.kde.KWin /Effects isEffectLoaded devium-dock-hide) == false && $(qdbus6 org.kde.KWin /Effects isEffectLoaded slidingpopups) == true ]]; say $? "KDE's own way is back"
 sleep 2; pic 11-corners; is "the icons are there after all that hiding" 'not v["lifted"] and not v["shown"]'

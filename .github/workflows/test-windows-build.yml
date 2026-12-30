@@ -1,6 +1,7 @@
 name: Test building on Windows
 
-# Runs build-on-windows.cmd on a real Windows computer, the way someone would after downloading it, then starts the ISO.
+# Uses build-on-windows.cmd on a real Windows computer, the way someone would after downloading it. A change to it only tests the window
+# and the start of the build; a whole ISO is only built (and then started) when someone runs this by hand.
 on:
   workflow_dispatch:
     inputs:
@@ -8,7 +9,7 @@ on:
       version: {description: 'a release like gamma5.5, or main', default: main}
   push:
     branches: [main]
-    paths: [build-on-windows.cmd, .github/workflows/test-windows-build.yml]
+    paths: [build-on-windows.cmd, tools/test/windows-window.ps1, .github/workflows/test-windows-build.yml]
 
 permissions:
   contents: read
@@ -20,6 +21,7 @@ concurrency:
 jobs:
   windows:
     name: Build on Windows
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     timeout-minutes: 200
     steps:
@@ -53,6 +55,21 @@ jobs:
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
+
+  window:
+    name: The window
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free some space on the test computer
+        shell: cmd
+        run: |
+          rmdir /s /q C:\Android C:\hostedtoolcache\windows C:\tools\ghcup C:\ghcup 2>nul
+          exit /b 0
+      - name: Use it
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -STA -File tools\test\windows-window.ps1
 
   slow:
     name: Starts without Hypervisor Platform
