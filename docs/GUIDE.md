@@ -305,6 +305,10 @@ to try it. Your real dock only changes when you press **Use it**.
 **Make it yours > Design codes** turns your design into a short code for a friend. Tick what goes in: colours, icons, dock, lock screen, boot
 screen, boot menu. When you paste a code, tick what you want from it. Your own pictures and your town are never in a code.
 
+**Tip for beginners:** if you break the look, Devium Tools > Make it yours > **Reset desktop** puts it back.
+
+---
+
 ## 10. Updating Devium
 
 Devium is rolling, so you update the same system again and again.
