@@ -131,11 +131,9 @@ Item {
             const c = apps.itemAt(i)
             if (!c || !c.open) continue
             const me = dock.root.at(i)
-            try {      // Plasma 6.7 and newer
-                dock.tasks.requestPublishDelegateGeometry(me, c)
-            } catch (e) {
-                const p = c.mapToGlobal(0, 0)
-                try { dock.tasks.requestPublishDelegateGeometry(me, Qt.rect(p.x, p.y, c.width, c.height), c) } catch (again) {}
+            const p = c.mapToGlobal(0, 0)
+            try { dock.tasks.requestPublishDelegateGeometry(me, Qt.rect(p.x, p.y, c.width, c.height), c) } catch (e) {
+                try { dock.tasks.requestPublishDelegateGeometry(me, c) } catch (again) {}      // the newest Plasma works out the place itself
             }
         } }
     }
@@ -152,7 +150,7 @@ Item {
         if (root.onDesktop) return
         let up = root
         while (up && !(up.parent && Array.from(up.parent.children).filter(c => plugin(c) !== "").length > 1)) up = up.parent
-        if (up && panelRow !== up.parent) { panelRow = up.parent; watch.parent = panelRow; panelRow.childrenChanged.connect(() => Qt.callLater(dock.findFriends)) }
+        if (up && panelRow !== up.parent) { panelRow = up.parent; watch.parent = panelRow }
         const found = []
         for (const c of panelRow ? panelRow.children : []) {
             if (friendly.indexOf(plugin(c)) < 0 || !c.visible) continue
@@ -174,6 +172,7 @@ Item {
         for (const f of friends) if (found.indexOf(f) < 0) { if (alive(f.box)) f.box.opacity = 1; f.face.destroy(); if (f.quiet) f.quiet.destroy() }
         friends = found
     }
+    Connections { target: dock.panelRow; function onChildrenChanged() { Qt.callLater(dock.findFriends) } }
     function alive(thing) { try { return !!thing && thing.width !== undefined } catch (e) { return false } }
     Component {
         id: friendFace

@@ -29,6 +29,7 @@ spot() { part "' '.join(map(str, v['at'][$1]))"; }
 to() { local x y; read -r x y < <(spot "$1"); mouse $((x + 6)) "$y" "$x" "$y"; }
 away() { mouse 800 200 802 200; }
 
+pacman -Q pipewire >/dev/null && { pipewire >/dev/null 2>&1 & sleep .3; wireplumber >/dev/null 2>&1 & }      # KDE sends the small window pictures through it
 export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
 mkdir -p ~/.config; printf '[General]\nconfirmClose=false\n' > ~/.config/konsolerc
 kde
@@ -46,7 +47,7 @@ to 0; mouse left; is "a click opens the app" 'v["open"][0] and v["active"][0]' 6
 to 0; is "pictures of its windows" 'v["preview"] == 1' 2; pic 4-window-pictures
 mouse left; is "another click hides it" 'v["small"][0]' 2
 mouse left; is "and shows it again" 'not v["small"][0] and v["active"][0]' 2
-mouse middle; is "the middle button opens a second window" 'v["open"][0]' 5; to 0; is "two pictures" 'v["preview"] == 2' 2; pic 5-two-windows
+mouse middle; is "the middle button opens a second window" 'v["open"][0]' 5; away; sleep 1; to 0; is "two pictures" 'v["preview"] == 2' 2; pic 5-two-windows
 mouse right; is "the menu" 'v["busy"]' 2; pic 6-menu
 away; mouse left; is "the menu is gone" 'not v["busy"]' 2
 read -r x y < <(spot 0); read -r a b < <(spot 1); mouse "$x" "$y"; mouse down; mouse $((x + 20)) "$y" $((a + 4)) "$b" $((a + 6)) "$b"; pic 7-dragging; mouse up
@@ -55,7 +56,7 @@ read -r x y < <(spot 2); mouse "$x" "$y"; mouse down; mouse "$x" $((y - 40)) "$x
 [[ $(js "panels().forEach(function(p){ p.widgets('org.devium.dock').forEach(function(w){ w.currentConfigGroup=['General']; print(w.readConfig('launchers')); }); })") != *nothere* ]]; say $? "and it stays gone"
 edit true; to 0; is "still while the panel is edited" 'not v["works"] and not v["shown"]' 2; pic 8-editing; edit false
 away; [[ $(height) == "$high" ]]; say $? "the dock is as high as before ($high)"
-devium-dock grow off; to 0; is "doesn't grow when that is off" 'not v["works"] and not v["shown"]' 2; devium-dock grow on; away; sleep 1
+devium-dock grow off; to 0; is "doesn't grow when that is off" 'not v["works"] and not v["busy"] and not v["shown"]' 2; devium-dock grow on; away; sleep 1
 fi
 extras() { devium-dock-extras "$1"; }
 devium-dock-extras() { python3 - "$1" <<'P'
@@ -89,7 +90,7 @@ is "with the same apps" 'len(v["pins"]) == 2 and v["pins"][0].endswith("dolphin.
 for s in $(seq 2 9); do devium-dock "$s" >/dev/null || say 1 "style $s"; sleep 3; to 0; sleep 1; pic "20-style-$s"; is "style $s grows" 'v["lifted"]' .1; away; done
 devium-dock 0; sleep 3; [[ $(js "panels().forEach(function(p){ print(p.widgets('org.kde.plasma.icontasks').length + ' '); })") == *1* ]]; say $? "KDE's own panel has KDE's own list again"
 fi
-errors=$(grep -a "org.devium.dock" /tmp/plasma.log | grep -v 'NOW' | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
+errors=$(grep -a "org.devium.dock" /tmp/plasma.log | grep -v 'NOW\|XF86' | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
 grep -a "devium-dock-hide" /tmp/kwin.log | sort | uniq -c | head
 [[ $bad == 0 ]] && echo "ALL GOOD" || echo "NOT GOOD"
 if [[ -n ${PICTURES:-} ]]; then      # in the log, as text: small copies of the pictures

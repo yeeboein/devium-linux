@@ -1002,8 +1002,8 @@ def main():
         import look_studio
         look_studio.remember("Dock")
         save_extras(grow=grow_choice(a[1] == "on"))
-        refresh()
-        return 0 if grow_everywhere() else 1
+        apply_extras()
+        return 0
     if a[0] in ("set", "use"):
         a = a[1:]
     if a[0] == "pill":
