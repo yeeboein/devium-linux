@@ -369,7 +369,8 @@ def clean_look(look):
 
 
 def apply_look(look, whole=True):
-    """Change what is different, and only that. whole: parts the look doesn't have go back to normal."""
+    """Change what is different, and only that. whole: parts the look doesn't have go back to normal (a list: only these parts)."""
+    full = lambda k: whole is True or bool(whole) and k in whole
     now = current_look()
     before = os.environ.get(BUSY)
     os.environ[BUSY] = "1"
@@ -384,7 +385,7 @@ def apply_look(look, whole=True):
             write_word("webapp-icons", look["webapp_icons"])
             icons = True
         for k in PART_KEYS:      # saved first, so everything below already draws with them
-            if (k in look or whole) and look.get(k) != now.get(k):
+            if (k in look or full(k)) and look.get(k) != now.get(k):
                 save_part(k, look.get(k))
         if changed("tweaks"):
             want, have = set(look["tweaks"]), set(now["tweaks"])
@@ -402,7 +403,7 @@ def apply_look(look, whole=True):
             import tools_extra
             tools_extra.apply_accent(look["accent"][0], look["accent"][1], login_screen=False)      # draws the icons too
         for k in PART_KEYS:
-            if (k in look or whole) and look.get(k) != now.get(k):
+            if (k in look or full(k)) and look.get(k) != now.get(k):
                 if k in ("shape", "folders"):
                     icons = True
                 else:
@@ -485,9 +486,45 @@ def ago(when):
 
 
 # ----------------------------------------------------------------- look codes
-def make_code(look=None):
-    """Your look as text. Pictures are too big for a code, so your own wallpaper and start button stay out of it."""
+# what you can leave out of a code, or not take from somebody else's: key -> (what it's called, the parts of a look)
+GROUPS = {"colours": ("Colours, light or dark", ("accent", "icon_colour", "mode")), "dock": ("Dock", ("dock", "dock_extras")), "layout": ("Layout: bars and desktop widgets", ("layout",)),
+          "icons": ("Icon shape and folder colours", ("shape", "folders", "webapp_icons")), "windows": ("Window buttons and corners", ("windows",)), "pointer": ("Pointer", ("pointer",)),
+          "fonts": ("Fonts", ("fonts",)), "terminal": ("Terminal colours", ("terminal",)), "sounds": ("Sounds", ("sounds",)), "dots": ("Microphone and camera dots", ("dots",)),
+          "tweaks": ("Tweaks", ("tweaks",)), "lock": ("Lock screen", ("lock",)), "boot": ("Boot screen", ("boot",)), "menu": ("Boot menu", ("menu",))}
+SCREENS = ("lock", "boot", "menu")
+
+
+def in_look(look):
+    """The groups that are in this look."""
+    if look.get("only"):
+        return [g for g in GROUPS if g in look["only"]]
+    return [g for g, (_n, keys) in GROUPS.items() if g not in SCREENS or look.get(g)]
+
+
+def yours():
+    """The groups you could share now: your designs only if you made one."""
+    import look_screens
+    look = current_look()
+    return [g for g, (_n, keys) in GROUPS.items() if (look_screens.mine(g) if g in SCREENS else any(look.get(k) not in (None, [], {}) for k in keys))]
+
+
+def only(look, groups):
+    """The look with just these groups in it."""
+    keep = {k for g in groups for k in GROUPS[g][1]} | {"desktop"}
+    return {**{k: v for k, v in look.items() if k in keep}, "only": [g for g in GROUPS if g in groups]}
+
+
+def make_code(look=None, groups=None):
+    """Your look as text. Pictures are too big for a code, so your own wallpaper and start button stay out of it.
+    groups: only these parts (GROUPS); without it everything except your lock screen, boot screen and boot menu."""
     look = dict(look or current_look())
+    if groups is not None:
+        import look_screens
+        for g in SCREENS:
+            if g in groups and g not in look and look_screens.mine(g):
+                look[g] = look_screens.to_share(g, look_screens.mine(g))
+        groups = [g for g in groups if g not in SCREENS or g in look]
+        look = only(look, groups)
     look.pop("wallpaper", None)
     if "dock_extras" in look:
         look["dock_extras"] = {k: v for k, v in look["dock_extras"].items() if k not in dock_options.PRIVATE}
@@ -502,9 +539,10 @@ def make_code(look=None):
         look["dock"] = dock["id"] if known == dock else dock
     look = {k: v for k, v in look.items() if v not in ([], {}, None)}
     raw = json.dumps(look, separators=(",", ":"), sort_keys=True).encode()
-    z = zlib.compressobj(9, zlib.DEFLATED, -15, zdict=WORDS)
+    new = "only" in look
+    z = zlib.compressobj(9, zlib.DEFLATED, -15, zdict=WORDS2 if new else WORDS)
     body = z.compress(raw) + z.flush()
-    return "DEVIUM1-" + base64.urlsafe_b64encode(zlib.crc32(raw).to_bytes(4, "big")[:2] + body).decode().rstrip("=")
+    return ("DEVIUM2-" if new else "DEVIUM1-") + base64.urlsafe_b64encode(zlib.crc32(raw).to_bytes(4, "big")[:2] + body).decode().rstrip("=")
 
 
 # words that are in most looks, so the codes get shorter. Never change this: old codes would stop working.
@@ -514,16 +552,25 @@ WORDS = (b'{"accent":["#","#"],"desktop":"kde","dock":"dark-glass","dock_extras"
          b'"windows":{"colours":"traffic","order":"XIA","radius":12,"shape":"circle","side":"left","size":14}}')
 
 
+# never change this one either. It is for the codes where you pick what is in them: they can also have your lock screen, boot screen and boot menu
+WORDS2 = (b'"look":"own","colour":"#","colour2":"#","way":"down","shadow":false,"seconds":true,"face":"thin"},"line_colour":"#","motion":"breathe","ink":"#","ink2":"#","pick":"#","pick2":"#","paper":"#",'
+          b'"rail":"#","buttons":false,"bottom":false,"soft":false,"back":{"bottom":"#000000","kind":"picture","picture":".png","top":"#000000"},"boot":{"menu":{"lock":{'
+          b'"items":[{"align":"left","bold":false,"colour":"#ffffff","edge":7,"edge_colour":"#","font":"Noto Sans Mono","glow":90,"italic":true,"round":50,"see":40,"shape":"square","size":100,"space":20,"text":"",'
+          b'"thick":8,"turn":-5,"type":"text","width":460,"x":0.5,"y":0.5},{"height":60,"type":"password"},{"type":"shape"},{"type":"clock"},{"type":"date"},{"type":"bar"},{"type":"count"},{"type":"logo"},'
+          b'{"type":"menu"}]},"only":["colours","dock","layout","icons","windows","pointer","fonts","terminal","sounds","dots","tweaks","lock","boot","menu"],' + WORDS)
+
+
 def read_code(code):
     """The look in a code. Raises ValueError with a plain sentence if it can't be used."""
     code = re.sub(r"\s+", "", code)
-    if not code.startswith("DEVIUM1-"):
-        raise ValueError("That isn't a Devium look code. They start with DEVIUM1-")
+    if not code.startswith(("DEVIUM1-", "DEVIUM2-")):
+        raise ValueError("That isn't a Devium look code. They start with DEVIUM1- or DEVIUM2-")
+    new = code.startswith("DEVIUM2-")
     try:
         data = code[8:]
         blob = base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
-        z = zlib.decompressobj(-15, zdict=WORDS)
-        raw = z.decompress(blob[2:], 60000)
+        z = zlib.decompressobj(-15, zdict=WORDS2 if new else WORDS)
+        raw = z.decompress(blob[2:], 200000)
         if z.unconsumed_tail or zlib.crc32(raw).to_bytes(4, "big")[:2] != blob[:2]:
             raise ValueError
         look = json.loads(raw)
@@ -537,15 +584,33 @@ def read_code(code):
     look.pop("wallpaper", None)      # files on somebody else's computer
     if isinstance(look.get("dock_extras"), dict):
         look["dock_extras"] = {k: v for k, v in look["dock_extras"].items() if k not in dock_options.PRIVATE}
-    look.setdefault("icon_colour", "follow")
-    look.setdefault("tweaks", [])
-    return clean_look(look)
+    groups = [g for g in GROUPS if g in look["only"]] if isinstance(look.get("only"), list) else None
+    if groups is None or "colours" in groups:
+        look.setdefault("icon_colour", "follow")
+    if groups is None or "icons" in groups:
+        look.setdefault("webapp_icons", "tile")
+    if groups is None or "tweaks" in groups:
+        look.setdefault("tweaks", [])
+    good = clean_look(look)
+    if groups is not None:
+        import look_screens
+        good.update({g: look_screens.model(g).clean(look[g]) for g in SCREENS if g in groups and isinstance(look.get(g), dict)})
+        good = only(good, [g for g in groups if g not in SCREENS or g in good])
+    return good
 
 
-def use_code(code):
+def use_code(code, groups=None):
+    """Use somebody's look, or only some groups of it. The boot screen and boot menu are only saved: they need your password."""
     look = read_code(code)
-    remember("Look code")
-    apply_look(look)
+    if groups is not None:
+        look = only(look, [g for g in groups if g in in_look(look)])
+    if not look.get("only") or set(look["only"]) - set(SCREENS):
+        remember("Look code")
+        apply_look({k: v for k, v in look.items() if k not in ("only", *SCREENS)}, [k for g in look["only"] for k in GROUPS[g][1]] if "only" in look else True)
+    import look_screens
+    for g in SCREENS:
+        if g in look and (why := look_screens.put(g, look[g])):
+            print(why)
     return look
 
 
@@ -559,6 +624,7 @@ def describe(look):
     bits += [NAMES[k].lower() for k in PART_KEYS if k in look and k != "dock_extras"]
     if look.get("tweaks"):
         bits.append(f"{len(look['tweaks'])} tweak" + ("s" if len(look["tweaks"]) > 1 else ""))
+    bits += [GROUPS[g][0].lower() for g in SCREENS if look.get(g)]
     return ", ".join(bits)
 
 
@@ -646,14 +712,22 @@ def main():
         if not items:
             print("Nothing to undo yet.")
     elif cmd == "code":
-        print(make_code())
+        wrong = [g for g in a[1:] if g not in GROUPS]
+        if wrong:
+            print(f"These are the parts: {' '.join(GROUPS)}", file=sys.stderr)
+            return 1
+        print(make_code(groups=a[1:] or None))
     elif cmd == "use" and len(a) > 1:
         try:
-            look = use_code("".join(a[1:]))
+            groups = next((x[5:].split(",") for x in a if x.startswith("only=")), None)
+            look = use_code("".join(x for x in a[1:] if not x.startswith("only=")), groups)
         except ValueError as e:
             print(e, file=sys.stderr)
             return 1
         print("Now using: " + describe(look) + "\ndevium-look undo takes it back.")
+        for g in ("boot", "menu"):
+            if g in look:
+                print(f"The {GROUPS[g][0].lower()} is saved. To use it: Devium Tools > Make it yours > {GROUPS[g][0]}.")
     elif cmd == "daynight" and len(a) > 1 and a[1] in ("on", "off"):
         problem = set_daynight({**daynight(), "on": a[1] == "on", "last": ""})
         print(problem or f"Day and night looks are {a[1]}.")

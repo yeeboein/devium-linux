@@ -17,6 +17,7 @@ import boot_screen as B
 import design_kit
 import grub_design
 import lock_screen
+import look_screens
 import look_studio as L
 import tools_extra as X
 from devium_i18n import T
@@ -104,6 +105,10 @@ class Editor(QDialog):
         self.design, self.start = design, copy.deepcopy(design)
         self.chosen, self.past, self.future, self.drawn, self.count = [], [], [], {}, 0
         self.ready = {**design_kit.templates(kind, model), **(model.ready() if kind == "lock" else model.ready(*L.accent()))}
+
+        old = look_screens.before({"grub": "menu"}.get(kind, kind))
+        if old:      # a look code put another one in its place
+            self.ready = {"before": ("The one you had before", old), **self.ready}
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 12, 14, 12)
@@ -720,6 +725,19 @@ class Editor(QDialog):
         self.middle.setDirection(QBoxLayout.Direction.TopToBottom if tall else QBoxLayout.Direction.LeftToRight)
 
 
+def use_boot(w):
+    """Put the boot screen you saved into the boot files (asks for your password)."""
+    with open(os.path.join(Boot.FOLDER, "screen"), "w") as f:
+        f.write(str(int(w.screen().size().height() * w.screen().devicePixelRatio())))
+    X.root(w, T("Boot screen"), "boot-style", "design", Boot.FOLDER)
+
+
+def use_menu(w):
+    """The same for the boot menu."""
+    size = w.screen().size() * w.screen().devicePixelRatio()
+    X.RunDialog(w, T("Boot menu"), "devium-grub-theme", ["use", f"--size={size.width()}x{size.height()}", "mine"]).exec()
+
+
 class Boot(Editor):
     FOLDER = os.path.join(L.CONFIG, "boot-screen")
 
@@ -736,10 +754,8 @@ class Boot(Editor):
         self.put_pictures(used, self.FOLDER)
         with open(os.path.join(self.FOLDER, "design.json"), "w") as f:
             json.dump(design, f, indent=1)
-        with open(os.path.join(self.FOLDER, "screen"), "w") as f:
-            f.write(str(int(self.screen().size().height() * self.screen().devicePixelRatio())))
         self.start = copy.deepcopy(self.design)
-        X.root(self, T("Boot screen"), "boot-style", "design", self.FOLDER)
+        use_boot(self)
 
     def normal(self):
         X.root(self, T("Boot screen"), "boot-style", "devium")
@@ -819,9 +835,7 @@ class Menu(Editor):
         with open(os.path.join(self.FOLDER, "design.json"), "w") as f:
             json.dump(design, f, indent=1)
         self.start = copy.deepcopy(self.design)
-        s = self.screen()
-        size = s.size() * s.devicePixelRatio()
-        X.RunDialog(self, T("Boot menu"), "devium-grub-theme", ["use", f"--size={size.width()}x{size.height()}", "mine"]).exec()
+        use_menu(self)
 
     def normal(self):
         X.root(self, T("Boot menu"), "grub-theme", "off")

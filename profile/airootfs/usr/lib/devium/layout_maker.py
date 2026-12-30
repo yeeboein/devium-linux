@@ -6,11 +6,12 @@ import copy
 import json
 
 from PyQt6.QtCore import QMimeData, QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QDrag, QIcon, QLinearGradient, QPainter, QPen, QPixmap
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem, QMessageBox,
+from PyQt6.QtGui import QColor, QDrag, QIcon, QImageReader, QLinearGradient, QPainter, QPen, QPixmap
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem, QMenu, QMessageBox,
                              QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 import devium_layout as M
+import look_studio as L
 import tools_extra as X
 import tools_studio as S
 from devium_i18n import T
@@ -69,7 +70,14 @@ class Scene:
         self.desk = [QRectF(d["x"] * w / 100, d["y"] * h / 100, d["cx"] * w / 100, d["cy"] * h / 100) for d in layout["desk"] or []]
 
 
-def paint(p, layout, w, h, least=0, chosen=None, names=False):
+HANDLES = [(0, 0), (.5, 0), (1, 0), (0, .5), (1, .5), (0, 1), (.5, 1), (1, 1)]      # corners and edges to pull
+
+
+def grip(r, hx, hy):
+    return QPointF(r.left() + r.width() * hx, r.top() + r.height() * hy)
+
+
+def paint(p, layout, w, h, least=0, chosen=None, names=False, wall=None, more=()):
     s = Scene(layout, w, h, least)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     g = QLinearGradient(0, 0, w, h)
@@ -78,6 +86,8 @@ def paint(p, layout, w, h, least=0, chosen=None, names=False):
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(g)
     p.drawRoundedRect(QRectF(0, 0, w, h), 8, 8)
+    if wall is not None:
+        p.drawPixmap(QRectF(0, 0, w, h), wall, QRectF(wall.rect()))
     mark = QPen(QColor("#ffffff"), 2)
 
     def draw(t, r, big=False):
@@ -117,17 +127,18 @@ def paint(p, layout, w, h, least=0, chosen=None, names=False):
             p.drawEllipse(spot.adjusted(side * .15, side * .15, -side * .15, -side * .15))
 
     for i, (d, r) in enumerate(zip(layout["desk"] or [], s.desk)):
-        p.setPen(mark if chosen == ("desk", i) else Qt.PenStyle.NoPen)
+        p.setPen(mark if chosen == ("desk", i) or i in more else Qt.PenStyle.NoPen)
         p.setBrush(QColor(20, 24, 32, 150))
         p.drawRoundedRect(r, 7, 7)
         draw(d["w"], r, True)
         if names:
             p.setPen(QColor("#ffffff"))
             p.drawText(r.adjusted(4, r.height() * .6, -4, 0), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, name_of(d["w"]))
-            if chosen == ("desk", i):      # drag this corner to change the size
+            if chosen == ("desk", i) and not more:      # drag these to change the size
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor("#ffffff"))
-                p.drawEllipse(r.bottomRight() - QPointF(2, 2), 5, 5)
+                for hx, hy in HANDLES:
+                    p.drawEllipse(grip(r, hx, hy), 4.5, 4.5)
     for i, (r, places, _side) in enumerate(s.bars):
         b = layout["bars"][i]
         p.setPen(mark if chosen == ("bar", i) else Qt.PenStyle.NoPen)
@@ -161,6 +172,10 @@ class Screen(QWidget):
     def __init__(self, layout):
         super().__init__()
         self.layout_, self.chosen, self.hold, self.target = layout, None, None, None
+        self.more = set()                       # more than one thing on the desktop: their numbers
+        self.lines = []                         # where it snaps to right now: [("x" or "y", place)]
+        self.was, self.past, self.future, self.copied = copy.deepcopy(layout), [], [], []
+        self.wall, self.wall_of = None, ""
         self.setMinimumSize(480, 300)
         self.setAcceptDrops(True)
         self.setMouseTracking(True)
@@ -229,12 +244,84 @@ class Screen(QWidget):
         return True
 
     def done(self):
+        self.remember()
         self.update()
         self.changed.emit()
         self.picked.emit()
 
+    # ---- undo, copy, move
+    def remember(self):
+        if self.layout_ != self.was:
+            self.past, self.future = self.past[-60:] + [self.was], []
+            self.was = copy.deepcopy(self.layout_)
+
+    def step(self, a, b):
+        self.remember()
+        if a:
+            b.append(self.was)
+            self.layout_ = a.pop()
+            self.was = copy.deepcopy(self.layout_)
+            self.chosen, self.more = None, set()
+            self.update()
+            self.changed.emit()
+            self.picked.emit()
+
+    def mine(self):
+        """The numbers of what is picked on the desktop."""
+        return sorted(self.more) if self.more else [self.chosen[1]] if self.chosen and self.chosen[0] == "desk" else []
+
+    def copy(self):
+        c = self.chosen
+        self.copied = [copy.deepcopy(self.layout_["desk"][i]) for i in self.mine()] or (
+            [copy.deepcopy(self.layout_["bars"][c[1]])] if c and c[0] == "bar" else [self.layout_["bars"][c[1]]["items"][c[2]]] if c else [])
+
+    def paste(self):
+        at = []
+        for v in copy.deepcopy(self.copied):
+            if isinstance(v, str):
+                self.add(v)
+            elif "items" in v:
+                if len(self.layout_["bars"]) < 8:
+                    self.layout_["bars"].append(v)
+                    self.chosen, self.more = ("bar", len(self.layout_["bars"]) - 1), set()
+            else:
+                v.update(x=min(v["x"] + 3, 100 - v["cx"]), y=min(v["y"] + 4, 100 - v["cy"]))
+                self.layout_["desk"] = (self.layout_["desk"] or []) + [v]
+                at.append(len(self.layout_["desk"]) - 1)
+        if at:
+            self.chosen, self.more = ("desk", at[-1]), set(at) if len(at) > 1 else set()
+        self.done()
+
+    def nudge(self, dx, dy):
+        for i in self.mine():
+            d = self.layout_["desk"][i]
+            d["x"], d["y"] = min(max(round(d["x"] + dx, 1), 0), 100 - d["cx"]), min(max(round(d["y"] + dy, 1), 0), 100 - d["cy"])
+        self.done()
+
+    def stops(self, key):
+        """Where things on the desktop can snap to, in percent: the sides, the middle, the bars, and the others."""
+        size, all_, k = ("cx" if key == "x" else "cy"), [0, 2, 50, 98, 100], 100 / (self.width() if key == "x" else self.height())
+        for i, d in enumerate(self.layout_["desk"] or []):
+            if i not in self.mine():
+                all_ += [d[key], d[key] + d[size] / 2, d[key] + d[size]]
+        for r, _places, side in self.scene().bars:
+            if side == (key == "x"):
+                a, b = (r.left(), r.right()) if key == "x" else (r.top(), r.bottom())
+                all_ += [a * k, b * k]
+        return all_
+
+    def snap(self, key, v, parts, free):
+        """The nearest stop for one of these parts of it: (how much it moves, where the line is)."""
+        near = 7 * 100 / (self.width() if key == "x" else self.height())
+        best = min(((abs(v + p - s), s - v - p, s) for s in self.stops(key) for p in parts), default=None)
+        return (best[1], best[2]) if best and best[0] < near and not free else (0, None)
+
     def remove(self):
         c = self.chosen
+        if self.more:
+            self.layout_["desk"] = [d for i, d in enumerate(self.layout_["desk"]) if i not in self.more]
+            self.chosen, self.more = None, set()
+            return self.done()
         if not c:
             return
         if c[0] == "bar":
@@ -257,43 +344,85 @@ class Screen(QWidget):
                 self.done()
 
     # ---- the mouse
+    def handle(self, pos):
+        """The corner or edge of the picked thing under the mouse, or None."""
+        if not self.chosen or self.chosen[0] != "desk" or self.more:
+            return None
+        r = self.scene().desk[self.chosen[1]]
+        return next((k for k in HANDLES if (pos - grip(r, *k)).manhattanLength() < 11), None)
+
     def mousePressEvent(self, e):
-        pos = e.position()
-        self.chosen = self.hit(pos)
+        pos, pull = e.position(), self.handle(e.position())
+        there = self.chosen if pull else self.hit(pos)
         self.hold = None
-        if self.chosen:
-            corner = False
-            if self.chosen[0] == "desk":
-                r = self.scene().desk[self.chosen[1]]
-                corner = (pos - r.bottomRight()).manhattanLength() < 20
-                self.hold = {"from": pos, "corner": corner, "was": dict(self.layout_["desk"][self.chosen[1]]), "moved": False}
-            else:
-                self.hold = {"from": pos, "moved": False}
+        many = bool(there) and there[0] == "desk" and bool(e.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if many:
+            self.more = set(self.mine()) ^ {there[1]}
+            there = ("desk", max(self.more)) if self.more else None
+            self.more = self.more if len(self.more) > 1 else set()
+        elif not (there and there[0] == "desk" and there[1] in self.more):
+            self.more = set()
+        self.chosen = there
+        if there:
+            self.hold = {"from": pos, "pull": pull, "moved": False, "was": {i: dict(self.layout_["desk"][i]) for i in self.mine()}}
+        if e.button() == Qt.MouseButton.RightButton:
+            self.hold = None
+            self.menu(e.globalPosition().toPoint())
         self.update()
         self.picked.emit()
+
+    def menu(self, at):
+        m = QMenu(self)
+        if self.chosen:
+            for icon, name, act in (("edit-copy", "Copy", self.copy), ("edit-duplicate", "Another one like this", lambda: (self.copy(), self.paste())), ("edit-delete", "Remove", self.remove)):
+                m.addAction(QIcon.fromTheme(icon), T(name), act)
+        if self.copied:
+            m.addAction(QIcon.fromTheme("edit-paste"), T("Paste"), self.paste)
+        m.addAction(QIcon.fromTheme("edit-undo"), T("Undo"), lambda: self.step(self.past, self.future)).setEnabled(bool(self.past))
+        m.popup(at)
 
     def mouseMoveEvent(self, e):
         pos = e.position()
         if not self.hold:
-            self.setCursor(Qt.CursorShape.OpenHandCursor if self.hit(pos) else Qt.CursorShape.ArrowCursor)
+            pull = self.handle(pos)
+            self.setCursor({(0, 0): Qt.CursorShape.SizeFDiagCursor, (1, 1): Qt.CursorShape.SizeFDiagCursor, (1, 0): Qt.CursorShape.SizeBDiagCursor, (0, 1): Qt.CursorShape.SizeBDiagCursor,
+                            (.5, 0): Qt.CursorShape.SizeVerCursor, (.5, 1): Qt.CursorShape.SizeVerCursor}.get(pull, Qt.CursorShape.SizeHorCursor) if pull else
+                           Qt.CursorShape.OpenHandCursor if self.hit(pos) else Qt.CursorShape.ArrowCursor)
             return
-        if not self.hold["moved"] and (pos - self.hold["from"]).manhattanLength() < 6:
+        if not self.hold["moved"] and (pos - self.hold["from"]).manhattanLength() < 4:
             return
-        self.hold["moved"] = True
-        self.setCursor(Qt.CursorShape.ClosedHandCursor)
-        c, move = self.chosen, pos - self.hold["from"]
+        self.hold["moved"], self.lines = True, []
+        c, move, free = self.chosen, pos - self.hold["from"], bool(e.modifiers() & Qt.KeyboardModifier.AltModifier)
         if c[0] == "desk":
-            d, was = self.layout_["desk"][c[1]], self.hold["was"]
-            dx, dy = round(move.x() * 100 / self.width()), round(move.y() * 100 / self.height())
-            if self.hold["corner"]:
-                d["cx"], d["cy"] = min(max(was["cx"] + dx, 6), 100 - d["x"]), min(max(was["cy"] + dy, 6), 100 - d["y"])
+            by = {"x": move.x() * 100 / self.width(), "y": move.y() * 100 / self.height()}
+            if self.hold["pull"]:
+                d, was = self.layout_["desk"][c[1]], self.hold["was"][c[1]]
+                for key, size, part in (("x", "cx", self.hold["pull"][0]), ("y", "cy", self.hold["pull"][1])):
+                    if part == .5:
+                        continue
+                    edge = was[key] + was[size] * part + by[key]
+                    more, line = self.snap(key, edge, (0,), free)
+                    edge += more
+                    low, high = (min(max(edge, 0), was[key] + was[size] - 4), was[key] + was[size]) if part == 0 else (was[key], max(min(edge, 100), was[key] + 4))
+                    d[key], d[size] = round(low, 1), round(high - low, 1)
+                    self.lines += [(key, line)] if line is not None else []
             else:
-                d["x"], d["y"] = min(max(was["x"] + dx, 0), 100 - d["cx"]), min(max(was["y"] + dy, 0), 100 - d["cy"])
+                self.setCursor(Qt.CursorShape.ClosedHandCursor)
+                first = self.hold["was"][c[1]]
+                if e.modifiers() & Qt.KeyboardModifier.ShiftModifier:      # straight up or sideways
+                    by["y" if abs(by["x"]) > abs(by["y"]) else "x"] = 0
+                for key, size in (("x", "cx"), ("y", "cy")):
+                    more, line = self.snap(key, first[key] + by[key], (0, first[size] / 2, first[size]), free)
+                    self.lines += [(key, line)] if line is not None else []
+                    for i, was in self.hold["was"].items():
+                        self.layout_["desk"][i][key] = round(min(max(was[key] + by[key] + more, 0), 100 - was[size]), 1)
+        else:
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
         self.target = pos
         self.update()
 
     def mouseReleaseEvent(self, e):
-        hold, self.hold, self.target = self.hold, None, None
+        hold, self.hold, self.target, self.lines = self.hold, None, None, []
         self.setCursor(Qt.CursorShape.ArrowCursor)
         if not hold or not hold["moved"]:
             return self.update()
@@ -317,9 +446,25 @@ class Screen(QWidget):
         self.done()
 
     def keyPressEvent(self, e):
-        k = e.key()
+        k, ctrl, up = e.key(), e.modifiers() & Qt.KeyboardModifier.ControlModifier, e.modifiers() & Qt.KeyboardModifier.ShiftModifier
+        by, K_ = 5 if up else .5, Qt.Key
+        way = {K_.Key_Left: (-by, 0), K_.Key_Right: (by, 0), K_.Key_Up: (0, -by), K_.Key_Down: (0, by)}.get(k)
         if k in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
             self.remove()
+        elif ctrl and k in (K_.Key_Z, K_.Key_Y):
+            self.step(*((self.future, self.past) if up or k == K_.Key_Y else (self.past, self.future)))
+        elif ctrl and k in (K_.Key_C, K_.Key_X, K_.Key_D):
+            self.copy()
+            self.remove() if k == K_.Key_X else self.paste() if k == K_.Key_D else None
+        elif ctrl and k == K_.Key_V:
+            self.paste()
+        elif ctrl and k == K_.Key_A:
+            self.more = set(range(len(self.layout_["desk"] or [])))
+            self.chosen = ("desk", len(self.more) - 1) if self.more else None
+            self.update()
+            self.picked.emit()
+        elif way and self.mine():
+            self.nudge(*way)
         elif k in (Qt.Key.Key_Left, Qt.Key.Key_Up):
             self.shift(-1)
         elif k in (Qt.Key.Key_Right, Qt.Key.Key_Down):
@@ -347,9 +492,26 @@ class Screen(QWidget):
             e.acceptProposedAction()
         self.update()
 
+    def behind(self):
+        """Your own wallpaper, cut to the size of this picture."""
+        f = L.wallpaper() or "/usr/share/wallpapers/Devium/contents/images/1920x1080.jpg"
+        key = f"{f} {self.size()}"
+        if key != self.wall_of:
+            self.wall_of, reader = key, QImageReader(f)
+            size, want = reader.size(), self.size() * self.devicePixelRatio()
+            if size.isValid():
+                reader.setScaledSize(size.scaled(want, Qt.AspectRatioMode.KeepAspectRatioByExpanding))
+            pix = QPixmap.fromImage(reader.read())
+            self.wall = None if pix.isNull() else pix.copy((pix.width() - want.width()) // 2, (pix.height() - want.height()) // 2, want.width(), want.height())
+        return self.wall
+
     def paintEvent(self, _e):
         p = QPainter(self)
-        s = paint(p, self.layout_, self.width(), self.height(), 24, self.chosen, True)
+        s = paint(p, self.layout_, self.width(), self.height(), 24, self.chosen, True, self.behind(), self.more)
+        p.setPen(QPen(QColor("#ff4fa3"), 1))
+        for key, at in self.lines:
+            x = at / 100 * (self.width() if key == "x" else self.height())
+            p.drawLine(QPointF(x, 0), QPointF(x, self.height())) if key == "x" else p.drawLine(QPointF(0, x), QPointF(self.width(), x))
         if self.target is None:
             return
         p.setPen(QPen(QColor("#ffffff"), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
@@ -403,7 +565,8 @@ class Shelf(QListWidget):
 class LayoutMaker(S.Dialog):
     def __init__(self, page):
         super().__init__(page, "Layout maker", "Build your own desktop. Start from a layout below or from what you have now, then drag things around: "
-                         "from the list onto a bar or the desktop, along a bar, or a whole bar to another side. Nothing changes until you press "
+                         "from the list onto a bar or the desktop, along a bar, or a whole bar to another side. Things snap to each other: hold Alt to stop that. "
+                         "Ctrl+Z, Ctrl+C, Ctrl+V and the arrow keys work too. Nothing changes until you press "
                          "Use this layout.", 1240)
         have, known = M.now()
         self.now_ = have or copy.deepcopy(M.PRESETS[0][2])
@@ -482,7 +645,7 @@ class LayoutMaker(S.Dialog):
         v = copy.deepcopy(v)
         if v["desk"] is None:      # this layout is about the bars: your widgets stay
             v["desk"] = copy.deepcopy(self.screen_.layout_["desk"])
-        self.screen_.layout_, self.screen_.chosen = v, None
+        self.screen_.layout_, self.screen_.chosen, self.screen_.more = v, None, set()
         self.screen_.done()
 
     def forget(self, name):
@@ -540,7 +703,7 @@ class LayoutMaker(S.Dialog):
             self.under.setText(T("This bar:"))
         else:
             t = v["bars"][c[1]]["items"][c[2]] if c[0] == "item" else v["desk"][c[1]]["w"]
-            self.under.setText(name_of(t) + (": " + T(M.ITEMS[t][2]) if t in M.ITEMS else "") + (". " + T("Drag its corner to change the size.") if c[0] == "desk" else ""))
+            self.under.setText(name_of(t) + (": " + T(M.ITEMS[t][2]) if t in M.ITEMS else "") + (". " + T("Drag its corners to change the size.") if c[0] == "desk" else ""))
         if on_bar:
             b = v["bars"][c[1]]
             fields = [*self.pick.values(), self.size_, self.percent, self.floating]
@@ -562,6 +725,7 @@ class LayoutMaker(S.Dialog):
             b.update({k: w.currentData() for k, w in self.pick.items()}, size=self.size_.value(), percent=self.percent.value())
             b["float"] = self.floating.isChecked()
             self.percent.setEnabled(b["length"] == "custom")
+            self.screen_.remember()
             self.screen_.update()
 
     def add_bar(self):

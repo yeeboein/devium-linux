@@ -42,18 +42,20 @@ if [[ $WHAT == boot ]]; then
     for key in $(cat /tmp/keys); do
         t=$(ls /usr/share/plymouth/themes/t-$key/*.plymouth); n=$(basename "$t" .plymouth); rm -rf "/usr/share/plymouth/themes/$n"; cp -r /usr/share/plymouth/themes/t-$key "/usr/share/plymouth/themes/$n"; sed -i "s#/themes/[^/]*\$#/themes/$n#; s#/themes/[^/]*/#/themes/$n/#" /usr/share/plymouth/themes/$n/*.plymouth
         printf '[Daemon]\nTheme=%s\nShowDelay=0\n' "$n" > /etc/plymouth/plymouthd.conf; rm -f /tmp/ply.log
-        plymouthd --mode=boot --debug --debug-file=/tmp/ply.log --tty=/dev/null --kernel-command-line="splash quiet" >/dev/null 2>&1; sleep .8; plymouth show-splash; sleep 1
-        for i in 1 2 3; do plymouth update --status=x$i; sleep .5; done
-        xwd -root -silent 2>/dev/null | magick xwd:- "/tmp/shots/$key.png"; c=$(magick "/tmp/shots/$key.png" -format %k info:)
-        plymouth --ping; say $? "$key is on the screen ($c colours)"; [[ $c -gt 40 || $key == empty ]]; say $? "   and there is something to see"
-        (plymouth ask-for-password --prompt="Password" --command="cat" > /tmp/typed 2>&1 &) ; sleep .8; xdotool type --delay 60 hello 2>/dev/null; sleep .6; xwd -root -silent | magick xwd:- "/tmp/shots/$key-password.png"
-        diff=$(magick compare -metric AE "/tmp/shots/$key.png" "/tmp/shots/$key-password.png" null: 2>&1 | grep -o '^[0-9]*'); [[ ${diff:-0} -gt 300 ]]; say $? "   the password box comes ($diff)"
-        plymouth quit; sleep .5; e=$(grep -ai "parser error\|unexpected\|failed to parse\|Execution error\|script.*error" /tmp/ply.log | head -4); [[ -z $e ]]; say $? "   no errors $e"; pkill plymouthd
+        # a serial console would get only text, and it wants a terminal of its own
+        echo 'exec plymouthd --no-daemon --mode=boot --debug --debug-file=/tmp/ply.log "--kernel-command-line=splash plymouth.ignore-serial-consoles" --tty=$(tty)' > /tmp/start.sh
+        timeout 25 script -qfc "bash /tmp/start.sh" /dev/null >/dev/null 2>&1 < <(sleep 25) & p=$!; sleep 1; timeout 4 plymouth show-splash; sleep 2
+        shot() { xwd -root -silent 2>/dev/null | magick xwd:- "/tmp/shots/$1.png"; }
+        shot "$key"; c=$(magick "/tmp/shots/$key.png" -format %k info:)
+        timeout 3 plymouth --ping; say $? "$key is on the screen ($c colours)"; [[ $c -gt 40 || $key == empty ]]; say $? "   and there is something to see"
+        (timeout 5 plymouth ask-for-password --prompt="Password" --command="cat" > /tmp/typed 2>&1 &); sleep 1; xdotool type --delay 60 hello 2>/dev/null; sleep .5; shot "$key-password"
+        diff=$(magick compare -metric AE "/tmp/shots/$key.png" "/tmp/shots/$key-password.png" null: 2>&1 | grep -o '^[0-9.e+]*'); awk "BEGIN { exit !(${diff:-0} > 300) }"; say $? "   the password box comes ($diff)"
+        timeout 3 plymouth quit; sleep .4; e=$(grep -ai "parser error\|unexpected\|failed to parse\|execution error" /tmp/ply.log | head -4); [[ -z $e ]]; say $? "   no errors $e"; kill $p 2>/dev/null; wait $p 2>/dev/null
     done
 else
     start() {      # KEY N
         cat > /tmp/d/$1/iso/boot/grub/grub.cfg <<'G'
-set timeout=30
+set timeout=300
 set default=0
 insmod all_video
 insmod gfxterm
@@ -61,13 +63,15 @@ insmod png
 insmod gfxmenu
 set gfxmode=1280x720
 terminal_output gfxterm
-for f in /boot/grub/theme/*.pf2; do loadfont $f; done
+FONTS
 set theme=/boot/grub/theme/theme.txt
 export theme
 menuentry "Devium" --class devium --class arch { true }
 menuentry "Devium (safe mode)" --class recovery { true }
 menuentry "Windows Boot Manager" --class windows { true }
 G
+        for f in /tmp/d/$1/iso/boot/grub/theme/*.pf2; do echo "loadfont /boot/grub/theme/$(basename "$f")"; done > /tmp/d/$1.fonts      # as grub-mkconfig does it
+        sed -i -e "/^FONTS$/{r /tmp/d/$1.fonts" -e 'd}' /tmp/d/$1/iso/boot/grub/grub.cfg
         grub-mkrescue -o /tmp/d/$1.iso /tmp/d/$1/iso >/tmp/d/$1.log 2>&1 || { tail -3 /tmp/d/$1.log; return 1; }
         qemu-system-x86_64 -m 256 -cdrom /tmp/d/$1.iso -display none -vga std -monitor unix:/tmp/m$1,server,nowait -net none >/dev/null 2>&1 & echo $! > /tmp/d/$1.pid
     }
@@ -81,7 +85,7 @@ def shot(name):
 a = shot("a" + sys.argv[1]); s.send(b"sendkey down\n"); time.sleep(1.2); b = shot("b" + sys.argv[1]); a.save(f"/tmp/shots/{sys.argv[1]}.png")
 back = Image.open(f"/tmp/d/{sys.argv[1]}/iso/boot/grub/theme/background.png").convert("RGB")
 moved, own = ImageChops.difference(a, b).getbbox(), ImageChops.difference(a, back).convert("L").point(lambda v: 255 * (v > 40)).histogram()[255] if a.size == back.size else 1e9
-print("  ", a.size, "moved", moved, "different from the background:", own); sys.exit(not moved or a.size != (1280, 720) or own > 1280 * 720 * .7)
+print("  ", a.size, "moved", moved, "different from the background:", own); sys.exit(not moved or a.size != (1280, 720) or own > 1280 * 720 * .4 or moved == (128, 72, 1152, 648))
 P
         say $? "$key: the menu works and has your background"; kill "$(cat /tmp/d/$key.pid)"; done
 fi

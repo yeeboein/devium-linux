@@ -154,11 +154,16 @@ def paint(look, w=1920, h=1080):
     return Image.blend(im, Image.blend(noise, Image.new("RGB", (w, h), b), .6), .22)
 
 
+def back_name(look):
+    """Its file name: always the same, so a look code only needs the name."""
+    return hashlib.sha256(repr(sorted((k, look[k]) for k in ("make", "a", "b", "c"))).encode()).hexdigest()[:16] + ".png"
+
+
 def make_back(look, folder, kind):
     """What goes into the design's "back" for one of the BACKS."""
     if "make" not in look:
         return {"kind": "colour", "top": look["top"], "bottom": look["bottom"], "picture": ""}
-    name = hashlib.sha256(repr(sorted(look.items())).encode()).hexdigest()[:16] + ".png"
+    name = back_name(look)
     os.makedirs(folder, exist_ok=True)
     if not os.path.exists(os.path.join(folder, name)):
         paint(look).save(os.path.join(folder, name), compress_level=4)
@@ -179,16 +184,16 @@ SERIF, MONO = "Noto Serif", "Noto Sans Mono"
 # name: background, what is drawn on it, and how the parts that do something look: [words, x, y, size, look] and colours
 STYLES = {
     "neon": {"name": "Neon city", "back": "Neon grid", "title": ("NIGHT DRIVE", .5, .17, 230, {"colour": "#ff5fd2", "glow": 90, "italic": True}), "ink": "#ffffff", "a": "#ff4fa3", "b": "#35e0ff",
-             "clock": {"x": .5, "y": .2, "size": 130, "colour": "#ff8fe0", "glow": 90, "italic": True}, "round": 12, "line": 2, "fill": "#1a0b3b", "see": 35, "decor": []},
+             "date": .05, "clock": {"x": .5, "y": .15, "size": 120, "colour": "#ff8fe0", "glow": 90, "italic": True}, "round": 12, "line": 2, "fill": "#1a0b3b", "see": 35, "decor": []},
     "terminal": {"name": "Old terminal", "back": "Old screen", "title": ("> READY_", .16, .16, 160, {"colour": "#38ff7a", "font": MONO, "glow": 50}), "ink": "#38ff7a", "a": "#38ff7a", "b": "#38ff7a",
                  "font": MONO, "clock": {"x": .2, "y": .2, "size": 100, "colour": "#38ff7a", "font": MONO, "glow": 50, "seconds": True}, "round": 0, "line": 2, "fill": "#031006", "see": 20,
-                 "decor": [text("SYSTEM OK\nMEMORY OK\nDISK OK\nCOFFEE LOW", .13, .36, 60, "#38ff7a", font=MONO, bold=False, align="left")]},
+                 "decor": [text("SYSTEM OK\nMEMORY OK\nDISK OK\nCOFFEE LOW", .13, .52, 60, "#38ff7a", font=MONO, bold=False, align="left")]},
     "news": {"name": "Newspaper", "back": "Newspaper", "title": ("The Daily Start", .5, .13, 290, {"colour": "#1b1916", "font": SERIF}), "ink": "#1b1916", "a": "#1b1916", "b": "#1b1916", "font": SERIF,
              "clock": {"x": .5, "y": .36, "size": 110, "colour": "#1b1916", "font": SERIF, "shadow": False}, "round": 0, "line": 2, "fill": "#ffffff", "see": 40,
              "decor": [shape("square", .5, .055, 1700, 5, "#1b1916"), shape("square", .5, .215, 1700, 5, "#1b1916"), shape("square", .5, .27, 1700, 2, "#1b1916"),
                        text("LATE EDITION", .13, .243, 48, "#1b1916", font=SERIF), text("PRICE: ONE PASSWORD", .85, .243, 48, "#1b1916", font=SERIF)]},
     "sunset": {"name": "Sunset", "back": "Sunset", "title": ("golden hour", .5, .16, 220, {"colour": "#fff3dc", "font": SERIF, "italic": True, "bold": False}), "ink": "#fff3dc", "a": "#ffd194", "b": "#ff7e5f",
-               "clock": {"x": .5, "y": .17, "size": 100, "colour": "#fff3dc", "font": SERIF, "bold": False}, "round": 50, "line": 0, "fill": "#2b1055", "see": 45, "decor": []},
+               "date": .05, "clock": {"x": .5, "y": .145, "size": 90, "colour": "#fff3dc", "font": SERIF, "bold": False}, "round": 50, "line": 0, "fill": "#2b1055", "see": 45, "decor": []},
     "space": {"name": "Space", "back": "Stars", "title": ("LIFT OFF", .5, .2, 200, {"colour": "#ffffff", "space": 55, "bold": False}), "ink": "#dfe6ff", "a": "#7da2ff", "b": "#c58bff",
               "clock": {"x": .5, "y": .2, "size": 110, "face": "thin", "colour": "#ffffff", "space": 20}, "round": 50, "line": 2, "fill": "#1a2250", "see": 55,
               "decor": [shape("circle", .86, .84, 620, 620, "#5a3fb0", colour2="#1b1440", way="corner", glow=60), shape("circle", .86, .84, 960, 200, "#c58bff", line=8, turn=-18),
@@ -204,8 +209,8 @@ STYLES = {
                          *[shape("circle", .2 + i * .1, .92, 18, 18, "#ffd9a0") for i in range(7)], shape("cat", .11, .92, 70, 66, "#ff6bd5"), shape("cat", .88, .92, 70, 66, "#35e0ff")]},
     "poster": {"name": "Big poster", "back": {"top": "#ff3b30", "bottom": "#ff3b30"}, "title": ("GO.", .24, .5, 1500, {"colour": "#ffffff"}), "ink": "#ffffff", "a": "#ffffff", "b": "#ffffff",
                "clock": {"x": .27, "y": .5, "size": 300, "face": "stacked", "colour": "#ffffff", "shadow": False}, "round": 0, "line": 0, "fill": "#000000", "see": 0, "spot": (.76, .72), "decor": []},
-    "window": {"name": "Old computer", "back": {"top": "#00807f", "bottom": "#00807f"}, "title": ("Welcome", .5, .285, 62, {"colour": "#ffffff"}), "ink": "#000000", "a": "#0a0a80", "b": "#0a0a80",
-               "clock": {"x": .5, "y": .4, "size": 60, "colour": "#000000", "shadow": False}, "round": 0, "line": 2, "fill": "#ffffff", "see": 0, "spot": (.5, .6), "bar": "blocks", "pickink": "#ffffff",
+    "window": {"name": "Old computer", "back": {"top": "#00807f", "bottom": "#00807f"}, "title": ("Welcome", .5, .262, 62, {"colour": "#ffffff"}), "ink": "#000000", "a": "#0a0a80", "b": "#0a0a80",
+               "clock": {"x": .5, "y": .4, "size": 60, "colour": "#000000", "shadow": False}, "round": 0, "line": 2, "fill": "#ffffff", "see": 0, "spot": (.5, .6), "bar": "blocks", "rail": "#a8a8a8", "pickink": "#ffffff",
                "decor": [shape("square", .505, .51, 1000, 590, "#000000"), shape("square", .5, .5, 1000, 590, "#c3c3c3"), shape("square", .5, .5, 1000, 590, "#ffffff", line=3), shape("square", .5, .262, 976, 52, "#0a0a80", colour2="#1c86d1"),
                          shape("square", .741, .262, 38, 34, "#c3c3c3"), text("×", .741, .259, 80, "#000000"), shape("square", .5, .982, 1920, 40, "#c3c3c3"), shape("square", .038, .982, 110, 30, "#dedede"), text("Start", .038, .981, 46, "#000000")]},
     "zen": {"name": "Zen", "back": {"top": "#f4f1ea", "bottom": "#e9e4d8"}, "title": ("breathe", .5, .8, 110, {"colour": "#3b3a36", "bold": False, "space": 30}), "ink": "#3b3a36", "a": "#c8553d", "b": "#c8553d",
@@ -248,7 +253,7 @@ def templates(kind, model):
         if kind == "lock":
             c = dict(s["clock"])
             stacked = c.get("face") == "stacked"
-            items += [{"type": "clock", **c}, {"type": "date", "x": c["x"] if not stacked else spot[0], "y": c["y"] + .13 if not stacked else .28, "size": 90 if not stacked else 150, "colour": c["colour"], "font": font,
+            items += [{"type": "clock", **c}, {"type": "date", "x": c["x"] if not stacked else spot[0], "y": s.get("date", c["y"] + .13) if not stacked else .28, "size": 90 if not stacked else 150, "colour": c["colour"], "font": font,
                                                "shadow": False, "turn": c.get("turn", 0)},
                       {"type": "password", "look": "own", "x": spot[0], "y": spot[1], "font": font, "buttons": False, "bottom": False, "soft": False, **box}]
             if key == "zen":
@@ -257,8 +262,10 @@ def templates(kind, model):
                 items[-2].update(y=.243, size=75)
         elif kind == "boot":
             wide = 420 if key in ("poster", "zen") else 620
+            if key == "window":
+                spot = (.5, .5)
             items += [{"type": "bar", "x": spot[0], "y": spot[1], "width": wide, "thick": 26 if s.get("bar") else 8, "colour": s["a"], "colour2": s["b"], "round": s["round"] > 5, "look": s.get("bar", "plain"),
-                       "rail": hexa(B.mix(B.parts(ink), B.parts(back.get("bottom") or back["a"]), .72))}]
+                       "rail": s.get("rail") or hexa(B.mix(B.parts(ink), B.parts(back.get("bottom") or back["a"]), .72))}]
             if key in ("terminal", "arcade", "blueprint", "space", "window"):
                 items.append({"type": "percent", "x": spot[0], "y": spot[1] + .07, "size": 80, "colour": ink, "font": font, "bold": False})
             items.append({"type": "password", "x": spot[0], "y": min(.92, spot[1] + .16), **box})

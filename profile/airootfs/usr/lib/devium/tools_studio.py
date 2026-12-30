@@ -1094,38 +1094,106 @@ class DayNight(Dialog):
 
 
 class Codes(Dialog):
+    """Your look as a code. You tick what goes in; whoever gets it ticks what they want from it."""
+
     def __init__(self, page):
-        super().__init__(page, "Look codes", "Your whole look as a short code. Send it to a friend, or paste theirs. Your own pictures "
-                                             "are not in it, and nothing goes to the internet.")
-        self.mine = QLineEdit(L.make_code())
+        super().__init__(page, "Design codes", "Your design as a short code. Send it to a friend, or paste theirs. Your own pictures and where you live "
+                                               "are not in it, and nothing goes to the internet.", 720)
+        import look_screens
+        self.look, there = None, L.yours()
+        self.give, box = self.ticks(there, self.make)
+        photos = sum(look_screens.photos(g, look_screens.mine(g)) for g in L.SCREENS if g in there)
+        self.mine = QLineEdit()
         self.mine.setReadOnly(True)
-        self.mine.setCursorPosition(0)
-        self.add(X.label(T("Your code"), "h2"), self.mine, X.row(X.button(T("Copy"), self.copy, True, "edit-copy")))
+        self.long = X.label("", "subtitle")
+        self.add(X.label(T("Your code"), "h2"), X.label(T("What goes in it:"), "subtitle"), box,
+                 X.row(X.button(T("All"), lambda: self.all(self.give, True)), X.button(T("Nothing"), lambda: self.all(self.give, False))))
+        if photos:
+            self.add(X.label(T("Your own pictures stay here: a code is too short for them."), "subtitle"))
+        self.add(self.mine, X.row(X.button(T("Copy"), self.copy, True, "edit-copy"), self.long))
         self.theirs = QLineEdit()
-        self.theirs.setPlaceholderText("DEVIUM1-…")
+        self.theirs.setPlaceholderText("DEVIUM2-…")
         self.about = X.label("", "subtitle")
         self.theirs.textChanged.connect(self.show_code)
-        self.add(X.label(T("Use a code"), "h2"), self.theirs, self.about)
-        self.go_btn = X.button(T("Use this look"), self.go, True, "dialog-ok")
+        self.take, self.from_it = {}, QWidget()
+        self.from_it.setLayout(QVBoxLayout())
+        self.from_it.layout().setContentsMargins(0, 0, 0, 0)
+        self.add(X.label(T("Use a code"), "h2"), self.theirs, self.about, self.from_it)
+        self.go_btn = X.button(T("Use this design"), self.go, True, "dialog-ok")
         self.finish(self.go_btn)
+        self.make()
         self.show_code("")
 
+    def ticks(self, groups, act):
+        """({group: its box}, all of them in two columns)"""
+        w, out = QWidget(), {}
+        g = QGridLayout(w)
+        g.setContentsMargins(0, 0, 0, 0)
+        for n, k in enumerate(groups):
+            out[k] = c = QCheckBox(T(L.GROUPS[k][0]))
+            c.setChecked(True)
+            c.toggled.connect(act)
+            g.addWidget(c, n // 2, n % 2)
+        return out, w
+
+    @staticmethod
+    def all(ticks, on):
+        for c in ticks.values():
+            c.setChecked(on)
+
+    def make(self, *_a):
+        want = [k for k, c in self.give.items() if c.isChecked()]
+        self.mine.setText(L.make_code(groups=want) if want else "")
+        self.mine.setCursorPosition(0)
+        self.long.setText(T("{n} letters").format(n=len(self.mine.text())) if want else T("Tick something first."))
+
     def copy(self):
-        QGuiApplication.clipboard().setText(self.mine.text())
-        self.note.setText(T("Copied."))
+        if self.mine.text():
+            QGuiApplication.clipboard().setText(self.mine.text())
+            self.note.setText(T("Copied."))
 
     def show_code(self, text):
-        look = None
+        self.look = None
         try:
-            look = L.read_code(text) if text.strip() else None
-            self.about.setText(L.describe(look) if look else "")
+            self.look = L.read_code(text) if text.strip() else None
+            self.about.setText(L.describe(self.look) if self.look else "")
         except ValueError as e:
             self.about.setText(T(str(e)))
-        self.go_btn.setEnabled(look is not None)
+        col = self.from_it.layout()
+        while col.count():
+            col.takeAt(0).widget().deleteLater()
+        self.take = {}
+        if self.look:
+            col.addWidget(X.label(T("What you want from it:"), "subtitle"))
+            self.take, box = self.ticks(L.in_look(self.look), self.ready)
+            col.addWidget(box)
+        self.ready()
+        QTimer.singleShot(0, self.room)
+
+    def room(self):
+        """Make the window longer for the new ticks; on a small screen they scroll."""
+        inner = self.area.widget()
+        need = self.col.totalHeightForWidth(inner.width())
+        inner.setMinimumHeight(need)
+        self.resize(self.width(), min(max(self.height(), need + self.foot.sizeHint().height() + 24), self.screen().availableGeometry().height() - 60))
+
+    def wanted(self):
+        return [k for k, c in self.take.items() if c.isChecked()]
+
+    def ready(self, *_a):
+        self.go_btn.setEnabled(bool(self.wanted()))
 
     def go(self):
-        self.work([STUDIO, "use", self.theirs.text()], "Done! If you don't like it, press Undo.",
-                  lambda _ok: (self.mine.setText(L.make_code()), self.mine.setCursorPosition(0)))
+        want = self.wanted()
+
+        def after(ok):
+            import tools_design
+            if ok and "boot" in want:
+                tools_design.use_boot(self)
+            if ok and "menu" in want:
+                tools_design.use_menu(self)
+            self.make()
+        self.work([STUDIO, "use", self.theirs.text(), "only=" + ",".join(want)], "Done! If you don't like it, press Undo.", after)
 
 
 def simple(title, intro, *cards, width=620):
@@ -1195,7 +1263,7 @@ def groups():
             ("Boot menu", "view-list-details", T("Themes for the list where you pick Devium or Windows"), BootMenu, grub_theme.available()),
         ]),
         ("Share", [
-            ("Look codes", "emblem-shared", T("Your look as a short code, or a friend's"), Codes, True),
+            ("Design codes", "emblem-shared", T("Your design as a short code, with what you want in it, or a friend's"), Codes, True),
             ("Look files", "document-save", T("Your look with your wallpaper, as one file"),
              simple("Look files", "Send your look to a friend, or use theirs.", X.share_look_card), True),
         ]),

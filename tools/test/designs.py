@@ -154,6 +154,37 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f"{name}: fits in a narrow window ({e.minimumSizeHint().width()})", e.minimumSizeHint().width() <= 620)
         e.close()
 
+    # ---- design codes: what you tick goes in, your photos and your town don't
+    import look_screens
+    import look_studio
+    os.makedirs(look_screens.CONFIG, exist_ok=True)
+    for key, kind in look_screens.KINDS.items():
+        m = look_screens.model(key)
+        folder, d = m.PICTURES if key == "lock" else look_screens.FOLDERS[key], design_kit.templates(kind, m)["neon"][1]
+        os.makedirs(folder, exist_ok=True)
+        d["back"].update(design_kit.make_back(d["make"], folder, kind))
+        d["items"] += [{"type": "picture", "picture": "0123456789abcdef.png"}, {"type": "weather", "place": "My Town"}]
+        with open(m.DESIGN if key == "lock" else folder + "/design.json", "w") as f:
+            json.dump(m.clean(d), f)
+    code = look_studio.make_code(groups=look_studio.yours())
+    look = look_studio.read_code(code)
+    check(f"a code with everything ({len(code)} letters)", code.startswith("DEVIUM2-") and len(code) < 1500 and all(look_studio.GROUPS[g][1][0] in look for g in ("colours", "lock", "boot", "menu")))
+    check("the same design comes out", [i["type"] for i in look["boot"]["items"]] == [i["type"] for i in look_screens.mine("boot")["items"] if i["type"] != "picture"]
+          and look["boot"]["back"] == look_screens.mine("boot")["back"])
+    check("no photos and no places in it", not any(i["type"] == "picture" or i.get("place") for g in look_studio.SCREENS for i in look[g]["items"]))
+    some = look_studio.read_code(look_studio.make_code(groups=["colours", "menu"]))
+    check("only what you ticked", set(some) <= {"desktop", "only", "accent", "icon_colour", "mode", "menu"} and some["only"] == ["colours", "menu"])
+    os.remove(look_screens.FOLDERS["menu"] + "/" + look["menu"]["back"]["picture"])
+    look_studio.use_code(code, ["menu"])
+    check("only what you want from it", look_screens.mine("menu") == look["menu"] and look_screens.before("menu") is not None and os.path.exists(look_screens.FOLDERS["menu"] + "/" + look["menu"]["back"]["picture"]))
+    check("old codes still work", look_studio.read_code(look_studio.make_code())["accent"] and look_studio.make_code().startswith("DEVIUM1-"))
+    for junk in ("DEVIUM2-", "DEVIUM2-AAAA", code[:-9], "hello"):
+        try:
+            look_studio.read_code(junk)
+            check("a damaged code is refused", False)
+        except ValueError:
+            pass
+
     # ---- the dock page: change something, and everything back
     page = window.pages["dock"]
     for key, c in page.controls.items():

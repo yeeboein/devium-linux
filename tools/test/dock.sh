@@ -16,7 +16,7 @@ open(f, "w").write(s[:-1] + r'''
         console.log("NOW " + JSON.stringify({works: dock.works, amount: dock.amount, shown: big.shown, lifted: big.lifted, dragging: dock.dragging, busy: dock.busy, icon: dock.icon, full: dock.full,
             at: all.map(at), says: all.map(i => apps.itemAt(i).says), open: all.map(i => apps.itemAt(i).open), active: all.map(i => apps.itemAt(i).active), small: all.map(i => !!apps.itemAt(i).model.IsMinimized),
             now: all.map(i => Math.round(apps.itemAt(i).face.now)), name: dock.under && dock.under.of ? dock.under.of.says : "", preview: preview.visible ? preview.list.length : 0,
-            friends: dock.friends.length, backend: !!dock.backend, badges: !!dock.counterOf, pins: Array.from(dock.tasks.launcherList)}))
+            friends: dock.friends.length, backend: !!dock.backend, status: (() => { try { return Plasmoid.containment.status } catch (e) { return String(e) } })(), badges: !!dock.counterOf, pins: Array.from(dock.tasks.launcherList)}))
     } }
 }
 ''')
@@ -71,6 +71,14 @@ for side in left top right; do extras "{\"edge\": \"$side\"}"; sleep 3; to 0; is
 extras '{"edge": "bottom", "corner_tl": 100, "corner_tr": 0, "corner_bl": 0, "corner_br": 100, "hide": "autohide", "hide_anim": "shrink", "hide_ms": 1500, "show_ms": 1500}'; sleep 4
 echo "hides: $(js "panels().forEach(function(p){ print(p.location + ' ' + p.hiding + ' '); })") effects: $(qdbus6 org.kde.KWin /Effects org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects listOfEffects | tr ' ' '\n' | grep devium)"
 [[ $(qdbus6 org.kde.KWin /Effects isEffectLoaded devium-dock-hide) == true && $(qdbus6 org.kde.KWin /Effects isEffectLoaded slidingpopups) == false ]]; say $? "our way of hiding is on, KDE's is off"
+if ! where | grep -q "^panel -\|nothing"; then      # why does a panel stay? With and without our dock
+    away; sleep 3; echo "   away: $(where | tr '\n' ',') $(now)"
+    js "panels().forEach(function(p){ p.widgets('org.devium.dock').forEach(function(w){ w.remove(); }); })" >/dev/null; sleep 5; echo "   without the dock: $(where | tr '\n' ',')"
+    js "panels().forEach(function(p){ p.widgets('org.kde.plasma.systemtray').forEach(function(w){ w.remove(); }); })" >/dev/null; sleep 5; echo "   and without the tray: $(where | tr '\n' ',')"
+    js "panels().forEach(function(p){ p.widgets('org.devium.privacy').forEach(function(w){ w.remove(); }); })" >/dev/null; sleep 5; echo "   and without the dots: $(where | tr '\n' ',')"
+    js "var p = new Panel; p.location = 'top'; p.height = 40; p.hiding = 'autohide'; p.addWidget('org.kde.plasma.digitalclock');" >/dev/null; sleep 6; echo "   a new one of KDE at the top: $(where | tr '\n' ',')"
+    devium-dock 1 >/dev/null; sleep 5
+fi
 moving() { qdbus6 org.kde.KWin /Effects activeEffects | grep -q devium-dock-hide; }
 for kind in shrink corner1 curtain pop; do
     extras "{\"hide_anim\": \"$kind\"}"; sleep 1

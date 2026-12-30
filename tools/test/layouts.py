@@ -74,6 +74,29 @@ assert not s.place(M.K + "systemtray", QPointF(400, 250)), "the tray can't go on
 assert s.place(M.V + "weather", QPointF(790, 490)) and s.layout_["desk"][0]["x"] + s.layout_["desk"][0]["cx"] <= 100
 QTest.keyClick(s, Qt.Key.Key_Delete)
 assert s.layout_["desk"] == []
+
+# like a design app: it snaps, stretches, copies and goes back
+s.place(M.V + "clock", QPointF(300, 200))
+s.nudge(0, 0)
+r = s.scene().desk[0]
+drag(r.center().toPoint(), QPoint(403, 250))
+d = s.layout_["desk"][0]
+assert abs(d["x"] + d["cx"] / 2 - 50) < .11, d
+drag(s.scene().desk[0].topLeft().toPoint(), s.scene().desk[0].topLeft().toPoint() + QPoint(-61, -47))
+big = dict(s.layout_["desk"][0])
+assert big["cx"] > d["cx"] - 1 and big["cy"] > 24, big
+QTest.keyClick(s, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+assert len(s.layout_["desk"]) == 2 and s.layout_["desk"][1]["x"] == round(big["x"] + 3, 1), s.layout_["desk"]
+QTest.keyClick(s, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+QTest.keyClick(s, Qt.Key.Key_Left)
+QTest.keyClick(s, Qt.Key.Key_Delete)
+assert s.layout_["desk"] == []
+QTest.keyClick(s, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+QTest.keyClick(s, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+QTest.keyClick(s, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+assert s.layout_["desk"] == [big], s.layout_["desk"]
+QTest.keyClick(s, Qt.Key.Key_Y, Qt.KeyboardModifier.ControlModifier)
+assert len(s.layout_["desk"]) == 2 and not s.grab().isNull()
 assert M.clean(s.layout_) == s.layout_
 print(f"   {len(M.PRESETS)} layouts, dragging and junk: fine")
 os._exit(0)

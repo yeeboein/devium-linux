@@ -127,6 +127,13 @@ def widget(v):
     return v if isinstance(v, str) and len(v) <= 100 and TYPE.fullmatch(v) else None
 
 
+def fine(v, low, high, other):
+    """The same with one digit behind the point, for things on the desktop."""
+    v = v if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else other
+    v = round(min(max(v, low), high), 1)
+    return int(v) if v == int(v) else v
+
+
 def clean(v):
     """A layout with every value checked, or None if it isn't one."""
     if not isinstance(v, dict) or not isinstance(v.get("bars"), list):
@@ -145,8 +152,8 @@ def clean(v):
         on_desk = []
         for d in v["desk"][:40]:
             if isinstance(d, dict) and widget(d.get("w")) and d["w"] not in BAR_ONLY:
-                cx, cy = num(d.get("cx"), 4, 100, 20), num(d.get("cy"), 4, 100, 20)
-                on_desk.append({"w": d["w"], "x": num(d.get("x"), 0, 100 - cx, 5), "y": num(d.get("y"), 0, 100 - cy, 5), "cx": cx, "cy": cy})
+                cx, cy = fine(d.get("cx"), 4, 100, 20), fine(d.get("cy"), 4, 100, 20)
+                on_desk.append({"w": d["w"], "x": fine(d.get("x"), 0, 100 - cx, 5), "y": fine(d.get("y"), 0, 100 - cy, 5), "cx": cx, "cy": cy})
     return {"bars": bars, "desk": on_desk}
 
 
