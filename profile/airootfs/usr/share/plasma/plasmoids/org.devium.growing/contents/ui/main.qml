@@ -66,7 +66,11 @@ PlasmoidItem {
             f.copy.task = f.task
             f.quiet = old && old.tip === f.tip ? old.quiet : f.tip ? quiet.createObject(root, {target: f.tip}) : null
             if (old && old.quiet && old.quiet !== f.quiet) old.quiet.destroy()
-            if (!old) f.item.transform = [f.hide]
+            if (!old) {
+                f.item.transform = [f.hide]
+                const tip = f.tip
+                if (tip && tip.toolTipVisibleChanged) tip.toolTipVisibleChanged.connect(on => root.popped(tip, on))
+            }
         }
         icons = found
         big.prepare()
@@ -100,8 +104,12 @@ PlasmoidItem {
             const at = placeOf(i), along = upright ? at.y : at.x, off = Math.abs(along - mouse), far = off / (size * 2.2)
             if (off < nearest && off < size * 1.1) { best = i; nearest = off }
             const more = Math.round(Math.min(size * 0.55, 36))
+            const thick = upright ? panel.width : panel.height, across = upright ? at.x : at.y
+            const fromEdge = edge === PlasmaCore.Types.BottomEdge || edge === PlasmaCore.Types.RightEdge ? across : thick - across
+            const fits = Math.max(0, Math.min(more, fromEdge - size / 2 - 3))      // how much bigger it can be inside the panel
             const near = far < 1 ? Math.pow(Math.cos(far * Math.PI / 2), 2) : 0
-            list.push({of: i, along: along, across: upright ? at.x : at.y, size: size, more: more, near: near, now: size + more * near * amount, push: 0})
+            list.push({of: i, along: along, across: across, size: size, more: more, near: near,
+                       now: size + (more + (fits - more) * below) * near * amount, push: 0})
         }
         // Big icons push the others aside. The spot under the mouse never moves, so you always click the one you see.
         list.sort((a, b) => a.along - b.along)
@@ -147,8 +155,15 @@ PlasmoidItem {
     Timer { id: again; interval: 300; running: true; onTriggered: root.follow() }
     Timer { id: away; interval: 60; onTriggered: if (root.amount <= 0) big.shut() }
 
-    // KDE's own pop-up with the name would say it twice. Open apps keep theirs: it shows their windows.
-    readonly property bool ownName: !!under && !(under.task && !under.task.model.IsLauncher)
+    // KDE's own pop-up with the name would say it twice. Open apps keep theirs: it shows their windows (one that is still
+    // starting has none yet).
+    readonly property bool ownName: !!under && !(under.task && under.task.model && (under.task.model.IsWindow || under.task.model.IsGroupParent))
+    // That pop-up sits right on the panel, so the icon grows only as far as the panel goes while it is there.
+    property var popup: null
+    property real below: popup && under && popup === under.tip && !ownName ? 1 : 0
+    Behavior on below { enabled: Kirigami.Units.longDuration > 1; NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
+    onBelowChanged: draw()
+    function popped(tip, on) { if (on) popup = tip; else if (popup === tip) popup = null }
     // One for each icon: a single one that moves along never gives the last pop-up back.
     Component {
         id: quiet
