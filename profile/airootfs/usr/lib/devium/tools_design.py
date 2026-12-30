@@ -193,7 +193,10 @@ class Editor(QDialog):
     def make_shelf(self):
         tabs = QTabWidget()
         tabs.setMinimumWidth(215)
-        tabs.setStyleSheet("QTabBar::tab { padding: 6px 8px; }")
+        tabs.setStyleSheet("QTabWidget::pane { border: 1px solid palette(mid); border-radius: 8px; top: 4px; } "
+                           "QTabBar::tab { padding: 6px 7px; border: none; border-radius: 8px; margin: 0 0 6px 0; background: transparent; } "
+                           "QTabBar::tab:hover { background: palette(button); } QTabBar::tab:selected { background: palette(mid); }")
+        tabs.tabBar().setDrawBase(False)
         tabs.setUsesScrollButtons(True)
         self.shots, self.lists = {}, {}
 
