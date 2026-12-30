@@ -72,7 +72,7 @@ if ($Window) {
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
     [xml]$look = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Build Devium" Width="820" Height="720" MinWidth="680" MinHeight="520" WindowStartupLocation="CenterScreen"
+        Title="Build Devium" Width="820" Height="720" MinWidth="680" MinHeight="460" WindowStartupLocation="CenterScreen"
         Background="#1d2129" Foreground="#e6e9ef" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
   <Window.TaskbarItemInfo><TaskbarItemInfo x:Name="Task"/></Window.TaskbarItemInfo>
   <Window.Resources>
@@ -115,6 +115,13 @@ if ($Window) {
     </Style>
     <Style x:Key="Head" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="15"/><Setter Property="Margin" Value="0,20,0,8"/></Style>
     <Style x:Key="Soft" TargetType="TextBlock"><Setter Property="Foreground" Value="#9aa3b2"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+        <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+          <Border CornerRadius="4" Background="#4a5363" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style TargetType="ProgressBar">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar">
         <Grid><Border x:Name="PART_Track" CornerRadius="7" Background="#2c323d"/>
@@ -169,7 +176,7 @@ if ($Window) {
       </StackPanel>
       <Expander x:Name="More" Header="Details" Foreground="#9aa3b2" Margin="0,12,0,0">
         <TextBox x:Name="Log" IsReadOnly="True" Background="#14171d" Foreground="#c5ccd8" BorderThickness="0" FontFamily="Consolas" FontSize="12" Padding="10" Margin="0,8,0,0"
-                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                 VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
       </Expander>
     </DockPanel>
   </Grid>
@@ -190,7 +197,7 @@ if ($Window) {
         @{ name = 'Put all the apps in'; when = '==> Building the ISO \('; from = 42; to = 62; minutes = 7 },
         @{ name = 'Pack it'; when = 'Parallel mksquashfs'; from = 62; to = 95; minutes = 9 },
         @{ name = 'Check it and save it'; when = '==> Copying the ISO'; from = 95; to = 100; minutes = 2 })
-    $now = @{ job = $null; at = 0; step = -1; since = (Get-Date); start = (Get-Date); share = 0.0; most = 0.0; tail = ''; file = ''; size = 0; dism = $null; note = ''; out = $(if ($Out) { $Out } else { Join-Path (Get-Downloads) 'Devium' }) }
+    $now = @{ asked = $null; asker = $null; speed = $null; iso = ''; job = $null; at = 0; step = -1; since = (Get-Date); start = (Get-Date); share = 0.0; most = 0.0; tail = ''; file = ''; size = 0; dism = $null; note = ''; out = $(if ($Out) { $Out } else { Join-Path (Get-Downloads) 'Devium' }) }
     $logFile = Join-Path $env:TEMP 'devium-build.txt'
     foreach ($s in $steps) {
         if (-not $s.name) { continue }
@@ -236,14 +243,29 @@ if ($Window) {
         $problem = Get-Problem
         if (-not $problem -and -not $enough) { $problem = "Building needs about $NeedGB GB of free space, and no drive has that much. Make some room and open this again." }
         Show 'Trouble' $problem; $ui.TroubleText.Text = "$problem"; $ui.Start.IsEnabled = -not $problem
-        $fast = Test-Fast
-        $pc = Get-CimInstance Win32_ComputerSystem
+        $ui.Facts.Text = 'Looking at how fast this computer can do it...'
+        if (-not $now.asked) {      # Windows takes some seconds to answer this, so not while you wait
+            $now.asker = [PowerShell]::Create().AddScript("function Test-Fast {$(${function:Test-Fast})}; Test-Fast; (Get-CimInstance Win32_ComputerSystem).HypervisorPresent")
+            $now.asked = $now.asker.BeginInvoke()
+            $look2.Start()
+        } elseif ($now.speed) { Show-Speed }
+    }
+    function Show-Speed {
+        $fast, $on = $now.speed
         $ui.SlowText.Text = if (-not $fast) { 'It will be slow (many hours), because a part of Windows is off: "Windows Hypervisor Platform". Windows asks for permission to turn it on, and you restart once.' }
             else { 'It may be slow: virtualization looks turned off in your BIOS. It is called Intel VT-x, AMD-V or SVM Mode there.' }
-        Show 'Slow' (-not $problem -and (-not $fast -or -not $pc.HypervisorPresent))
+        Show 'Slow' ($ui.Start.IsEnabled -and (-not $fast -or -not $on))
         Show 'TurnOn' (-not $fast)
         $ui.Facts.Text = "It takes about $(if ($fast) { 'half an hour on a fast computer, and a few hours on an old one' } else { 'a night this way' }). You can keep using your computer, and it won't fall asleep."
     }
+    $look2 = New-Object Windows.Threading.DispatcherTimer; $look2.Interval = [TimeSpan]::FromMilliseconds(300)
+    $look2.Add_Tick({
+        if (-not $now.asked.IsCompleted) { return }
+        $look2.Stop()
+        try { $a = @($now.asker.EndInvoke($now.asked)) } catch { $a = @() }
+        $now.speed = if ($a.Count -eq 2) { [bool]$a[0], [bool]$a[1] } else { $true, $true }      # no answer: don't say anything
+        Show-Speed
+    })
     function Start-Build {
         $env:DEVIUM_DO_EDITION = if ($ui.Xfce.IsChecked) { 'xfce' } elseif ($ui.Mac.IsChecked) { 'mac' } else { 'kdeplasma' }
         $env:DEVIUM_DO_VERSION = Get-Pill $ui.Versions
@@ -292,7 +314,7 @@ if ($Window) {
             $m = [regex]::Matches($now.tail, $how)
             if ($m.Count) { $g = $m[$m.Count - 1].Groups; $now.share = [double]$g[1].Value / $(if ($g[2].Value -eq '%') { 100 } else { [math]::Max(1, [double]$g[2].Value) }) }
             if ($now.tail.Length -gt 40000) { $now.tail = $now.tail.Substring($now.tail.Length - 20000) }
-            $clean = $new -replace '[^\r\n]*\r(?!\n)', ''      # only the last of a line that counts up
+            $clean = $new -replace '\r+\n', "`n" -replace '[^\r\n]*\r(?!\n)', ''      # only the last of a line that counts up
             if ($ui.Log.Text.Length -gt 400000) { $ui.Log.Text = $ui.Log.Text.Substring(200000) }
             $ui.Log.AppendText($clean); $ui.Log.ScrollToEnd()
         } while ($true)
@@ -358,10 +380,15 @@ if ($Window) {
     })
     $win.Add_ContentRendered({
         $dark = 1; [void][Devium.Native]::DwmSetWindowAttribute((New-Object Windows.Interop.WindowInteropHelper $win).Handle, 20, [ref]$dark, 4)
-        Read-Computer; Show-Choose
         $web.DownloadStringAsync([Uri]($Repo -replace '^https://github\.com/', 'https://api.github.com/repos/' -replace '\.git$', '' -replace '$', '/releases?per_page=10'))
     })
-    $ui.Where.Text = $now.out; $ui.Start.IsEnabled = $false
+    # its own icon instead of PowerShell's
+    $v = New-Object Windows.Media.DrawingVisual; $c = $v.RenderOpen()
+    $c.DrawRoundedRectangle($win.FindResource('Glow'), $null, (New-Object Windows.Rect 4, 4, 56, 56), 15, 15)
+    $c.DrawGeometry([Windows.Media.Brushes]::White, $null, [Windows.Media.Geometry]::Parse('M30,14 L36,14 L36,32 L43,32 L33,43 L23,32 L30,32 Z M18,46 L48,46 L48,51 L18,51 Z')); $c.Close()
+    $icon = New-Object Windows.Media.Imaging.RenderTargetBitmap 64, 64, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $icon.Render($v); $win.Icon = $icon
+    $win.Height = [math]::Min($win.Height, [Windows.SystemParameters]::WorkArea.Height)      # small laptops
+    Read-Computer; Show-Choose
     trap { [void][Windows.MessageBox]::Show("$_", 'Build Devium'); exit 1 }
     [void]$win.ShowDialog()
     exit 0

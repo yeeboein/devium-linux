@@ -15,7 +15,12 @@ function Find($from, $prop, $value, $seconds) {
 }
 function Click($id) { $e = Find $w $A::AutomationIdProperty $id 5; if (-not $e) { throw "no $id" }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Text($id) { $e = Find $w $A::AutomationIdProperty $id 3; if ($e) { $e.Current.Name } }
-function Answer($word) { $e = Find $A::RootElement $A::NameProperty $word 6; if (-not $e) { throw "no question with $word" }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function Answer($word) {      # the button of the question, not the words on it
+    $q = Find $w $A::ClassNameProperty '#32770' 6; if (-not $q) { $q = Find $A::RootElement $A::ClassNameProperty '#32770' 2 }; if (-not $q) { throw "no question" }
+    $c = New-Object Windows.Automation.AndCondition (New-Object Windows.Automation.PropertyCondition $A::NameProperty, $word), (New-Object Windows.Automation.PropertyCondition $A::ControlTypeProperty, ([Windows.Automation.ControlType]::Button))
+    $e = $q.FindFirst('Descendants', $c); if (-not $e) { throw "no $word" }
+    $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
 function Wait-For($pattern, $minutes) {
     $until = (Get-Date).AddMinutes($minutes)
     while ((Get-Date) -lt $until) {
@@ -31,7 +36,8 @@ try {
     Say ($LASTEXITCODE -eq 0) 'the black window goes away by itself'
     foreach ($i in 1..40) { $w = Find $A::RootElement $A::NameProperty 'Build Devium' 1; if ($w) { break } }
     Say $w 'the window opens'
-    Start-Sleep 6; Pic '1-choose'
+    $e = Find $w $A::AutomationIdProperty 'Start' 5; Say $e.Current.IsEnabled 'it can start right away'
+    Start-Sleep 9; Pic '1-choose'
     Say (Find $w $A::NameProperty 'Newest' 5) 'it can build the newest'
     Say ($null -ne ($w.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^Gamma \d' })) 'and the named versions'
     "drive and speed: $(Text 'Facts') $(Text 'SlowText')"
