@@ -19,7 +19,7 @@ os.makedirs(out, exist_ok=True)
 work = "/tmp/devium-shots"
 lists = [f"{HERE}/../../profile/packages.x86_64"] + ([f"{HERE}/../../editions/xfce/packages.x86_64"] if edition == "xfce" else [])
 subprocess.run(f"rm -rf {work}; mkdir -p {work}/share; cd {work}; bsdtar -xf {iso} arch/boot boot/syslinux; cp {HERE}/* share/; "
-               f"(cd {HERE}/../../profile/airootfs && tar czf {work}/share/devium.tgz usr/local/bin usr/lib/devium/*.py usr/share/kwin/scripts etc/xdg/autostart/devium-firstrun.desktop); "
+               f"(cd {HERE}/../../profile/airootfs && tar czf {work}/share/devium.tgz usr/local/bin usr/lib/devium/*.py usr/share/kwin/scripts usr/share/plasma/plasmoids etc/xdg/autostart/devium-firstrun.desktop); "
                f"cat {' '.join(lists)} > share/packages", shell=True, check=True, executable="/bin/bash")
 os.chdir(work)
 params = re.search(r"archisobasedir=\S+ archisosearchuuid=\S+", "".join(open(f, errors="ignore").read() for f in glob.glob("boot/syslinux/*.cfg")))[0]
@@ -137,7 +137,7 @@ def quit_apps():
 
 
 def app(name, command, *actions, secs=5, full=False):
-    if only and only != {"check"} and name not in only:
+    if only and not only & {"check", "dock"} and name not in only:
         return
     path = command.split()[0]
     if path.startswith("devium-") or path.startswith("/usr/lib/devium"):
@@ -179,7 +179,7 @@ else:
     vm.kill()
     sys.exit(1)
 time.sleep(18)
-tour = "check" if only == {"check"} else edition
+tour = next(iter(only & {"check", "dock"}), edition)
 exec(compile(open(f"{HERE}/tour_{tour}.py").read(), f"tour_{tour}.py", "exec"))
 vm.kill()
 os._exit(0)      # the web server goes with it
