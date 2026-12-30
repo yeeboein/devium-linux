@@ -35,3 +35,5 @@ CalendarWidget 1.0 CalendarWidget.qml
 BatteryWidget 1.0 BatteryWidget.qml
 LockItem 1.0 LockItem.qml
 LockBack 1.0 LockBack.qml
+ShapeView 1.0 ShapeView.qml
+Glow 1.0 Glow.qml

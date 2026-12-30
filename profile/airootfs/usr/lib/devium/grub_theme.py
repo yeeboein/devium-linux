@@ -2,7 +2,7 @@
 """Themes for the boot menu (GRUB): the list where you pick Devium or Windows. Devium Tools > Make it yours > Boot menu.
 
   devium-grub-theme                       the themes you can use
-  devium-grub-theme use NAME [PICTURE]    use one: normal, tux, mountains, side, accent, grey, black, picture, or one you added
+  devium-grub-theme use NAME [PICTURE]    use one: normal, tux, mountains, side, accent, grey, black, picture, mine, or one you added
   devium-grub-theme add ADDRESS|FILE      add one: a GitHub address, or a downloaded .zip / .tar file
   devium-grub-theme remove NAME           take out one you added
   devium-grub-theme off                   back to normal GRUB, which is what Devium comes with
@@ -26,7 +26,7 @@ HELPER = "/usr/lib/devium/devium-helper"
 SHARE = "/usr/share/devium"
 WALLPAPER = "/usr/share/wallpapers/DeviumLock/contents/images/1920x1080.jpg"
 STYLES = {"normal": "Normal GRUB (default)", "tux": "Tux", "mountains": "Mountains", "side": "Mountains, list on the left", "accent": "Your accent colours", "grey": "Devium grey", "black": "Black",
-          "picture": "Your own picture"}
+          "picture": "Your own picture", "mine": "Your own design"}
 Image.MAX_IMAGE_PIXELS = 80_000_000
 
 
@@ -536,6 +536,18 @@ def ready(name, picture="", w=1920, h=1080, a="#8fb4d8", b="#b4a7e0"):
     """The folder of a theme, prepared."""
     if name == "tux":
         return os.path.join(SHARE, "grub-themes", "tux")
+    if name == "mine":
+        import grub_design
+        import json
+        where = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "devium", "boot-menu")
+        try:
+            design = json.load(open(os.path.join(where, "design.json")))
+        except (OSError, ValueError):
+            raise Problem("You haven't designed one yet: Devium Tools > Make it yours > Boot menu > Design your own.")
+        try:
+            return grub_design.build(design, READY, max(640, min(w, 3840)), max(480, min(h, 2400)), where)
+        except (OSError, ValueError) as e:
+            raise Problem(f"Your design could not be made: {e}")
     if name in STYLES:
         if name == "picture" and not picture:
             raise Problem("Pick a picture first.")

@@ -20,7 +20,16 @@ Item {
     opacity: (item.opacity || 100) / 100 * shine
     property real shine: 1
     property real rise: 0
-    transform: Translate { y: v.rise * v.u }
+    property real aside: 0
+    property real spun: 0
+    transform: [Rotation { origin { x: v.width / 2; y: v.height / 2 } angle: v.spun }, Translate { x: v.aside * v.u; y: v.rise * v.u }]
+    SequentialAnimation on aside {
+        running: v.move && v.item.motion === "sway"; loops: Animation.Infinite
+        onRunningChanged: if (!running) v.aside = 0
+        NumberAnimation { to: 18; duration: 2400; easing.type: Easing.InOutSine }
+        NumberAnimation { to: -18; duration: 2400; easing.type: Easing.InOutSine }
+    }
+    NumberAnimation on spun { running: v.move && v.item.motion === "spin"; loops: Animation.Infinite; from: 0; to: 360; duration: 9000; onRunningChanged: if (!running) v.spun = 0 }
     SequentialAnimation on shine {
         running: v.move && v.item.motion === "breathe"; loops: Animation.Infinite
         onRunningChanged: if (!running) v.shine = 1
@@ -33,20 +42,49 @@ Item {
         NumberAnimation { to: 12; duration: 2400; easing.type: Easing.InOutSine }
         NumberAnimation { to: -12; duration: 2400; easing.type: Easing.InOutSine }
     }
-    Timer { interval: v.item.seconds ? 1000 : 5000; repeat: true; running: v.visible && ["clock", "date", "greeting"].indexOf(v.kind) >= 0; triggeredOnStart: true; onTriggered: v.now = new Date() }
+    Timer { interval: v.item.seconds ? 1000 : 5000; repeat: true; running: v.visible && ["clock", "date", "greeting"].indexOf(v.kind) >= 0 || v.kind === "text" && /[{]/.test(v.item.text || ""); triggeredOnStart: true; onTriggered: v.now = new Date() }
 
-    component Words: Text {
+    // the words with an edge and light around them
+    component Words: Item {
+        id: words
+        property string text: ""
+        property real size: 40 * v.k
+        property int weight: v.item.bold === false ? Font.Normal : Font.Bold
+        property bool even: false      // every number as wide
+        property real tight: 1
+        implicitWidth: ink.implicitWidth
+        implicitHeight: ink.implicitHeight
+        Repeater {
+            model: v.item.edge ? 12 : 0
+            One { of: words; required property int index; readonly property real by: v.item.edge / 100 * words.size; x: by * Math.cos(index * Math.PI / 6); y: by * Math.sin(index * Math.PI / 6); color: v.item.edge_colour || "#000000"; style: Text.Normal }
+        }
+        One { id: ink; of: words; visible: !light.visible }
+        Glow { id: light; anchors.fill: ink; source: ink; amount: v.item.glow || 0; colour: v.item.colour || "#ffffff"; u: v.u }
+    }
+    component One: Letters {
+        required property var of
+        text: v.item.caps ? of.text.toUpperCase() : of.text
+        big: of.size
+        font.weight: of.weight
+        font.features: of.even ? { "tnum": 1 } : ({})
+        lineHeight: of.tight
+    }
+    component Letters: Text {
         color: v.item.colour || "#ffffff"
+        font.italic: !!v.item.italic
+        property real big: 20
+        font.pixelSize: Math.max(6, big)
+        font.letterSpacing: (v.item.space || 0) / 100 * Math.max(6, big)
+        horizontalAlignment: v.item.align === "left" ? Text.AlignLeft : v.item.align === "right" ? Text.AlignRight : Text.AlignHCenter
         font.family: v.item.font || Theme.font
-        font.weight: v.item.bold === false ? Font.Normal : Font.Bold
         textFormat: Text.PlainText
         style: v.item.shadow === false ? Text.Normal : Text.Raised
         styleColor: "#50000000"
     }
     Loader {
         id: what
-        sourceComponent: v.kind === "clock" ? (v.item.face === "hands" ? hands : v.item.face === "stacked" ? stacked : digits)
-                       : v.kind === "date" ? day : v.kind === "greeting" ? hello : v.kind === "text" ? words : v.kind === "picture" ? picture : v.kind === "box" ? box
+        sourceComponent: v.kind === "clock" ? (v.item.face === "hands" ? hands : v.item.face === "stacked" ? stacked : v.item.face === "words" ? spoken : v.item.face === "flip" ? flip : digits)
+                       : v.kind === "date" ? day : v.kind === "greeting" ? hello : v.kind === "text" ? words : v.kind === "picture" ? picture : v.kind === "box" ? box : v.kind === "shape" ? shaped : v.kind === "me" ? me
                        : v.kind === "music" ? music : v.kind === "calendar" ? calendar : v.kind === "weather" ? (v.card ? weather : weatherLine)
                        : v.kind === "battery" ? (v.card ? battery : batteryLine) : null
         scale: v.card ? v.k : 1
@@ -58,18 +96,66 @@ Item {
         id: digits
         Words {
             text: v.hour() + Qt.formatTime(v.now, v.item.seconds ? ":mm:ss" : ":mm")
-            font.pixelSize: Math.max(6, 150 * v.k)
-            font.weight: v.item.face === "thin" ? Font.Light : v.item.bold === false ? Font.Normal : Font.Bold
-            font.features: { "tnum": 1 }
+            size: 150 * v.k
+            weight: v.item.face === "thin" ? Font.Light : v.item.bold === false ? Font.Normal : Font.Bold
+            even: true
         }
     }
     Component {
         id: stacked
         Words {
             text: (v.item.twelve ? v.hour() : Qt.formatTime(v.now, "HH")) + "\n" + Qt.formatTime(v.now, "mm")
-            font.pixelSize: Math.max(6, 170 * v.k)
-            lineHeight: 0.82
-            horizontalAlignment: Text.AlignHCenter
+            size: 170 * v.k
+            tight: 0.82
+        }
+    }
+    Component {
+        id: spoken      // "ten past four"
+        Words {
+            readonly property var numbers: ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
+            readonly property var past: ["", "five", "ten", "a quarter", "twenty", "twenty-five", "half"]
+            readonly property int five: Math.round((v.now.getHours() * 60 + v.now.getMinutes()) / 5) % 288
+            readonly property int part: five % 12
+            readonly property int full: Math.floor(five / 12) + (part > 6 ? 1 : 0)
+            text: part === 0 ? numbers[full % 12] + " o'clock" : past[part > 6 ? 12 - part : part] + (part > 6 ? " to " : " past ") + "\n" + numbers[full % 12]
+            size: 90 * v.k
+        }
+    }
+    Component {
+        id: flip      // every number on a card of its own
+        Row {
+            spacing: 10 * v.k
+            Repeater {
+                model: Qt.formatTime(v.now, v.item.twelve ? "hh:mm AP" : v.item.seconds ? "HH:mm:ss" : "HH:mm").replace(/ .*/, "").split("")
+                Rectangle {
+                    required property string modelData
+                    readonly property bool dots: modelData === ":"
+                    width: (dots ? 34 : 104) * v.k; height: 160 * v.k; radius: 14 * v.k
+                    color: dots ? "transparent" : "#d9161a20"
+                    Letters { anchors.centerIn: parent; text: parent.modelData; big: 128 * v.k; font.weight: v.item.bold === false ? Font.Normal : Font.Bold }
+                    Rectangle { visible: !parent.dots; anchors.centerIn: parent; width: parent.width; height: Math.max(1, 3 * v.k); color: "#80000000" }
+                }
+            }
+        }
+    }
+    Component {
+        id: shaped
+        ShapeView {
+            implicitWidth: (v.item.width || 100) * v.u; implicitHeight: (v.item.height || 100) * v.u
+            shape: v.item.shape || "square"; colour: v.item.colour || "#8fb4d8"; colour2: v.item.colour2 || colour; way: v.item.way || "across"
+            line: (v.item.line || 0) * v.u; round: v.item.round || 0; glow: v.item.glow || 0; u: v.u
+        }
+    }
+    Component {
+        id: me      // your own picture, the one you log in with
+        Item {
+            implicitWidth: 180 * v.k; implicitHeight: 180 * v.k
+            Image { id: face; anchors.fill: parent; source: v.feeds.me ? "file://" + v.feeds.me : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(512, 512); visible: false; layer.enabled: true }
+            Rectangle { id: hole; anchors.fill: parent; radius: Math.min(width, height) * (v.item.round ?? 50) / 100; visible: false; layer.enabled: true }
+            Rectangle { anchors.fill: parent; radius: hole.radius; color: Theme.accent; visible: face.status !== Image.Ready
+                Letters { anchors.centerIn: parent; text: (v.feeds.name || "?").charAt(0); big: 90 * v.k; font.weight: Font.Bold; color: "#ffffff" } }
+            MultiEffect { anchors.fill: parent; source: face; visible: face.status === Image.Ready; maskEnabled: true; maskSource: hole; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+            Rectangle { anchors.fill: parent; radius: hole.radius; color: "transparent"; border { width: (v.item.line || 0) * v.u; color: v.item.line_colour || "#ffffff" } }
         }
     }
     Component {
@@ -106,16 +192,21 @@ Item {
             Rectangle { anchors.centerIn: parent; width: 16 * v.k; height: width; radius: width / 2; color: Theme.accent }
         }
     }
-    Component { id: day; Words { text: Qt.formatDate(v.now, v.item.short ? "ddd d MMM" : "dddd d MMMM"); font.pixelSize: Math.max(6, 34 * v.k) } }
+    Component { id: day; Words { text: Qt.formatDate(v.now, v.item.short ? "ddd d MMM" : "dddd d MMMM"); size: 34 * v.k } }
     Component {
         id: hello
         Words {
             readonly property int h: v.now.getHours()
             text: (h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (v.item.name !== false && v.feeds.name ? ", " + v.feeds.name : "")
-            font.pixelSize: Math.max(6, 40 * v.k)
+            size: 40 * v.k
         }
     }
-    Component { id: words; Words { text: v.item.text || " "; font.pixelSize: Math.max(6, 40 * v.k) } }
+    function filled(t) {      // {name}, {time}, {date}, {day} and {battery} in your own words
+        const b = v.feeds.battery || {}
+        return t.replace(/[{](name|time|date|day|battery)[}]/g, (_all, what) => what === "name" ? v.feeds.name || "" : what === "time" ? Qt.formatTime(now, "HH:mm")
+            : what === "date" ? Qt.formatDate(now, "d MMMM") : what === "day" ? Qt.formatDate(now, "dddd") : b.battery === undefined || b.battery === null ? "" : b.battery + "%")
+    }
+    Component { id: words; Words { text: v.filled(v.item.text || " "); size: 40 * v.k } }
     Component {
         id: picture
         Item {
@@ -127,11 +218,13 @@ Item {
                 anchors.fill: parent
                 source: v.item.picture ? "file://" + (v.feeds.folder || "") + "/" + v.item.picture : ""
                 playing: v.move
+                mirror: !!v.item.flip
                 smooth: true; mipmap: true
                 visible: !v.item.round
             }
             Rectangle { id: shape; anchors.fill: parent; radius: Math.min(width, height) * (v.item.round || 0) / 100; visible: false; layer.enabled: true }
             MultiEffect { anchors.fill: parent; source: art; visible: !!v.item.round; maskEnabled: true; maskSource: shape; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+            Rectangle { anchors.fill: parent; radius: shape.radius; color: "transparent"; visible: !!v.item.line; border { width: (v.item.line || 0) * v.u; color: v.item.line_colour || "#ffffff" } }
         }
     }
     Component {
@@ -148,14 +241,14 @@ Item {
         }
     }
     Component { id: weather; WeatherView { width: implicitWidth; height: implicitHeight; info: v.feeds.weather || ({ ok: false, error: "The weather comes in a moment" }) } }
-    Component { id: weatherLine; Words { readonly property var w: v.feeds.weather || ({}); text: w.ok ? w.icon + " " + w.temp + "  " + w.text : " "; font.pixelSize: Math.max(6, 30 * v.k) } }
+    Component { id: weatherLine; Words { readonly property var w: v.feeds.weather || ({}); text: w.ok ? w.icon + " " + w.temp + "  " + w.text : " "; size: 30 * v.k } }
     Component { id: battery; BatteryView { width: implicitWidth; height: implicitHeight; info: v.feeds.battery || ({}) } }
     Component {
         id: batteryLine
         Words {
             readonly property var b: v.feeds.battery || ({})
             text: b.battery === undefined || b.battery === null ? " " : (b.charging ? "⚡ " : "🔋 ") + b.battery + "%"
-            font.pixelSize: Math.max(6, 26 * v.k)
+            size: 26 * v.k
         }
     }
     Component { id: music; NowPlayingView { width: implicitWidth; height: implicitHeight; info: v.feeds.music || ({}) } }

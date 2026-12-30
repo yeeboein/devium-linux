@@ -953,7 +953,7 @@ class BootMenu(Dialog):
                  X.label(T("The pictures here are close to the real thing. Using one asks for your password. If it doesn't work, your old menu stays."), "subtitle"))
         self.use_it = X.button(T("Use it"), self.go, True, "dialog-ok")
         self.drop = X.button(T("Remove it from this list"), self.remove, icon="edit-delete")
-        self.finish(self.use_it, X.button(T("Back to normal"), lambda: X.root(self, T("Boot menu"), "grub-theme", "off"), icon="edit-undo"), self.drop)
+        self.finish(X.button(T("Design your own…"), self.design, icon="draw-brush"), self.use_it, X.button(T("Back to normal"), lambda: X.root(self, T("Boot menu"), "grub-theme", "off"), icon="edit-undo"), self.drop)
         self.picked()
         QTimer.singleShot(0, self.fill)
 
@@ -971,7 +971,7 @@ class BootMenu(Dialog):
                     folder = os.path.join(self.shots.name, "t")
                     if name == "normal":
                         im = grub_theme.plain(416)
-                    elif name in grub_theme.STYLES and name != "tux":
+                    elif name in grub_theme.STYLES and name not in ("tux", "mine"):
                         im = grub_theme.preview(grub_theme.draw(name, folder, 960, 540, a, b, self.picture), 416, 960, 540)
                     else:
                         im = grub_theme.preview(grub_theme.ready(name), 416, 1280, 720, *([grub_theme.TUX_NAMES] if name == "tux" else []))
@@ -993,8 +993,15 @@ class BootMenu(Dialog):
         self.use_it.setEnabled(bool(n))
         self.drop.setVisible(bool(n) and n not in grub_theme.STYLES)
 
+    def design(self):
+        import tools_design
+        tools_design.Menu(self).exec()
+        self.fill("mine")
+
     def go(self):
         n = self.name()
+        if n == "mine" and not os.path.exists(os.path.join(L.CONFIG, "boot-menu", "design.json")):
+            return self.design()
         if n == "picture":
             f, _x = QFileDialog.getOpenFileName(self, T("Choose a picture"), L.HOME, T("Pictures") + PHOTOS)
             if not f:

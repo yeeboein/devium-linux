@@ -22,34 +22,17 @@ for f in "${py[@]}"; do
 done
 echo "   ${#py[@]} files"
 
-echo "== The \"A website says to type this\" box"
-python3 tools/test/paste_command.py || bad "tools/test/paste_command.py"
-
-echo "== Devium icons for new apps"
-python3 tools/test/auto_icons.py || bad "tools/test/auto_icons.py"
-
-echo "== Devium Tools opens"
-python3 tools/test/tools_opens.py || bad "tools/test/tools_opens.py"
-
-echo "== QML files are written right"
-python3 tools/test/qml_syntax.py || bad "a QML file"
-
-echo "== Your own dock, boot screen and lock screen"
-python3 tools/test/designs.py || bad "tools/test/designs.py"
-
-echo "== Keybind search and the tiling lock"
-python3 tools/test/keybinds_tiling.py || bad "tools/test/keybinds_tiling.py"
-echo "== Off on GNOME and the rest, on in KDE and Xfce"
-python3 tools/test/other_desktop.py || bad "tools/test/other_desktop.py"
-
-echo "== Layout maker"
-python3 tools/test/layouts.py || bad "tools/test/layouts.py"
-
-echo "== Apps from the AUR and GitHub"
-python3 tools/test/get_apps.py || bad "tools/test/get_apps.py"
-
-echo "== Boot menu themes"
-python3 tools/test/grub_theme.py || bad "tools/test/grub_theme.py"
+# these don't need each other: three at a time, and what they say in this order
+out=$(mktemp -d)
+names=("The \"A website says to type this\" box" "Devium icons for new apps" "Devium Tools opens" "QML files are written right" "Your own dock, boot screen, boot menu and lock screen"
+       "Keybind search and the tiling lock" "Off on GNOME and the rest, on in KDE and Xfce" "Layout maker" "Apps from the AUR and GitHub" "Boot menu themes")
+tests=(paste_command auto_icons tools_opens qml_syntax designs keybinds_tiling other_desktop layouts get_apps grub_theme)
+printf "%s\n" "${tests[@]}" | xargs -P 3 -L 1 bash -c 'python3 "tools/test/$2.py" > "$1/$2" 2>&1 && touch "$1/$2.ok"' _ "$out" 2>/dev/null
+for i in "${!tests[@]}"; do
+    echo "== ${names[i]}"; cat "$out/${tests[i]}" 2>/dev/null
+    [[ -e $out/${tests[i]}.ok ]] || bad "tools/test/${tests[i]}.py"
+done
+rm -rf "$out"
 
 echo "== The installer's settings (YAML, none empty)"
 python3 - <<'PY' || bad "profile/airootfs/etc/calamares"

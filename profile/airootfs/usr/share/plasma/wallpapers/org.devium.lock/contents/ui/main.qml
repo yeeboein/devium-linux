@@ -14,8 +14,9 @@ WallpaperItem {
     property var sys: ({})
     property var song: ({})
     property var sky: ({ok: false, error: "The weather comes in a moment"})
-    readonly property var feeds: ({name: design.name || "", folder: design.folder || "", battery: sys, music: song, weather: sky})
-    function has(kind) { return items.some(i => i.type === kind) }
+    readonly property var feeds: ({name: design.name || "", folder: design.folder || "", battery: sys, music: song, weather: sky, me: design.me || ""})
+    function has(kind) { return items.some(i => i.type === kind || kind === "battery" && i.type === "text" && /[{]battery[}]/.test(i.text)) }
+    KdeBox { screen: root.parent; item: root.items.find(i => i.type === "password") || ({}); u: root.height / 1080 }
 
     Binding { target: Theme; property: "accent"; value: Kirigami.Theme.highlightColor }
     Plasma5Support.DataSource {
@@ -40,12 +41,13 @@ WallpaperItem {
         picture: root.back.kind === "colour" ? "" : root.back.picture ? root.design.folder + "/" + root.back.picture : (root.design.ours || "/usr/share/wallpapers/DeviumLock/contents/images/1920x1080.jpg")
     }
     Repeater {
-        model: root.items
+        model: root.items.filter(i => i.type !== "password")
         LockItem {
             required property var modelData
             item: modelData
             feeds: root.feeds
             u: root.height / 1080
+            rotation: modelData.turn || 0
             x: root.width * modelData.x - width / 2
             y: root.height * modelData.y - height / 2
         }

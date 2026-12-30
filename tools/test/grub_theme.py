@@ -19,6 +19,13 @@ import grub_theme as g      # noqa: E402
 
 g.SHARE, g.WALLPAPER = root + "/share/devium", root + "/share/wallpapers/DeviumLock/contents/images/1920x1080.jpg"
 assert list(g.STYLES)[0] == "normal" and g.plain(200).size == (200, 112)
+try:
+    g.ready("mine")
+    raise SystemExit("there is no design of your own yet")
+except g.Problem:
+    pass
+os.makedirs(home + "/.config/devium/boot-menu")
+open(home + "/.config/devium/boot-menu/design.json", "w").write('{"items": [{"type": "text", "text": "Hello"}, {"type": "count"}]}')
 for name in list(g.STYLES)[1:]:
     d = g.ready(name, g.WALLPAPER, 1366, 768)
     text = open(d + "/theme.txt").read()

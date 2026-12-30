@@ -32,7 +32,9 @@ with tempfile.TemporaryDirectory() as tmp:
                       XDG_CURRENT_DESKTOP="KDE")
     sys.path.insert(0, usr + "/lib/devium")
     import boot_screen
+    import design_kit
     import devium_dock
+    import grub_design
     import dock_options as O
     import lock_screen
 
@@ -59,13 +61,20 @@ with tempfile.TemporaryDirectory() as tmp:
     # ---- the boot and lock designs
     bad = {"back": {"kind": "picture", "picture": "../../etc/shadow", "dim": 1e99, "top": "red"},
            "items": [{"type": "text", "text": "\"); evil(\"\n" * 40, "font": "a;b", "x": -5, "y": "z"}, {"type": "picture", "picture": "/etc/passwd"}, {"type": "shell"}, 3] + [{"type": "text", "text": "x"}] * 40}
-    for m in (boot_screen, lock_screen):
+    stays = {"boot_screen": ["password"], "lock_screen": ["password"], "grub_design": ["menu"]}      # you can always unlock and start your computer
+    for m in (boot_screen, lock_screen, grub_design):
         d = m.clean(bad)
-        check(m.__name__ + ": no picture from elsewhere", d["back"]["picture"] == "" and all(i["type"] == "text" for i in d["items"]))
+        check(m.__name__ + ": no picture from elsewhere", d["back"]["picture"] == "" and {i["type"] for i in d["items"]} == {"text", *stays[m.__name__]})
         check(m.__name__ + ": no more than fits", len(d["items"]) <= m.MOST and 0 <= d["items"][0]["x"] <= 1)
-        check(m.__name__ + ": clean twice is the same", m.clean(json.loads(json.dumps(d))) == d and m.clean(None)["items"] == [])
+        check(m.__name__ + ": clean twice is the same", m.clean(json.loads(json.dumps(d))) == d and [i["type"] for i in m.clean(None)["items"]] == stays[m.__name__])
         for key, (_name, design) in m.ready().items():
             check(f"{m.__name__}: {key}", design["items"] and m.clean(design) == design)
+        kind = {"boot_screen": "boot", "lock_screen": "lock", "grub_design": "grub"}[m.__name__]
+        for key, (_name, design) in design_kit.templates(kind, m).items():
+            plain = {k: v for k, v in design.items() if k != "make"}
+            check(f"{m.__name__}: template {key}", m.clean(plain) == plain and sum(i["type"] in stays[m.__name__] for i in design["items"]) == 1)
+    theme = open(os.path.join(grub_design.build(grub_design.clean({"items": [{"type": "count", "text": '%d" } evil {'}, {"type": "bar"}]}), tmp + "/grub", 1280, 720), "theme.txt")).read()
+    check("the boot menu has its list, seconds and bar", all(theme.count(w) == 1 for w in ("+ boot_menu", "+ label", "+ progress_bar")) and "evil {" in theme and '" }' not in theme)
 
     # ---- the editors and the pages
     loader = importlib.machinery.SourceFileLoader("devium_tools", usr + "/local/bin/devium-tools")
@@ -86,36 +95,63 @@ with tempfile.TemporaryDirectory() as tmp:
 
     import tools_design
     Image.new("RGB", (90, 60), "#cc3366").save(tmp + "/pic.jpg")
-    for cls, kinds in ((tools_design.Boot, boot_screen.KINDS), (tools_design.Lock, lock_screen.KINDS)):
-        e = cls(window.pages["yours"])
+    for cls, model in ((tools_design.Boot, boot_screen), (tools_design.Lock, lock_screen), (tools_design.Menu, grub_design)):
+        e, name = cls(window.pages["yours"]), cls.__name__
         e.show()
         e.choose = lambda e=e: e.take(tmp + "/pic.jpg")
-        tools_design.QInputDialog.getText = staticmethod(lambda *_a, **_k: ("Hi there", True))
-        for n in list(e.design["items"]):
-            e.pick(0)
-            e.remove()
+        items = lambda e=e: e.design["items"]
+        e.command("all")
+        e.remove()
+        check(f"{name}: one thing always stays", [i["type"] for i in items()] == stays[model.__name__])
+        kinds = [k for k in model.KINDS if k not in stays[model.__name__]]
         for kind in kinds:
             e.add(kind)
             app.processEvents()
-        kinds = list(kinds)
-        check(f"{cls.__name__}: everything can be added", [i["type"] for i in e.design["items"]] == kinds)
+        check(f"{name}: everything can be added", [i["type"] for i in items()] == stays[model.__name__] + kinds)
         shown = e.root.property("items")
         shown = shown.toVariant() if hasattr(shown, "toVariant") else shown
-        check(f"{cls.__name__}: and is shown", len(shown) == len(kinds))
-        for n in range(-1, len(kinds)):
-            e.pick(n)
+        check(f"{name}: and is shown", len(shown) == len(kinds) + 1)
+        for n in range(-1, len(items())):
+            e.pick([n])
             e.fill()
-        e.root.moved.emit(0, .25, .75)
-        check(f"{cls.__name__}: drag", (e.design["items"][0]["x"], e.design["items"][0]["y"]) == (.25, .75))
+        e.root.changed.emit('[{"n": 1, "x": 0.25, "y": 0.75, "turn": 30, "evil": 1}]')
+        check(f"{name}: drag and turn", (items()[1]["x"], items()[1]["y"], items()[1].get("turn")) == (.25, .75, 30) and "evil" not in items()[1])
         e.step(e.past, e.future)
-        check(f"{cls.__name__}: undo", e.design["items"][0]["y"] != .75)
-        check(f"{cls.__name__}: what you see is allowed", e.model.clean(e.design) == e.design)
+        check(f"{name}: undo", items()[1]["y"] != .75)
+        e.step(e.future, e.past)
+        check(f"{name}: and again", items()[1]["y"] == .75)
+        e.root.picked.emit("[1, 2]")
+        e.align("x", 0)
+        a, b = (items()[n]["x"] - e.box(n)[0] / 2 for n in (1, 2))
+        check(f"{name}: line up ({a:.3f}, {b:.3f})", abs(a - b) < .01)
+        many = len(items())
+        e.command("twice")
+        check(f"{name}: copies", len(items()) == many + 2 and e.chosen == [many, many + 1])
+        e.command("remove")
+        e.pick([1])
+        kind = items()[1]["type"]
+        e.layer(1, True)
+        check(f"{name}: to the front", items()[-1]["type"] == kind and e.chosen == [len(items()) - 1])
+        e.pin()
+        e.root.changed.emit("[]")
+        check(f"{name}: held in place", items()[-1]["fixed"])
+        if os.environ.get("SHOW"):
+            print([(x, y) for x, y in zip(e.model.clean(e.design)["items"], items()) if x != y][:2])
+        check(f"{name}: what you see is allowed", e.model.clean(e.design)["items"] == items())
         e.start = e.design
         design, used = e.write(tmp + "/out")
-        check(f"{cls.__name__}: your picture comes along", len(used) == 1)
+        check(f"{name}: your picture comes along", len(used) == 1)
         if os.environ.get("PICTURE"):
             app.processEvents()
-            e.grab().save(f"{os.environ['PICTURE']}-{cls.__name__}.png")
+            e.grab().save(f"{os.environ['PICTURE']}-{name}.png")
+        for key in list(e.ready)[1:4]:
+            e.start_from(key)
+            app.processEvents()
+        check(f"{name}: a ready design with its picture", e.design["back"]["kind"] == "picture" and os.path.exists(os.path.join(e.pictures, e.design["back"]["picture"])))
+        e.start = e.design
+        e.resize(620, 900)
+        app.processEvents()
+        check(f"{name}: fits in a narrow window ({e.minimumSizeHint().width()})", e.minimumSizeHint().width() <= 620)
         e.close()
 
     # ---- the dock page: change something, and everything back

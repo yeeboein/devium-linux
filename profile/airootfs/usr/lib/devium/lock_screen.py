@@ -7,7 +7,8 @@
   lock_screen.py weather      fetch the weather for it (a small timer runs this, only while the weather is on it)
   lock_screen.py status       "on" or "off"
 
-What you make is the background: KDE's own password box stays on top of it, so nothing here can lock you out or let anyone in.
+What you make is the background. The password box on top of it is always KDE's own: a design can only move and paint it, so nothing here can
+lock you out or let anyone in.
 The lock screen itself never goes online.
 """
 import json
@@ -20,7 +21,8 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from boot_screen import clean_value      # noqa: E402
+import boot_screen as B      # noqa: E402
+from boot_screen import clean_text, clean_value, one_password      # noqa: E402
 
 HOME = os.path.expanduser("~")
 CFG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
@@ -30,25 +32,32 @@ WEATHER = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cac
 UNITS = os.path.join(CFG, "systemd", "user")
 PLUGIN = "org.devium.lock"
 OURS = "/usr/share/wallpapers/DeviumLock/contents/images/1920x1080.jpg"
-MOST = 16
+MOST = 40
 PICTURE = re.compile(r"[0-9a-f]{16}\.(png|gif|jpg)")
-MOTIONS = {"still": "Still", "breathe": "Breathe", "float": "Float up and down"}
-FACES = {"big": "Big", "thin": "Big and thin", "stacked": "Hours above minutes", "hands": "With hands"}
+MOTIONS = {"still": "Still", "breathe": "Breathe", "float": "Float up and down", "sway": "Sway left and right", "spin": "Spin"}
+FACES = {"big": "Big", "thin": "Big and thin", "stacked": "Hours above minutes", "hands": "With hands", "words": "In words", "flip": "Flip cards"}
 LOOKS = {"small": "Just text", "card": "On a card"}
-COMMON = {"x": (.5, 0, 1), "y": (.5, 0, 1), "opacity": (100, 10, 100), "motion": ("still", MOTIONS)}
-LETTERS = {"colour": ("#ffffff",), "font": ("Noto Sans",), "bold": (True,), "shadow": (True,)}
+COMMON = {"x": (.5, 0, 1), "y": (.5, 0, 1), "opacity": (100, 10, 100), "motion": ("still", MOTIONS), "turn": (0, -180, 180), "fixed": (False,)}
+LETTERS = {"colour": ("#ffffff",), "font": ("Noto Sans",), "bold": (True,), "shadow": (True,), **{k: v for k, v in B.FANCY.items() if k != "align"}}
 KINDS = {
     "clock": {"size": (100, 20, 400), "face": ("big", FACES), "twelve": (False,), "seconds": (False,), **LETTERS},
     "date": {"size": (100, 30, 400), "short": (False,), **LETTERS, "bold": (False,)},
     "greeting": {"size": (100, 30, 400), "name": (True,), **LETTERS},
-    "text": {"size": (100, 30, 500), "text": ("Hello",), **LETTERS},
-    "picture": {"size": (100, 10, 500), "picture": ("",), "round": (0, 0, 50)},
+    "text": {"size": (100, 30, 500), "text": ("Hello",), **LETTERS, "align": B.FANCY["align"]},
+    "picture": {"size": (100, 10, 500), "picture": ("",), "round": (0, 0, 50), **B.FRAME},
+    "shape": B.SHAPE,
+    "me": {"size": (100, 20, 400), "round": (50, 0, 50), "line": (0, 0, 30), "line_colour": ("#ffffff",)},
     "weather": {"size": (100, 40, 250), "look": ("card", LOOKS), "place": ("",), "imperial": (False,), "colour": ("#ffffff",)},
     "battery": {"size": (100, 40, 250), "look": ("card", LOOKS), "colour": ("#ffffff",)},
     "music": {"size": (100, 40, 250)},
     "calendar": {"size": (100, 40, 250)},
     "box": {"width": (420, 20, 1900), "height": (220, 4, 1060), "round": (28, 0, 200), "colour": ("#10141a",), "colour2": ("#10141a",), "see": (45, 0, 95)},
+    # KDE's own password box: it stays KDE's, only its place and its looks are yours. There is always exactly one
+    "password": {"look": ("kde", {"kde": "KDE's own", "own": "Yours"}), "width": (400, 160, 1200), "height": (52, 30, 160), "round": (50, 0, 50), "colour": ("#ffffff",), "see": (85, 0, 100),
+                 "line": (0, 0, 12), "line_colour": ("#ffffff",), "ink": ("#ffffff",), "font": ("Noto Sans",), "text": ("Password",), "align": ("center", {"left": "Left", "center": "Middle"}),
+                 "arrow": (False,), "eye": (False,), "person": (False,), "buttons": (True,), "bottom": (True,), "soft": (True,)},
 }
+PASSWORD = {"type": "password", "x": .5, "y": .56}
 BACK = {"kind": ("picture", {"picture": "A picture", "colour": "Colours"}), "picture": ("",), "blur": (0, 0, 100), "dim": (15, 0, 90),
         "top": ("#3a5670",), "bottom": ("#141a22",)}
 
@@ -68,14 +77,11 @@ def clean(design):
         if one["type"] == "picture" and not PICTURE.fullmatch(one["picture"]):
             continue
         for k in ("text", "place"):
-            if k in one:
+            if k in one and one["type"] != "text":
                 one[k] = re.sub(r"[\x00-\x1f]", " ", one[k])[:80].strip()
-        if one.get("text") == "":
-            one["text"] = " "
-        if "font" in one and not re.fullmatch(r"[\w .+-]{1,60}", one["font"]):
-            one["font"] = "Noto Sans"
-        items.append(one)
-    return {"back": back, "items": items[:MOST]}
+        items.append(clean_text(one))
+    normal = {**PASSWORD, **{k: rule[0] for k, rule in {**COMMON, **KINDS["password"]}.items() if k not in PASSWORD}}
+    return {"back": back, "items": one_password(items, normal, MOST)}
 
 
 def ready():
@@ -116,6 +122,12 @@ def on():
         return False
 
 
+def my_picture():
+    """The picture you log in with, or ""."""
+    import getpass
+    return next((f for f in (f"/var/lib/AccountsService/icons/{getpass.getuser()}", os.path.join(HOME, ".face.icon"), os.path.join(HOME, ".face")) if os.access(f, os.R_OK)), "")
+
+
 def write(design, folder=None, pictures=PICTURES):
     """Tell KDE's lock screen to use this design. folder: other settings than yours (to try it out)."""
     name = ""
@@ -124,7 +136,7 @@ def write(design, folder=None, pictures=PICTURES):
         name = (pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0] or pwd.getpwuid(os.getuid()).pw_name).split()[0]
     except (KeyError, IndexError):
         pass
-    text = json.dumps({**design, "folder": pictures, "name": name[:1].upper() + name[1:], "ours": OURS, "weather": WEATHER})
+    text = json.dumps({**design, "folder": pictures, "name": name[:1].upper() + name[1:], "ours": OURS, "weather": WEATHER, "me": my_picture()})
     ok = kset(["Greeter", "Wallpaper", PLUGIN, "General"], "Design", text, folder) and kset(["Greeter"], "WallpaperPlugin", PLUGIN, folder)
     # its own clock and music would be there twice
     kset(["Greeter", "LnF", "General"], "alwaysShowClock", "false", folder)

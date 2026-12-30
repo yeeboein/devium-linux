@@ -7,7 +7,7 @@ if [[ ${1:-} != go ]]; then
     ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium; ln -s $R/local/bin/devium-* /usr/local/bin/
     for w in $R/share/plasma/plasmoids/org.devium.*; do ln -s "$w" /usr/share/plasma/plasmoids/; done
     mkdir -p /usr/share/kwin/effects; for w in $R/share/kwin/effects/*; do ln -s "$w" /usr/share/kwin/effects/; done
-    useradd -m t; pacman -Q plasma-workspace layer-shell-qt
+    useradd -m t; echo t:letmein | chpasswd; pacman -Q plasma-workspace layer-shell-qt
     cp "$0" /tmp/test.sh; chmod a+rw /dev/dri/* 2>/dev/null; exec runuser -u t -- bash /tmp/test.sh go
 fi
 export HOME=/home/t XDG_RUNTIME_DIR=/tmp/rt LANG=C.UTF-8 XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 LIBGL_ALWAYS_SOFTWARE=1 QT_FORCE_STDERR_LOGGING=1
