@@ -29,7 +29,7 @@ where() {      # every panel and every window over it, as KWin sees them
 }
 kde() {
 rm -f $XDG_RUNTIME_DIR/bus; dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork
-QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true" kwin_wayland --virtual --width 1600 --height 900 --socket wayland-5 --no-lockscreen >/tmp/kwin.log 2>&1 & sleep 4
+KWIN_EFFECTS_FORCE_ANIMATIONS=1 QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true" kwin_wayland --virtual --width 1600 --height 900 --socket wayland-5 --no-lockscreen >/tmp/kwin.log 2>&1 & sleep 4
 kill -0 $! 2>/dev/null && [[ -S $XDG_RUNTIME_DIR/wayland-5 ]] || { echo "KWin did not start"; tail -20 /tmp/kwin.log; exit 1; }
 qdbus6 org.kde.KWin /KWin supportInformation | grep -i "^Compositing Type\|OpenGL renderer"
 export WAYLAND_DISPLAY=wayland-5 QT_QPA_PLATFORM=wayland XDG_SESSION_TYPE=wayland; dbus-update-activation-environment --all 2>/dev/null

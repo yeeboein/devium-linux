@@ -69,6 +69,7 @@ P
 if [[ ${PART:-places} == places ]]; then
 for side in left top right; do extras "{\"edge\": \"$side\"}"; sleep 3; to 0; is "on the $side: grows" 'v["lifted"] and v["now"][0] > 1.25 * v["icon"] and v["icon"] >= 24' 1.5; pic "9-$side"; away; sleep .6; done
 extras '{"edge": "bottom", "corner_tl": 100, "corner_tr": 0, "corner_bl": 0, "corner_br": 100, "hide": "autohide", "hide_anim": "shrink", "hide_ms": 1500, "show_ms": 1500}'; sleep 4
+echo "hides: $(js "panels().forEach(function(p){ print(p.location + ' ' + p.hiding + ' '); })") effects: $(qdbus6 org.kde.KWin /Effects org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects listOfEffects | tr ' ' '\n' | grep devium)"
 [[ $(qdbus6 org.kde.KWin /Effects isEffectLoaded devium-dock-hide) == true && $(qdbus6 org.kde.KWin /Effects isEffectLoaded slidingpopups) == false ]]; say $? "our way of hiding is on, KDE's is off"
 moving() { qdbus6 org.kde.KWin /Effects activeEffects | grep -q devium-dock-hide; }
 for kind in shrink corner1 curtain pop; do
@@ -76,10 +77,11 @@ for kind in shrink corner1 curtain pop; do
     mouse 800 880 800 899 801 899 800 899; sleep .5; moving; say $? "$kind: comes back"; pic "10-$kind-back"; sleep 2.5
     away; ok=1; for _ in $(seq 12); do sleep .15; moving && { ok=0; break; }; done; sleep .5; pic "10-$kind-away"; say $ok "$kind: goes away"; sleep 2
     moving && say 1 "$kind: it never ends"
+    echo "   the dock is at: $(where | tr '\n' ',')"
 done
 extras '{"hide_anim": "kde", "hide": "none"}'; sleep 2
 [[ $(qdbus6 org.kde.KWin /Effects isEffectLoaded devium-dock-hide) == false && $(qdbus6 org.kde.KWin /Effects isEffectLoaded slidingpopups) == true ]]; say $? "KDE's own way is back"
-sleep 2; pic 11-corners
+sleep 2; pic 11-corners; is "the icons are there after all that hiding" 'not v["lifted"] and not v["shown"]'
 fi
 if [[ ${PART:-styles} == styles ]]; then
 # a dock from gamma5.5: KDE's list of apps with a second widget over it

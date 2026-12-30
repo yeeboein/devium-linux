@@ -435,6 +435,7 @@ Item {
         }
         function shut() {
             shown = false
+            if (lifted) dock.lifted(false)
             if (!dock.wayland && !dock.root.onDesktop) x = -5000 - width
         }
         function fits() {
@@ -463,7 +464,7 @@ Item {
             dock.mouse -= dock.upright ? dy : dx      // the panel moved, the mouse didn't
             fits()
         }
-        onFrameSwapped: if (shown && !lifted) { if (++frames >= 3) dock.lifted(true); else requestUpdate() }
+        onFrameSwapped: if (shown && !lifted && dock.amount > 0) { if (++frames >= 3) dock.lifted(true); else requestUpdate() }
     }
     readonly property alias big: big
 
