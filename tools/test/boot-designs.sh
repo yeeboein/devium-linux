@@ -49,7 +49,7 @@ if [[ $WHAT == boot ]]; then
         shot "$key"; c=$(magick "/tmp/shots/$key.png" -format %k info:)
         timeout 3 plymouth --ping; say $? "$key is on the screen ($c colours)"; [[ $c -gt 40 || $key == empty ]]; say $? "   and there is something to see"
         # a colour that turned over: neighbours that are completely different, all over the picture
-        n=$(magick "/tmp/shots/$key.png" \( +clone -roll +0+1 \) -compose difference -composite -colorspace gray -threshold 25% -format '%[fx:int(mean*100)]' info:); [[ ${n:-0} -lt 20 ]]; say $? "   without stripes ($n %)"
+        n=$(magick "/tmp/shots/$key.png" \( +clone -roll +0+1 \) -compose difference -composite -separate -evaluate-sequence max -threshold 60% -format '%[fx:int(mean*100)]' info:); [[ ${n:-0} -lt 20 ]]; say $? "   without stripes ($n %)"
         (timeout 5 plymouth ask-for-password --prompt="Password" --command="cat" > /tmp/typed 2>&1 &); sleep 1; xdotool type --delay 60 hello 2>/dev/null; sleep .5; shot "$key-password"
         diff=$(magick compare -metric AE "/tmp/shots/$key.png" "/tmp/shots/$key-password.png" null: 2>&1 | grep -o '^[0-9.e+]*'); awk "BEGIN { exit !(${diff:-0} > 300) }"; say $? "   the password box comes ($diff)"
         timeout 3 plymouth quit; sleep .4; e=$(grep -ai "parser error\|unexpected\|failed to parse\|execution error" /tmp/ply.log | head -4); [[ -z $e ]]; say $? "   no errors $e"; kill $p 2>/dev/null; wait $p 2>/dev/null
