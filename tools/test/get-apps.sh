@@ -45,6 +45,11 @@ else
     echo hi | ~/.local/bin/hexyl | head -3; check ${PIPESTATUS[1]} "   it runs"; grep -q Terminal=true $E/devium-github-sharkdp__hexyl.desktop; check $? "   it opens in a terminal"
     one gabrielecirulli/2048 gabrielecirulli__2048 "a web game"; [[ -f $A/gabrielecirulli__2048/index.html ]]; check $? "   its page is there"
     one sharkdp/hexyl sharkdp__hexyl "built from Rust code" --way=source; echo hi | $A/sharkdp__hexyl/hexyl >/dev/null; check $? "   it runs"
+    # Rust the way Devium Configure installs it: rustup, with its compiler (or none at all) in your home folder
+    pacman -Q rust 2>/dev/null && sudo pacman -Rdd --noconfirm rust >/dev/null; sudo pacman -S --noconfirm rustup >/dev/null
+    one sharkdp/hexyl sharkdp__hexyl "built from Rust code, with rustup" --way=source; echo hi | $A/sharkdp__hexyl/hexyl >/dev/null; check $? "   it runs"
+    [[ ! -e ~/.rustup/toolchains ]]; check $? "   your own Rust is left alone"
+    yes | sudo pacman -S rust >/dev/null 2>&1; cargo --version; check $? "   Rust from Arch can take its place"
     one charmbracelet/glow charmbracelet__glow "built from Go code" --way=source; $A/charmbracelet__glow/glow --version; check $? "   it runs"
     one httpie/cli httpie__cli "a Python program" --way=source; p=$(python3 -c "import json;print(json.load(open('$A/httpie__cli/app.json'))['command'][0])"); $A/httpie__cli/$p --version; check $? "   it runs ($p)"
     one electron/electron-quick-start electron__minimal-repro "an Electron app (it was renamed on GitHub)" --way=source; opens electron__minimal-repro; check $? "   it opens a window"

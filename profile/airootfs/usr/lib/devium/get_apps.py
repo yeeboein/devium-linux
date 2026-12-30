@@ -124,6 +124,14 @@ def boxed(folder, *cmd, net=True, final=None, env=None, quiet=False, cwd=None):
     return subprocess.run(argv, env=keep, stdin=subprocess.DEVNULL, **pipe).returncode == 0
 
 
+def rust_ready(work):
+    """Rust from rustup keeps its compiler in your home folder, which the closed box can't see: the box gets its own."""
+    if shutil.which("rustup") and not boxed(work, "rustup", "default", quiet=True):
+        step("Getting Rust ready")
+        if not (boxed(work, "rustup", "set", "profile", "minimal", quiet=True) and boxed(work, "rustup", "default", "stable")):
+            raise Problem("Rust could not be downloaded. Check your internet and try again.")
+
+
 def workspace(need_gb=2):
     clean_up()
     if not shutil.which("bwrap"):
@@ -401,6 +409,8 @@ def build(r, work):
     if keys:
         say("Getting the maker's signing key")
         boxed(work, "gpg", "--batch", "--keyserver", "hkps://keyserver.ubuntu.com", "--recv-keys", *keys, quiet=True)
+    if any(re.match(r"(rust|rustup|cargo)([<>=]|$)", n) for n in r.needs()):
+        rust_ready(work)
     # in the box only you exist, so files can't really be given to root: pretending is enough for a package
     env = {"PKGDEST": out, "PKGEXT": ".pkg.tar.zst", "FAKEROOTDONTTRYCHOWN": "1"}
     if not boxed(work, "makepkg", "--nocheck", "--noconfirm", "--noprogressbar", env=env, cwd=r.folder):
@@ -905,6 +915,7 @@ def build_source(v, kind, work, new, final):
         return ["venv/bin/python", "code/" + start], {**about, "cwd": "code"}
     if kind == "rust":
         tools("rust", "base-devel")
+        rust_ready(work)
         step("Building it (this can take a while)")
         if not boxed(work, "cargo", "build", "--release", cwd=code):
             raise Problem("It could not be built. Its README may say what else it needs.")

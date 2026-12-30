@@ -22,6 +22,7 @@
 - **"Like a Mac" layout:** its icons grow now, and the apps button has a Devium icon.
 - **Fixed:** building Devium on Windows could stop with "Kernel panic ... IO-APIC + timer doesn't work". Download
   `build-on-windows.cmd` again to get the fix.
+- **Fixed:** GitHub and AUR apps made with Rust could stop with "rustup could not choose a version of cargo to run".
 - **Fixed on KDE:** apps open where you left them again, and swiping past the last workspace makes a new one again.
 - **Fixed on KDE:** after picking a dock or a layout, your pinned apps show straight away, instead of one blank icon
   until you log in again.
