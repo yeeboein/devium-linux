@@ -56,8 +56,9 @@ function Read-New($file, [long]$from) {      # what came into a file that is sti
     } finally { $s.Close() }
 }
 function Get-Reason($log) {      # the reason in normal words
-    if ($log -match 'No space left on device|not enough free disk space|I/O error') { return 'The drive is full. Make some room and try again.' }
+    $from = $log.LastIndexOf('==> Getting the build tools'); if ($from -ge 0) { $log = $log.Substring($from) }      # not what Linux says while it starts
     if ($log -match 'Remote branch .* not found') { return 'That version does not exist.' }
+    if ($log -match 'No space left on device|not enough free disk space|I/O error') { return 'The drive is full. Make some room and try again.' }
     if ($log -match 'invalid or corrupted (package|database)|is unknown trust') { return 'A download was damaged, or Arch Linux is updating its servers right now. Try again in an hour.' }
     if ($log -match 'Could not resolve host|failed retrieving file|failed to synchronize|Connection timed out|Failed to connect|Failure while downloading|Operation too slow') { return "A download didn't work. Check your internet and try again. What you already have is kept." }
     if ($log -match 'Out of memory|oom-kill') { return 'There was not enough memory. Close other programs and try again.' }

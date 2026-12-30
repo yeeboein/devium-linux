@@ -54,6 +54,8 @@ try {
     "a version that doesn't exist, in the console:"
     $said = cmd.exe /c "$PWD\build-on-windows.cmd -Edition xfce -Version nothere99 -Yes 2>&1" | Out-String
     Say ($LASTEXITCODE -eq 1 -and $said -match 'Stopped: That version does not exist') "a clear reason: $([regex]::Match($said, 'Stopped:.*').Value)"
+    "lines about the disk:"; $said -split "[\r\n]+" | Select-String 'No space left|not enough free disk|I/O error|EXT4-fs|blk_update' | Select-Object -First 12
+    "the end:"; $said -split "[\r\n]+" | Select-Object -Last 15
 } catch { "WRONG  $_ $($_.ScriptStackTrace)"; $bad = 1; Pic '9-wrong' }
 "the end of the log:"; if ($log) { ($log -replace '\x1b\[[0-9;?]*[a-zA-Z]', '') -split "[\r\n]+" | Select-Object -Last 12 }; Get-Content "$env:TEMP\devium-build.txt.2" -ErrorAction SilentlyContinue | Select-String -NotMatch '#|%' | Select-Object -Last 8
 Get-ChildItem "$env:LOCALAPPDATA\DeviumBuild" -ErrorAction SilentlyContinue | Format-Table Name, Length
