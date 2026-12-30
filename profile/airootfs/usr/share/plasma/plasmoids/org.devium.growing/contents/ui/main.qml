@@ -64,6 +64,11 @@ PlasmoidItem {
             f.copy = old ? old.copy : grown.createObject(big.contentItem)
             f.copy.icon = f.icon
             f.copy.task = f.task
+            if (!old) {      // its picture is ready before you come
+                f.copy.size = Math.min(f.icon.width, f.icon.height)
+                f.copy.more = Math.round(Math.min(f.copy.size * 0.55, 36))
+                f.copy.now = f.copy.size
+            }
             f.quiet = old && old.tip === f.tip ? old.quiet : f.tip ? quiet.createObject(root, {target: f.tip}) : null
             if (old && old.quiet && old.quiet !== f.quiet) old.quiet.destroy()
             if (!old) {
@@ -133,7 +138,7 @@ PlasmoidItem {
             c.near = e.near
             c.along = e.along + e.push
             c.across = e.across
-            e.of.hide.xScale = big.drawn ? 0 : 1
+            e.of.hide.xScale = c.seen >= 3 ? 0 : 1      // only once the big one is really on the screen, so nothing blinks
         }
         if ((under ? under.item : null) !== (best ? best.item : null)) under = best
     }
@@ -148,11 +153,12 @@ PlasmoidItem {
         const lists = []
         const seek = (item) => { if (/^TaskList/.test(item.toString())) lists.push(item); else for (const c of item.children) seek(c) }
         for (const c of row.children) if (plugin(c) === "org.kde.plasma.icontasks") seek(c)
-        for (const l of lists) l.childrenChanged.connect(() => soon.restart())
+        for (const l of lists) l.childrenChanged.connect(() => { fresh = 12; soon.restart() })
         soon.restart()
         if (!lists.length && tries++ < 20) again.restart()
     }
     property int tries: 0
+    property int fresh: 0      // KDE gives an app that starts a new icon: look again a few times, or the big one is gone for a moment
     Timer { id: soon; interval: 60; onTriggered: root.collect() }
     Timer { id: again; interval: 300; running: true; onTriggered: root.follow() }
     Timer { id: away; interval: 60; onTriggered: if (root.amount <= 0) big.shut() }
@@ -216,7 +222,10 @@ PlasmoidItem {
         interval: 33
         repeat: true
         running: root.amount > 0
-        onTriggered: { big.follow(); root.draw() }
+        onTriggered: {
+            big.follow()
+            if (root.fresh > 0) { root.fresh--; root.collect() } else root.draw()
+        }
     }
 
     Component {      // one for each icon, and it stays with that icon: nothing is loaded again while the mouse moves
@@ -231,7 +240,9 @@ PlasmoidItem {
             property real near: 0
             property real along: 0
             property real across: 0
-            visible: big.shown && size > 0
+            property int seen: 0       // how many times it was drawn
+            visible: size > 0
+            opacity: big.shown ? 1 : 0
             width: now
             height: now
             z: near
@@ -275,7 +286,6 @@ PlasmoidItem {
         id: big
         readonly property int beyond: root.upright ? 340 : 72          // how far it reaches past the panel: the grown part and the name
         property bool shown: false
-        property bool drawn: false                // only then the icons on the panel hide, so nothing blinks
         property int left: 0                      // where the panel's corner is in this window
         property int top: 0
         property int panelX: 0                    // where the panel was; on Wayland this window doesn't know its own place
@@ -299,7 +309,8 @@ PlasmoidItem {
             visible = true
         }
         function shut() {
-            shown = drawn = false
+            shown = false
+            for (const i of root.icons) i.copy.seen = 0
             if (!root.wayland) x = -5000 - width
         }
         function fits() {
@@ -326,7 +337,13 @@ PlasmoidItem {
             root.mouse -= root.upright ? dy : dx      // the panel moved, the mouse didn't
             fits()
         }
-        onFrameSwapped: if (shown && !drawn) { drawn = true; root.draw() }
+        onFrameSwapped: {
+            const waiting = shown ? root.icons.filter(i => i.copy.seen < 3) : []
+            if (!waiting.length) return
+            for (const i of waiting) i.copy.seen++
+            root.draw()
+            requestUpdate()
+        }
 
         Rectangle {
             id: name
@@ -364,7 +381,7 @@ PlasmoidItem {
             if (i.quiet) i.quiet.destroy()
             if (i.copy) i.copy.destroy()
         }
-        watch.parent = root
+        watch.enabled = false
         colours.destroy()
     }
 }

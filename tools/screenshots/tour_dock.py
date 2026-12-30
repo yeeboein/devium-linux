@@ -1,5 +1,5 @@
 # Not single pictures but little films of the dock with growing icons: does anything blink, jump or stay behind?
-# ONLY=dock take.py ISO kde OUT   Each film is one picture with the frames in order: left column first, then the right one.
+# ONLY=dock take.py ISO kde OUT   Each film is one picture with the frames in order: left, right, then the next row.
 PACE = 0.035     # seconds for each frame
 BAND = 210      # how much of the bottom of the screen
 
