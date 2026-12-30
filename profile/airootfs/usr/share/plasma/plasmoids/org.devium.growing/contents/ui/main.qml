@@ -261,6 +261,8 @@ PlasmoidItem {
         property bool drawn: false                // only then the icons on the panel hide, so nothing blinks
         property int left: 0                      // where the panel's corner is in this window
         property int top: 0
+        property int panelX: 0                    // where the panel was; on Wayland this window doesn't know its own place
+        property int panelY: 0
         // X11 only lets clicks through if that is asked for while the window is open, and forgets it when it closes.
         // So there it stays open, out of sight, until it is needed.
         property bool through: root.wayland
@@ -291,14 +293,18 @@ PlasmoidItem {
             }
             width = root.upright ? p.width + beyond : s.width
             height = root.upright ? s.height : p.height + beyond
-            x = root.upright ? p.x - (root.edge === PlasmaCore.Types.RightEdge ? beyond : 0) : s.virtualX
-            y = root.upright ? s.virtualY : p.y - (root.edge === PlasmaCore.Types.BottomEdge ? beyond : 0)
-            left = p.x - x
-            top = p.y - y
-            layer.item.place(big, x - s.virtualX, y - s.virtualY)
+            const atX = root.upright ? p.x - (root.edge === PlasmaCore.Types.RightEdge ? beyond : 0) : s.virtualX
+            const atY = root.upright ? s.virtualY : p.y - (root.edge === PlasmaCore.Types.BottomEdge ? beyond : 0)
+            x = atX
+            y = atY
+            panelX = p.x
+            panelY = p.y
+            left = p.x - atX
+            top = p.y - atY
+            layer.item.place(big, atX - s.virtualX, atY - s.virtualY)
         }
         function follow() {
-            const p = root.panel, dx = p.x - x - left, dy = p.y - y - top
+            const dx = root.panel.x - panelX, dy = root.panel.y - panelY
             if (dx === 0 && dy === 0) return
             root.mouse -= root.upright ? dy : dx      // the panel moved, the mouse didn't
             fits()
