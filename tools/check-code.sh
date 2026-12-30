@@ -45,6 +45,28 @@ python3 tools/test/get_apps.py || bad "tools/test/get_apps.py"
 echo "== Boot menu themes"
 python3 tools/test/grub_theme.py || bad "tools/test/grub_theme.py"
 
+echo "== The installer's settings (YAML, none empty)"
+python3 - <<'PY' || bad "profile/airootfs/etc/calamares"
+import glob, sys
+try:
+    import yaml
+except ImportError:
+    print("   skipped: PyYAML is not installed")
+    sys.exit(0)
+root = "profile/airootfs/etc/calamares/"
+wrong = 0
+for f in glob.glob(root + "**/*.conf", recursive=True):
+    try:
+        ok = bool(yaml.safe_load(open(f)))
+    except yaml.YAMLError as e:
+        ok = False
+        print(e)
+    if not ok:
+        wrong += 1
+        print("   empty or broken:", f)
+sys.exit(bool(wrong))
+PY
+
 echo "== JSON"
 mapfile -t js < <(find "${roots[@]}" -name '*.json' 2>/dev/null | sort)
 for f in "${js[@]}"; do python3 -m json.tool "$f" >/dev/null 2>&1 || bad "$f is not valid JSON"; done

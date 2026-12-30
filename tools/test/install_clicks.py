@@ -83,7 +83,7 @@ def session(d, name):
     return up
 
 
-def out():
+def log_out():
     vm.sh("loginctl terminate-user tess", 60)
     time.sleep(6)
 
@@ -118,7 +118,7 @@ if own == "kde" and want != "kde-plain":
     time.sleep(8)
     vm.picture("f-devium-look")
 if extra:
-    out()
+    log_out()
     time.sleep(5)
     before = vm.sh(KEEP)
     print(f"--- adding {extra}", flush=True)
@@ -129,7 +129,7 @@ if extra:
     if session(extra, "g-added"):
         print(extra, "look:", vm.sh(LOOK).split("\n"))
         features(extra)
-    out()
+    log_out()
     print(vm.sh(f"/usr/lib/devium/devium-helper desktop start {own} tess 2>&1 | tail -1"))
     after = vm.sh(KEEP)
     changed = set(before.split("\n")) - set(after.split("\n"))
@@ -143,7 +143,7 @@ if extra:
         print(vm.sh(f"/usr/lib/devium/devium-helper desktop remove {extra} tess 2>&1 | tail -3", 300))
         check(f"{extra} is gone", vm.sh(f"command -v {NAMES[extra]}") == "")
         check(f"{own} stayed", vm.sh(f"command -v {NAMES[own]}") != "" and vm.sh(f"pgrep -u tess -f '{NAMES[own]}'") != "")
-        out()
+        log_out()
         session(own, "i-after-removing")
 vm.stop()
 print(f"{len(fails)} WRONG: {fails}" if fails else "ALL GOOD", flush=True)
