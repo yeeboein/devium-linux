@@ -15,6 +15,13 @@ PIECES = {"start": "Start button", "pic": "Your own picture", "apps": "Your apps
           "clock": "Clock", "desktop": "Show the desktop"}
 ORDER = ["start", "pic", "apps", "bin", "tray", "clock", "desktop"]
 
+# how a dock or panel goes away and comes back (usr/share/kwin/effects/devium-dock-hide draws them)
+WAYS = {"slide": "Slide off the screen", "slidefade": "Slide and fade", "fade": "Fade", "shrink": "Shrink into the edge", "zoom": "Get smaller and fade", "pop": "Pop, like a bubble",
+        "squash": "Squash flat on the edge", "curtain": "Close like a curtain", "stretch": "Stretch out into a line", "lift": "Float up and fade", "start": "Fly off to the start",
+        "end": "Fly off to the end", "corner1": "Into the corner at the start", "corner2": "Into the corner at the end", "drop": "Jump up, then drop", "none": "At once"}
+CURVES = {"in": "Slow start", "out": "Slow end", "both": "Slow start and end", "even": "Always the same speed", "back": "A little too far, then back", "bounce": "Bounce",
+          "elastic": "Like a rubber band"}
+
 SECTIONS = [
     ("What's on it", "view-list-icons", {      # the list with the pieces is made by the page itself
         "line": ("A line behind your apps", True, bool),
@@ -28,15 +35,27 @@ SECTIONS = [
         "offset": ("Move it away from there", 0, (0, 600, " px")),
         "floating": ("Float a little off the edge", True, bool),
         "wide": ("As long as the whole side", False, bool),
+    }),
+    ("Hiding", "view-hidden", {
         "hide": ("When it hides", "", {"": "As it is now", "none": "Never", "dodgewindows": "When a window covers it", "autohide": "Always, until you point there",
                                       "windowsgobelow": "Never, windows go behind it"}),
+        "hide_anim": ("How it goes away", "kde", {"kde": "As KDE does it", **WAYS}),
+        "hide_ms": ("How long that takes", 250, (50, 1500, " ms")),
+        "hide_curve": ("How it moves then", "in", CURVES),
+        "show_anim": ("How it comes back", "same", {"same": "The same way", **WAYS}),
+        "show_ms": ("How long that takes", 300, (50, 1500, " ms")),
+        "show_curve": ("How it moves then", "out", CURVES),
     }),
     ("Size and look", "preferences-desktop-theme", {
         "height": ("Size", None, (36, 120, " px")),
         "air": ("Room above and below the icons", 4, (0, 24, " px")),
         "ends": ("Room at the ends", None, (0, 60, " px")),
         "spacing": ("Space between icons", 2, (0, 8, "")),
-        "corners": ("Round corners", None, (0, 100, " %")),
+        "corners": ("Round corners, all four", None, (0, 100, " %")),
+        "corner_tl": ("Only the top left corner", None, (0, 100, " %")),
+        "corner_tr": ("Only the top right corner", None, (0, 100, " %")),
+        "corner_bl": ("Only the bottom left corner", None, (0, 100, " %")),
+        "corner_br": ("Only the bottom right corner", None, (0, 100, " %")),
         "colour": ("Glass", None, {"light": "Light glass", "dark": "Dark glass", "accent": "Your accent colour", "black": "Solid black", "clear": "Almost clear"}),
         "fill": ("Its own colour", "", "colour"),
         "glass": ("See-through", None, (0, 95, " %")),
@@ -76,6 +95,7 @@ SECTIONS = [
         "marks": ("Under open apps", "dot", {"dot": "A dot", "line": "A line", "glow": "A glow", "none": "Nothing"}),
         "mark_size": ("How big that is", 100, (40, 300, " %")),
         "mark_colour": ("Its colour", "", "colour"),
+        "starting": ("While an app starts", "bounce", {"bounce": "Its icon bounces", "pulse": "Its icon blinks softly", "spin": "Its icon turns around", "none": "Nothing"}),
         "hover": ("Light when you point at an app", 12, (0, 60, " %")),
         "previews": ("Show a small picture of the window", True, bool),
         "highlight": ("Fade the other windows while you look at one", False, bool),

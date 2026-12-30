@@ -26,7 +26,7 @@ touch_screen() { grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* 2>/de
 # the button on KDE's taskbar: one more pinned app
 pin() {
     q org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "var me = 'applications:$HERE';
-        panels().forEach(function(p) { p.widgets('org.kde.plasma.icontasks').forEach(function(w) {
+        panels().forEach(function(p) { p.widgets('org.devium.dock').concat(p.widgets('org.kde.plasma.icontasks')).forEach(function(w) {
             w.currentConfigGroup = ['General'];
             var l = String(w.readConfig('launchers', '')).split(',').filter(function(x) { return x && x != me; });
             if ($1) l.push(me);

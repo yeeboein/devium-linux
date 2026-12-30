@@ -35,7 +35,8 @@ ITEMS = {
     K + "kickoff": ("Start menu", "start-here-kde", "Your apps, with search"),
     K + "kicker": ("Small start menu", "start-here-kde", "A plain list, like older Windows"),
     K + "kickerdash": ("Full-screen apps", "view-app-grid", "Every app on the whole screen"),
-    K + "icontasks": ("Apps", "preferences-system-windows", "Pinned and open apps as icons"),
+    V + "dock": ("Dock", "user-desktop", "Pinned and open apps. They can grow under your mouse"),
+    K + "icontasks": ("Apps, KDE's own", "preferences-system-windows", "Pinned and open apps as icons"),
     K + "taskmanager": ("Open windows with names", "view-list-text", "One button with text for each window"),
     K + "systemtray": ("Wi-Fi, sound and battery", "network-wireless", "The system tray"),
     K + "digitalclock": ("Clock", "clock", "Time, date and calendar"),
@@ -97,7 +98,7 @@ PRESETS = [
     ("classic", "Classic taskbar", {"bars": [bar("bottom", ["kicker", "taskmanager", "systemtray", "digitalclock"], size=36, opacity="opaque")],
                                     "desk": None}),
     ("mac", "Like a Mac", {"bars": [bar("top", ["kickoff", "appmenu", "panelspacer", "systemtray", "digitalclock"], size=30, opacity="translucent"),
-                                    bar("bottom", ["kickerdash", "icontasks", V + "growing"], length="fit", size=64, floating=True,
+                                    bar("bottom", ["kickerdash", V + "dock"], length="fit", size=64, floating=True,
                                         hide="dodgewindows")], "desk": None}),
     ("side", "Side bar", {"bars": [bar("left", ["kickerdash", "icontasks", "panelspacer"], align="left", size=60),
                                    bar("top", ["panelspacer", "digitalclock", "panelspacer", "systemtray"], size=30)], "desk": None}),
@@ -199,7 +200,7 @@ print(JSON.stringify(out));
 """
 
 APPLY = r"""
-var SHARED = {'org.kde.plasma.taskmanager': 'org.kde.plasma.icontasks', 'org.kde.plasma.kicker': 'org.kde.plasma.kickoff'};
+var SHARED = {'org.devium.dock': 'org.kde.plasma.icontasks', 'org.kde.plasma.taskmanager': 'org.kde.plasma.icontasks', 'org.kde.plasma.kicker': 'org.kde.plasma.kickoff'};
 var pool = {}, g = screenGeometry(0);
 function kind(t) { return SHARED[t] || t; }
 /* everything you set inside a widget, so that the new one starts with it */
@@ -223,6 +224,7 @@ function setUp(w, size) {
     if (kind(w.type) == 'org.kde.plasma.icontasks') {
         var from = old && old.set.groups.General && old.set.groups.General.keys.launchers;
         w.writeConfig('launchers', String(from || V.pins).split(','));
+        if (w.type == 'org.devium.dock' && V.dock) w.writeConfig('options', V.dock);
     }
     if (!old && w.type == 'org.kde.plasma.kickoff' && V.logo) w.writeConfig('icon', V.logo);
     if (!old && w.type == 'org.kde.plasma.kickerdash' && V.logo) w.writeConfig('icon', 'devium-launchpad');
@@ -340,7 +342,7 @@ def put(layout):
     except OSError:
         pins = ""
     style = D.current()
-    v = {"bars": layout["bars"], "desk": layout["desk"], "pins": pins or "applications:org.kde.konsole.desktop",
+    v = {"bars": layout["bars"], "desk": layout["desk"], "dock": D.dock_text(D.extras()["grow"] is not False), "pins": pins or "applications:org.kde.konsole.desktop",
          "logo": D.start_logo(style) if style["id"] != "original" and os.path.exists("/usr/share/devium/start-button.png") else ""}
     done = last_json(D.plasma("var V = " + json.dumps(v) + ";" + APPLY))
     if done is None:

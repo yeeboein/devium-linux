@@ -39,13 +39,14 @@ with tempfile.TemporaryDirectory() as tmp:
     # ---- the dock
     check("50 dock options or more", len(O.OPTIONS) >= 50)
     kde = [w.rsplit(".", 1)[-1] for w in devium_dock.pieces(O.NORMAL, "taskbar", False)]
-    check("the trash is off by default", "trash" not in kde and "icontasks" in kde)
+    check("the trash is off by default", "trash" not in kde and "dock" in kde)
+    check("KDE's own panel keeps KDE's apps", "org.kde.plasma.icontasks" in devium_dock.pieces(O.NORMAL, "taskbar", False, True))
     on = {**O.NORMAL, "bin": True, "order": ["bin", "apps"]}
     check("the trash where you put it", devium_dock.pieces(on, "pill", False)[0].endswith(".trash"))
     check("nonsense is left out", O.clean({"height": "big", "edge": "moon", "fill": "red;}", "bin": 1, "x": 2, "order": [3]}) is None)
     check("numbers stay in range", O.clean({"height": 9999})["height"] == 120)
     for s in [devium_dock.ORIGINAL] + devium_dock.STYLES:
-        wild = {**O.NORMAL, "border": 4, "corners": 0, "ends": 0, "air": 24, "height": 36, "fill": "#ff0000", "edge": "left"}
+        wild = {**O.NORMAL, "border": 4, "corners": 0, "ends": 0, "air": 24, "height": 36, "fill": "#ff0000", "edge": "left", "corner_tl": 100, "corner_br": 40}
         for e in (O.NORMAL, wild):
             look = devium_dock.dressed(s, e)
             if s["colour"]:
@@ -53,7 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 import xml.dom.minidom
                 for f in ("widgets/panel-background.svg", "widgets/tasks.svg"):
                     xml.dom.minidom.parse(f"{tmp}/themes/{name}/{f}")
-            json.loads(devium_dock.layout_js(look).split("var V = ", 1)[1].split(";\nfunction", 1)[0])
+            json.JSONDecoder().raw_decode(devium_dock.layout_js(look).split("var V = ", 1)[1])
 
     # ---- the boot and lock designs
     bad = {"back": {"kind": "picture", "picture": "../../etc/shadow", "dim": 1e99, "top": "red"},

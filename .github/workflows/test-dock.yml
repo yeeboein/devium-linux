@@ -1,0 +1,34 @@
+name: Test the dock
+# The Devium dock on a real KDE desktop, with a mouse that points, clicks and drags. The pictures are in "dock-pictures".
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'profile/airootfs/usr/share/plasma/plasmoids/org.devium.dock/**'
+      - 'profile/airootfs/usr/share/kwin/effects/**'
+      - 'profile/airootfs/usr/lib/devium/devium_dock.py'
+      - 'tools/test/dock.sh'
+      - 'tools/test/kde*'
+      - '.github/workflows/test-dock.yml'
+permissions:
+  contents: read
+jobs:
+  dock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: A pretend graphics card (KDE only draws its panels with one)
+        run: |
+          sudo modprobe vgem || { sudo apt-get update -qq; sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; sudo modprobe vgem; }
+          sudo modprobe vkms || true
+      - name: Use the dock
+        run: |
+          mkdir -m 777 shots
+          docker run --rm --privileged -v "$PWD:/repo:ro" -v "$PWD/shots:/tmp/shots" archlinux:latest bash /repo/tools/test/dock.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dock-pictures
+          path: shots
+          retention-days: 7

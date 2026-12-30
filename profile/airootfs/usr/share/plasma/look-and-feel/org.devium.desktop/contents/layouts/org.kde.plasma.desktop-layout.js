@@ -18,10 +18,10 @@ var launcher = dock.addWidget("org.kde.plasma.kickoff");  // the Devium start bu
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "/usr/share/devium/start-button.png");
 
-var tasks = dock.addWidget("org.kde.plasma.icontasks");   // your apps behind it
+var tasks = dock.addWidget("org.devium.dock");            // your apps behind it (Devium Tools > Dock changes everything about it)
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", "applications:org.kde.konsole.desktop");   // just the terminal to start with
-tasks.writeConfig("iconSpacing", "2");
+tasks.writeConfig("launchers", ["applications:org.kde.konsole.desktop"]);   // just the terminal to start with
+tasks.writeConfig("options", '{"on": false}');            // the icons don't grow until you want it
 
 dock.addWidget("org.kde.plasma.marginsseparator");
 
@@ -32,9 +32,6 @@ clock.writeConfig("dateDisplayFormat", "2");      // the date below the time
 clock.writeConfig("autoFontAndSize", false);
 clock.writeConfig("fontSize", 11);
 clock.writeConfig("fontWeight", 600);
-var growing = dock.addWidget("org.devium.growing");         // "Dock" in KDE's edit mode: opens Devium Tools > Dock. Its icons don't grow yet
-growing.currentConfigGroup = ["General"];
-growing.writeConfig("options", '{"on": false}');
 dock.addWidget("org.devium.privacy");      // the orange and green dots while the microphone or camera is on
 
 var allDesktops = desktops();

@@ -7,5 +7,9 @@
     <entry name="line" type="String"><default>#ffffff</default></entry>
     <entry name="lineAlpha" type="Double"><default>0.18</default></entry>
     <entry name="corners" type="Int"><default>100</default></entry>
+    <entry name="corner_tl" type="Int"><default>-1</default></entry>
+    <entry name="corner_tr" type="Int"><default>-1</default></entry>
+    <entry name="corner_bl" type="Int"><default>-1</default></entry>
+    <entry name="corner_br" type="Int"><default>-1</default></entry>
   </group>
 </kcfg>

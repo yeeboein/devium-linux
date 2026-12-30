@@ -17,7 +17,7 @@ from devium_i18n import T
 
 K, V = M.K, M.V
 STRETCHY = (K + "panelspacer", K + "taskmanager")
-WIDE = {K + "icontasks": 3, K + "systemtray": 2.4, K + "digitalclock": 2, K + "pager": 1.6, K + "appmenu": 3, K + "mediacontroller": 1.2,
+WIDE = {V + "dock": 3, K + "icontasks": 3, K + "systemtray": 2.4, K + "digitalclock": 2, K + "pager": 1.6, K + "appmenu": 3, K + "mediacontroller": 1.2,
         K + "lock_logout": 1.6, K + "marginsseparator": .45, V + "dockgap": .5, V + "growing": .5}
 MIME = "application/x-devium-widget"
 
@@ -95,7 +95,7 @@ def paint(p, layout, w, h, least=0, chosen=None, names=False):
             m, e = r.center(), side / 2
             p.drawLine(QPointF(m.x(), m.y() - e), QPointF(m.x(), m.y() + e))
             return
-        if t in (K + "icontasks", K + "taskmanager"):
+        if t in (V + "dock", K + "icontasks", K + "taskmanager"):
             p.setPen(Qt.PenStyle.NoPen)
             along, flat = r.width() >= r.height(), t.endswith("taskmanager") and r.width() > r.height()
             step = (r.width() if along else r.height()) / 3

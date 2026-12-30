@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Id": "devium-dock-hide",
+    "Name": "Devium dock hiding",
+    "Description": "How docks and panels go away and come back. Picked in Devium Tools > Dock > Hiding",
+    "Category": "Appearance",
+    "Authors": [
+      {
+        "Name": "Yeeboein"
+      }
+    ],
+    "License": "GPL-2.0-or-later",
+    "Version": "1.0",
+    "EnabledByDefault": false
+  },
+  "X-KDE-Ordering": 60,
+  "X-Plasma-API": "javascript"
+}

@@ -245,9 +245,12 @@ T("notify-short", "clock", "Notifications go away faster", "Pop-ups disappear af
   kde=[("plasmanotifyrc", "Notifications", "PopupTimeout", "3000")], xfce=[("xfce4-notifyd", "/expire-timeout", "int", "3")])
 T("no-sounds", "clock", "No system sounds", "Silence the little beeps and event sounds",
   kde=[("kdeglobals", "Sounds", "Enable", "false")], xfce=[("xsettings", "/Net/EnableEventSounds", "bool", "false")])
+# one thing about Devium's own dock (org.devium.dock keeps them all in one piece of text)
+DOCK_JS = ("panels().forEach(function(p){ p.widgets('org.devium.dock').forEach(function(w){ w.currentConfigGroup=['General']; var o = {};"
+           "try { o = JSON.parse(w.readConfig('options', '{}')); } catch (e) {} o['%s'] = %s; w.writeConfig('options', JSON.stringify(o)); w.reloadConfig(); }); });")
 T("no-badges", "clock", "No unread badges on dock icons", "Hide the little number bubbles",
-  kde_js=("panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('smartLaunchersEnabled', false); }); });",
-          "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('smartLaunchersEnabled', true); }); });"))
+  kde_js=(DOCK_JS % ("badge", "false") + "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('smartLaunchersEnabled', false); }); });",
+          DOCK_JS % ("badge", "true") + "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('smartLaunchersEnabled', true); }); });"))
 
 # ---------------------------------------------------------------------------- mouse
 T("single-click", "mouse", "Open files with one click", "Like links on a web page",
@@ -352,11 +355,11 @@ T("switcher-all", "windows", "Alt+Tab shows every workspace", "Switch to windows
 
 # ---------------------------------------------------------------------------- dock and desktop
 T("dock-left", "desktop", "Dock on the left", "The dock stands on the left side of the screen",
-  kde_js=("panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location!='left') p.location='left'; });",
-          "panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location=='left') p.location='bottom'; });"), group="dock-pos")
+  kde_js=("panels().forEach(function(p){ if (p.widgets('org.devium.dock').concat(p.widgets('org.kde.plasma.icontasks')).length && p.location!='left') p.location='left'; });",
+          "panels().forEach(function(p){ if (p.widgets('org.devium.dock').concat(p.widgets('org.kde.plasma.icontasks')).length && p.location=='left') p.location='bottom'; });"), group="dock-pos")
 T("dock-top", "desktop", "Dock at the top", "The dock sits along the top of the screen",
-  kde_js=("panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location!='top') p.location='top'; });",
-          "panels().forEach(function(p){ if (p.widgets('org.kde.plasma.icontasks').length && p.location=='top') p.location='bottom'; });"),
+  kde_js=("panels().forEach(function(p){ if (p.widgets('org.devium.dock').concat(p.widgets('org.kde.plasma.icontasks')).length && p.location!='top') p.location='top'; });",
+          "panels().forEach(function(p){ if (p.widgets('org.devium.dock').concat(p.widgets('org.kde.plasma.icontasks')).length && p.location=='top') p.location='bottom'; });"),
   group="dock-pos")
 T("mac-top-bar", "desktop", "macOS-style top bar", "A thin bar at the top with the app's menus, the clock and the tray",
   kde_js=("var have=false; panels().forEach(function(p){ if (p.widgets('org.kde.plasma.appmenu').length) have=true; });"
@@ -369,11 +372,11 @@ T("mac-top-bar", "desktop", "macOS-style top bar", "A thin bar at the top with t
           "return w.type=='org.kde.plasma.systemtray' || w.type=='org.kde.plasma.digitalclock'; })) o.remove(); }); }",
           "panels().forEach(function(p){ if (p.location=='top' && p.widgets('org.kde.plasma.appmenu').length) p.remove(); });"))
 T("dock-this-desktop", "desktop", "Dock shows only this workspace's windows", "Windows on other workspaces don't appear in the dock",
-  kde_js=("panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('showOnlyCurrentDesktop', true); }); });",
-          "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('showOnlyCurrentDesktop', false); }); });"))
+  kde_js=(DOCK_JS % ("here", "true") + "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('showOnlyCurrentDesktop', true); }); });",
+          DOCK_JS % ("here", "false") + "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('showOnlyCurrentDesktop', false); }); });"))
 T("dock-no-grouping", "desktop", "Don't group windows in the dock", "Every window gets its own dock icon",
-  kde_js=("panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('groupingStrategy', 0); }); });",
-          "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('groupingStrategy', 1); }); });"))
+  kde_js=(DOCK_JS % ("group", "false") + "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('groupingStrategy', 0); }); });",
+          DOCK_JS % ("group", "true") + "panels().forEach(function(p){ p.widgets('org.kde.plasma.icontasks').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('groupingStrategy', 1); }); });"))
 T("empty-session", "desktop", "Start with a clean desktop", "Don't reopen the apps you had open last time",
   kde=[("ksmserverrc", "General", "loginMode", "emptySession")])
 T("no-logout-confirm", "desktop", "Log out and shut down without asking", "No \"are you sure?\" screen",

@@ -39,9 +39,27 @@ def normal(style, key, e):
     ink, paper = ("#ffffff", "#14171e") if shown["dark"] else ("#1b2026", "#f2f5f9")
     return {"height": style["size"] or 64, "corners": style["corners"], "colour": style["colour"] or "dark", "grow": style["magnify"],
             "glass": round((1 - shown["alpha"]) * 100), "border_see": round(shown["line_alpha"] * 100),
+            **{c: style["corners"] if e["corners"] is None else e["corners"] for c in ("corner_tl", "corner_tr", "corner_bl", "corner_br")},
             "ends": 4 + round(dd.radius({**style, "corners": style["corners"] if e["corners"] is None else e["corners"]}, size) * .35),
             "clock_size": 9 if size < 56 else 11, "fill": shown["fill"], "border_colour": shown["line"], "name_ink": ink, "name_fill": paper,
             "mark_colour": ink}.get(key, dd.accent())
+
+
+CORNERS = ("corner_tl", "corner_tr", "corner_br", "corner_bl")
+
+
+def four(r, radii):
+    """A box where each corner has its own roundness (clockwise from the top left)."""
+    tl, tr, br, bl = radii
+    path = QPainterPath(QPointF(r.left() + tl, r.top()))
+    for x, y, c, start in ((r.right(), r.top(), tr, 90), (r.right(), r.bottom(), br, 0), (r.left(), r.bottom(), bl, 270), (r.left(), r.top(), tl, 180)):
+        box = QRectF(x - 2 * c if start in (90, 0) else x, y - 2 * c if start in (0, 270) else y, 2 * c, 2 * c)
+        if c > 0:
+            path.arcTo(box, start, -90)
+        else:
+            path.lineTo(x, y)
+    path.closeSubpath()
+    return path
 
 
 class Preview(QWidget):
@@ -153,8 +171,7 @@ class Preview(QWidget):
             thick = e["border"] * z
             p.setBrush(c)
             p.setPen(QPen(line, thick) if thick else Qt.PenStyle.NoPen)
-            rr = min(r.width(), r.height()) / 2 * val("corners") / 100
-            p.drawRoundedRect(r.adjusted(thick / 2, thick / 2, -thick / 2, -thick / 2), rr, rr)
+            p.drawPath(four(r.adjusted(thick / 2, thick / 2, -thick / 2, -thick / 2), [min(r.width(), r.height()) / 2 * val(c) / 100 for c in CORNERS]))
         self.bar = box(start, length, far * z, size * z)
         if not islands:
             glass(self.bar, k["alpha"])

@@ -1,0 +1,22 @@
+{
+  "KPlugin": {
+    "Id": "org.devium.dock",
+    "Name": "Dock",
+    "Description": "Your pinned and open apps. Icons can grow under your mouse. Everything about it is in Devium Tools > Dock",
+    "Icon": "user-desktop",
+    "Category": "Windows and Tasks",
+    "Authors": [
+      {
+        "Name": "Yeeboein"
+      }
+    ],
+    "License": "GPL-2.0-or-later",
+    "Version": "1.0",
+    "Website": "https://github.com/yeeboein/devium-linux"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": [
+    "org.kde.plasma.multitasking"
+  ]
+}

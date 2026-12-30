@@ -69,7 +69,12 @@ PlasmoidItem {
                     y: root.vertical ? (view.row ? view.row.y : 0) + modelData.from - pad : 0
                     width: root.vertical ? across : modelData.to - modelData.from + pad * 2
                     height: root.vertical ? modelData.to - modelData.from + pad * 2 : across
-                    radius: Math.min(width, height) / 2 * Plasmoid.configuration.corners / 100
+                    function round(own) { return Math.min(width, height) / 2 * (own < 0 ? Plasmoid.configuration.corners : own) / 100 }
+                    radius: round(-1)
+                    topLeftRadius: round(Plasmoid.configuration.corner_tl)
+                    topRightRadius: round(Plasmoid.configuration.corner_tr)
+                    bottomLeftRadius: round(Plasmoid.configuration.corner_bl)
+                    bottomRightRadius: round(Plasmoid.configuration.corner_br)
                     color: Qt.alpha(Plasmoid.configuration.fill, Plasmoid.configuration.alpha)
                     border.width: 1
                     border.color: Qt.alpha(Plasmoid.configuration.line, Plasmoid.configuration.lineAlpha)

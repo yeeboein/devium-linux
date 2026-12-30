@@ -89,6 +89,8 @@ def kde():
     for script in ("devium-tiling", "devium-gestures", "devium-snap-assist", "devium-remember-windows"):
         kset("kwinrc", "Plugins", script + "Enabled", "false")
         run(["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", script])
+    kset("kwinrc", "Plugins", "devium-dock-hideEnabled", "false")
+    run(["qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.unloadEffect", "devium-dock-hide"])
     for effect in ("blur", "contrast", "slidingpopups"):
         kset("kwinrc", "Plugins", effect + "Enabled", "true")
     kset("kwinrc", "Compositing", "LatencyPolicy", "Medium")
