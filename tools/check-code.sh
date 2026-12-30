@@ -57,7 +57,7 @@ root = "profile/airootfs/etc/calamares/"
 wrong = 0
 for f in glob.glob(root + "**/*.conf", recursive=True):
     try:
-        ok = bool(yaml.safe_load(open(f)))
+        ok = yaml.safe_load(open(f)) is not None or open(f).read().strip() != ''      # only comments: on purpose
     except yaml.YAMLError as e:
         ok = False
         print(e)
