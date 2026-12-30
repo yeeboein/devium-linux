@@ -23,7 +23,7 @@ open(f, "w").write(s[:-1] + r'''
 P
 mkdir -p /tmp/shots; pic() { python3 -B /repo/tools/test/kde_picture.py "/tmp/shots/$1.png" 2>/tmp/pic.log || head -c 600 /tmp/pic.log; }
 now() { grep -a "NOW" /tmp/plasma.log | tail -1 | sed 's/.*NOW //'; }
-part() { python3 -c 'import json, sys; v = json.loads(sys.argv[1]); print(eval(sys.argv[2]))' "$(now)" "$1"; }
+part() { python3 -c 'import json, sys; v = json.loads(sys.argv[1]); print(eval(sys.argv[2]))' "$(now)" "$1" 2>/dev/null; }
 is() { sleep "${3:-1}"; [[ $(part "$2") == True ]]; local r=$?; say $r "$1"; [[ $r == 0 ]] || now; }      # NAME CONDITION [SECONDS]
 spot() { part "' '.join(map(str, v['at'][$1]))"; }
 to() { local x y; read -r x y < <(spot "$1"); mouse $((x + 6)) "$y" "$x" "$y"; }
@@ -92,4 +92,13 @@ fi
 errors=$(grep -a "org.devium.dock" /tmp/plasma.log | grep -v 'NOW' | sort | uniq -c); [[ -z $errors ]]; say $? "errors: ${errors:-none}"
 grep -a "devium-dock-hide" /tmp/kwin.log | sort | uniq -c | head
 [[ $bad == 0 ]] && echo "ALL GOOD" || echo "NOT GOOD"
+if [[ -n ${PICTURES:-} ]]; then      # in the log, as text: small copies of the pictures
+    python3 -c 'import base64, glob, os, sys
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, Qt
+from PyQt6.QtGui import QImage
+for f in sorted(glob.glob("/tmp/shots/*.png")):
+    b = QByteArray(); io = QBuffer(b); io.open(QIODevice.OpenModeFlag.WriteOnly)
+    QImage(f).scaledToWidth(1100, Qt.TransformationMode.SmoothTransformation).save(io, "JPG", 75)
+    print("@@", os.path.basename(f)[:-4]); print(base64.b64encode(bytes(b)).decode())'
+fi
 exit $bad

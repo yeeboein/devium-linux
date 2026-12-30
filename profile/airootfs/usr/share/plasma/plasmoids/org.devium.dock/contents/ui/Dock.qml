@@ -127,7 +127,7 @@ Item {
     Timer {      // where windows go when you minimise them
         id: publish
         interval: 300
-        onTriggered: for (let i = 0; i < apps.count; i++) {
+        onTriggered: { for (let i = 0; i < apps.count; i++) {
             const c = apps.itemAt(i)
             if (!c || !c.open) continue
             const me = dock.root.at(i)
@@ -137,7 +137,7 @@ Item {
                 const p = c.mapToGlobal(0, 0)
                 try { dock.tasks.requestPublishDelegateGeometry(me, Qt.rect(p.x, p.y, c.width, c.height), c) } catch (again) {}
             }
-        }
+        } }
     }
     onWidthChanged: publish.restart()
     onHeightChanged: publish.restart()
@@ -518,5 +518,5 @@ Item {
     // ---------------------------------------------------------------- small pictures of the open windows
     Preview { id: preview; dock: apps.parent; placer: layer.item }
     readonly property alias preview: preview
-    Component.onDestruction: for (const f of friends) if (alive(f.box)) f.box.opacity = 1
+    Component.onDestruction: { for (const f of friends) if (alive(f.box)) f.box.opacity = 1 }
 }

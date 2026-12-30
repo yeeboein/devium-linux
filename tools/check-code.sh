@@ -31,6 +31,9 @@ python3 tools/test/auto_icons.py || bad "tools/test/auto_icons.py"
 echo "== Devium Tools opens"
 python3 tools/test/tools_opens.py || bad "tools/test/tools_opens.py"
 
+echo "== QML files are written right"
+python3 tools/test/qml_syntax.py || bad "a QML file"
+
 echo "== Your own dock, boot screen and lock screen"
 python3 tools/test/designs.py || bad "tools/test/designs.py"
 
