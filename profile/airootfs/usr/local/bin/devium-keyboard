@@ -12,7 +12,7 @@ HERE=devium-keyboard.desktop
 KENV=$CFG/plasma-workspace/env/devium-keyboard.sh
 HC=$CFG/hypr/hyprland.conf
 WB=$CFG/waybar/config.jsonc
-if command -v plasmashell >/dev/null; then de=kde; elif command -v xfwm4 >/dev/null; then de=xfce; else de=hypr; fi
+if /usr/lib/devium/on-desktop kde; then de=kde; elif /usr/lib/devium/on-desktop xfce; then de=xfce; else de=hypr; fi
 [[ -n ${DEVIUM_DE:-} ]] && de=$DEVIUM_DE      # for testing
 q() { command -v qdbus6 >/dev/null && qdbus6 "$@" 2>/dev/null; }
 vk() { q org.kde.KWin /VirtualKeyboard "$@"; }

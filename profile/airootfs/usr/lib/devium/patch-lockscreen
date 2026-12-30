@@ -36,6 +36,11 @@ EDITS = [
 
 def main():
     try:
+        if open("/etc/devium/desktop").read().strip() == "kde-plain":      # plain KDE stays plain
+            return
+    except OSError:
+        pass
+    try:
         texts = {p: open(p, encoding="utf-8").read() for p in (MAIN, UI)}
     except OSError:
         print("patch-lockscreen: KDE's lock screen files aren't here, nothing to do.")

@@ -20,14 +20,14 @@ import look_studio as L      # noqa: E402
 
 CFG, MARK = os.path.dirname(L.CONFIG), os.path.join(L.CONFIG, "base-desktop")
 KEPT = os.path.join(L.DATA, "devium", "before-base")
-NAME = "KDE" if L.KDE else "Hyprland" if L.HYPR else "Xfce"
+NAME = "KDE" if L.KDE else "Hyprland" if L.HYPR else "Xfce" if L.XFCE else ""      # empty: GNOME, Cinnamon... never had Devium's look
 HELPERS = ("devium-crash-catcher", "devium-snap-assist", "devium-desk-widgets", "devium-privacy-dots")
 EVERYWHERE = ["devium", "autostart", "gtk-3.0/settings.ini", "gtk-3.0/gtk.css", "gtk-4.0/settings.ini", "gtk-4.0/gtk.css"]
 FILES = EVERYWHERE + {
     "KDE": ["plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc", "kdeglobals", "kdedefaults", "plasmarc", "kwinrc", "kwinrulesrc",
             "kcminputrc", "ksplashrc", "konsolerc", "kglobalshortcutsrc", "kscreenlockerrc", "dolphinrc", "breezerc", "auroraerc"],
     "Xfce": ["xfce4"],
-    "Hyprland": ["hypr", "waybar", "mako", "fuzzel", "kitty"]}[NAME]
+    "Hyprland": ["hypr", "waybar", "mako", "fuzzel", "kitty"]}.get(NAME, [])
 run = L.run
 
 
@@ -307,6 +307,9 @@ def main():
     if what not in ("go", "back"):
         print(__doc__.strip())
         return 0 if what in ("", "-h", "--help") else 1
+    if not NAME:
+        print("This desktop has its own look already.")
+        return 0
     problem = go() if what == "go" else back()
     if problem:
         print(problem, file=sys.stderr)

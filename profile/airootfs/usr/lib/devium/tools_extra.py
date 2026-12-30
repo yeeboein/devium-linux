@@ -17,13 +17,13 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QFileD
                              QTreeWidgetItem, QVBoxLayout, QWidget)
 
 import devium_ui as ui
+import this_desktop
 from devium_i18n import T
 
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "devium")
-KDE = shutil.which("plasmashell") is not None
-HYPR = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) or shutil.which("Hyprland") is not None and not KDE
-XFCE = shutil.which("xfce4-session") is not None and not KDE
+NOW = this_desktop.current()
+KDE, XFCE, HYPR = NOW == "kde", NOW == "xfce", NOW == "hypr"
 
 # set by devium-tools
 Page = card = row = button = label = root = run = read = human = RunDialog = in_terminal = None

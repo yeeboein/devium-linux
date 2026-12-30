@@ -17,6 +17,7 @@
 #   devium-helper cancel            stop a running Devium Configure install cleanly
 #   devium-helper archpill-deps     install what ArchPill needs (Quickshell and friends)
 #   devium-helper remove PKG... | remove-flatpak APP    (App Manager)
+#   devium-helper desktop add|remove|start ID USER   one more desktop, or which one opens (Devium Tools > Desktops)
 #   devium-helper undo-update       put back package versions from before the last update
 #   devium-helper faster | lowram on|off | charge-limit N | autoupdate on|off
 #   devium-helper printers | containers USER docker|podman | privacy KEY on|off
@@ -763,6 +764,12 @@ PY
         pacman_unlock || exit 1
         step "Removing: $*"
         pacman -Rns --noconfirm "$@"
+        ;;
+    desktop)      # desktop add|remove|start ID USER   (Devium Tools > Desktops)
+        [[ ${2:-} =~ ^(add|remove|start)$ ]] || { echo "usage: devium-helper desktop add|remove|start ID USER"; exit 1; }
+        [[ $2 == start ]] || pacman_unlock || exit 1
+        case $2 in add) step "Installing the desktop" ;; remove) step "Removing the desktop" ;; start) step "Setting it for your next login" ;; esac
+        /usr/lib/devium/devium-setup --desktop-"$2" "${3:-}" "${4:-}"
         ;;
     remove-flatpak)
         [[ ${2:-} =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad app id"; exit 1; }

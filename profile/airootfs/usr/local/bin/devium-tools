@@ -41,12 +41,14 @@ import tools_keyboard as keyboard_page          # noqa: E402
 import tools_fix as fix_page          # noqa: E402
 import tools_secureboot as secureboot_page          # noqa: E402
 import tools_getapps as getapps_page          # noqa: E402
+import tools_desktops as desktops_page          # noqa: E402
+import this_desktop          # noqa: E402
 from devium_i18n import LANGUAGES, T, current as current_language, set_language
 
 HELPER = "/usr/lib/devium/devium-helper"
 WEBHOOK_FILE = "/etc/devium/report-webhook"
 REPO = "https://github.com/yeeboein/devium-linux"
-KDE = shutil.which("plasmashell") is not None
+KDE = this_desktop.current() == "kde"
 SNAP_OFF = os.path.expanduser("~/.config/devium/snap-assist-off")
 
 
@@ -1228,7 +1230,7 @@ class AccessibilityPage(Page):
             self.make("Snap Assist", "Snap a window to one side (drag it to the edge, or Meta + arrow), then pick "
                       "or open the window for the other side.",
                       kread("kwinrc", "Plugins", "devium-snap-assistEnabled", "true") != "false", self.snap)
-        elif shutil.which("xfwm4"):
+        elif this_desktop.current() == "xfce":
             self.make("Snap Assist", "Snap a window to one side (drag it to the edge, or Super + Left/Right), then "
                       "pick the window for the other side.", not os.path.exists(SNAP_OFF), self.snap)
         self.finish()
@@ -1550,6 +1552,7 @@ PAGES = [
     ("updates", T("Update Arch"), "system-software-update", UpdatesPage),
     ("devium-updates", T("Devium updates"), "devium", DeviumUpdatesPage),
     ("yours", T("Make it yours"), "preferences-desktop-theme", studio.make_page),
+    ("desktops", T("Desktops"), "preferences-system-windows", desktops_page.make_page),
     ("look", T("Look"), "preferences-desktop-color", extra.make_look_page),
     ("backup", T("Backup and move"), "document-save", extra.make_backup_page),
     ("drivers", T("Drivers"), "preferences-system-hardware", extra.make_drivers_page),
@@ -1585,6 +1588,7 @@ PAGE_WORDS = {
     "startup": "boot time slow autostart login apps services", "apps": "uninstall remove programs size ram", "getapps": "aur github repo repository install download app store appimage git clone yay paru package", "updates": "update upgrade undo restore point pacman arch system",
     "devium-updates": "devium version beta stable release new features iso updater",
     "yours": "customise customize look undo redo day night code share accent gradient icon shape folder colour color window buttons corners round pointer cursor font widget calendar battery login boot terminal theme sound dock start button",
+    "desktops": "desktop environment de kde plasma xfce gnome cinnamon mate lxqt switch change install remove session login",
     "look": "accent colour color reset desktop widgets", "backup": "backup restore usb move export import",
     "drivers": "nvidia wifi broadcom fingerprint graphics", "health": "smart disk temperature battery wear",
     "phone": "android iphone kde connect qr", "storage": "disk space usage full drive used big",

@@ -12,7 +12,7 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/devium/focus"
 pidfile="${XDG_RUNTIME_DIR:-/tmp}/devium-focus-inhibit.pid"
 mkdir -p "$(dirname "$state")"
 say() { command -v notify-send >/dev/null && notify-send -a Devium -i weather-clear-night "$1" "${2:-}"; echo "$1"; }
-kde() { command -v plasmashell >/dev/null; }
+kde() { /usr/lib/devium/on-desktop kde; }
 
 start_on() {
     if kde; then
@@ -34,7 +34,7 @@ start_on() {
         command -v makoctl >/dev/null && makoctl mode -a do-not-disturb >/dev/null 2>&1
         hyprctl keyword decoration:dim_inactive true >/dev/null 2>&1
         hyprctl keyword decoration:dim_strength 0.35 >/dev/null 2>&1
-    elif command -v xfconf-query >/dev/null; then
+    elif /usr/lib/devium/on-desktop xfce; then
         echo "xfce" > "$state"
         xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true
     else
@@ -54,7 +54,7 @@ stop_off() {
     elif command -v hyprctl >/dev/null; then
         command -v makoctl >/dev/null && makoctl mode -r do-not-disturb >/dev/null 2>&1
         hyprctl keyword decoration:dim_inactive false >/dev/null 2>&1
-    elif command -v xfconf-query >/dev/null; then
+    elif /usr/lib/devium/on-desktop xfce; then
         xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false
     fi
     rm -f "$state"

@@ -31,7 +31,8 @@ class About(QWidget):
         title.setObjectName("title")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(title)
-        ed = {"xfce": "Xfce edition", "hyprland": "Hyprland edition", "mac": "for Mac (Beta)"}.get(ui.edition(), "KDE Plasma edition")
+        ed = {"xfce": "Xfce edition", "hyprland": "Hyprland edition", "mac": "for Mac (Beta)",
+              "gnome": "GNOME edition", "cinnamon": "Cinnamon edition", "mate": "MATE edition", "lxqt": "LXQt edition"}.get(ui.edition(), "KDE Plasma edition")
         ver = QLabel(f"{T('Version')} {ui.devium_version()}  ·  {T(ed)}")
         ver.setObjectName("subtitle")
         ver.setAlignment(Qt.AlignmentFlag.AlignCenter)

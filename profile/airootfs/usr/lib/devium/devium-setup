@@ -8,6 +8,8 @@
 #                                    boot menu branding, boot animation, user defaults
 #   devium-setup --installed <dir>   copy Devium's files from a repo checkout, then --package
 #                                    (Devium Updater uses this with DEVIUM_REFRESH=1)
+#   devium-setup --desktop <which>   from the installer: kde, kde-plain, xfce, gnome or cinnamon (files only)
+#   devium-setup --desktop-packages  from the installer: download that desktop, take the live system's KDE off if it's another
 #   devium-setup --os-release        (re)write /etc/os-release only
 set -uo pipefail
 
@@ -71,7 +73,7 @@ brand_bootloader() {
 
 enable_services() {
     local s
-    for s in sddm.service lightdm.service NetworkManager.service bluetooth.service cups.socket \
+    for s in sddm.service lightdm.service gdm.service NetworkManager.service bluetooth.service cups.socket \
              tlp.service ufw.service systemd-timesyncd.service fstrim.timer \
              vboxservice.service vmtoolsd.service vmware-vmblock-fuse.service \
              qemu-guest-agent.service spice-vdagentd.socket \
@@ -166,7 +168,7 @@ HYPRIDLE
         printf '\n# live session: the lock screen is off\n' >> /home/devium/.config/hypr/hyprland.conf
     fi
     # KDE live: the lock key (Meta+L) does nothing either.
-    if [[ -f /etc/skel/.config/kglobalshortcutsrc ]] && ! grep -q '^Lock Session=' /home/devium/.config/kglobalshortcutsrc 2>/dev/null; then
+    if command -v plasmashell >/dev/null && ! grep -q '^Lock Session=' /home/devium/.config/kglobalshortcutsrc 2>/dev/null; then
         printf '\n[ksmserver]\nLock Session=none,Meta+L\\tCtrl+Alt+L,Lock Session\n' >> /home/devium/.config/kglobalshortcutsrc
     fi
     # Xfce live: no screensaver lock, no lock when the lid closes or the computer sleeps.
@@ -227,6 +229,184 @@ apply_overrides() {
     [[ -d $o ]] && cp -a "$o"/. /
 }
 
+# ---------------------------------------------------------------- the desktop you picked in the installer
+# /etc/devium/desktop says which one. Systems from before gamma6 don't have it, and stay as they are.
+DESKTOPS=/usr/share/devium/desktops
+desktop() { head -1 /etc/devium/desktop 2>/dev/null; }
+
+# Everything of Devium's that changes how KDE looks or behaves for new users
+KDE_LOOK=(etc/xdg/{kdeglobals,plasmarc,kwinrc,ksplashrc,konsolerc,dolphinrc,klipperrc,spectaclerc,kscreenlockerrc,freespacenotifierrc,baloofilerc}
+          etc/skel/.config/kglobalshortcutsrc etc/skel/.config/autostart/org.kde.discover.notifier.desktop
+          etc/sddm.conf.d/10-devium.conf usr/share/sddm/themes/breeze/theme.conf.user)
+
+plain_kde() {
+    local f keep=$DESKTOPS/devium-look h
+    cd / || return
+    for f in "${KDE_LOOK[@]}"; do
+        [[ -f $f ]] && mkdir -p "$keep/${f%/*}" && mv -f "$f" "$keep/$f"      # kept, for who picks the Devium style
+    done
+    command -v plasmashell >/dev/null && printf '[Theme]\nCurrent=breeze\nCursorTheme=breeze_cursors\n\n[General]\nNumlock=on\n' > etc/sddm.conf.d/10-devium.conf
+    # nothing is hidden: all of Devium's apps are in the menu
+    for f in usr/share/applications/devium-*.desktop; do
+        grep -q '^NoDisplay=true' "$f" || continue
+        mkdir -p "$keep/${f%/*}" && cp -a "$f" "$keep/$f" && sed -i '/^NoDisplay=true/d' "$f"
+    done
+    # new accounts start the way "base KDE" in Devium Tools leaves them (devium_base.py)
+    mkdir -p etc/skel/.config/devium etc/skel/.config/autostart && touch etc/skel/.config/devium/base-desktop
+    for h in devium-crash-catcher devium-snap-assist devium-desk-widgets devium-privacy-dots; do
+        printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true\nHidden=true\n' "$h" > "etc/skel/.config/autostart/$h.desktop"
+    done
+}
+
+devium_look() {      # the other way round
+    [[ -d $DESKTOPS/devium-look ]] && cp -a $DESKTOPS/devium-look/. / && rm -rf $DESKTOPS/devium-look
+    rm -f /etc/skel/.config/devium/base-desktop /etc/skel/.config/autostart/devium-*.desktop
+    return 0
+}
+
+desktop_sources() {      # desktop_sources REPO FOLDER: the package lists and files of every desktop, from a checkout
+    local d f; mkdir -p "$2"
+    names() { sed 's/#.*//; s/[[:space:]]//g; /^$/d' "$@"; }
+    grep '#kde' "$1/profile/packages.x86_64" | names > "$2/kde.packages"
+    grep -v '#kde' "$1/profile/packages.x86_64" | names > "$2/common.packages"
+    for f in "$1"/editions/*/packages.x86_64; do
+        d=${f%/*}; d=${d##*/}
+        [[ $d == mac ]] || names "$f" > "$2/$d.packages"
+    done
+    rm -rf "$2/xfce"; cp -a "$1/editions/xfce/airootfs" "$2/xfce"
+    rm -rf "$2/xfce/usr/share/devium/xfce" "$2/xfce/etc/lightdm/lightdm.conf.d/20-devium-live-autologin.conf"
+}
+
+has_desktop() {
+    case $1 in
+        kde) command -v plasmashell ;; xfce) command -v xfce4-session ;; gnome) command -v gnome-shell ;;
+        cinnamon) command -v cinnamon-session ;; mate) command -v mate-session ;; lxqt) command -v lxqt-session ;; *) false ;;
+    esac >/dev/null
+}
+
+desktop_files() {      # these replace files of the desktop's own packages, so those have to be there first
+    [[ -d $DESKTOPS/$1 ]] && has_desktop "$1" || return 0
+    cp -a "$DESKTOPS/$1/." /
+    [[ -d $DESKTOPS/$1/usr/share/devium/overrides ]] && cp -a "$DESKTOPS/$1/usr/share/devium/overrides/." /
+    command -v lightdm >/dev/null || rm -rf /etc/lightdm      # another login screen: these are not for it
+    return 0
+}
+
+apply_desktop() {      # files only; safe to run again and again (every update does)
+    local d; d=$(desktop)
+    case $d in
+        kde-plain) plain_kde ;;
+        kde) devium_look ;;
+        xfce|gnome|cinnamon)
+            devium_look
+            sed -i "s/^DEVIUM_EDITION=.*/DEVIUM_EDITION=$d/" /etc/devium-release 2>/dev/null
+            [[ -d $DESKTOPS/$d/etc/skel ]] && cp -a "$DESKTOPS/$d/etc/skel/." /etc/skel/ ;;
+    esac
+    [[ -n $d ]] && desktop_files xfce      # also when it was added next to another one
+    return 0
+}
+
+get_desktop() {      # get_desktop ID [new]: download it. "new": next to the desktop you have, with the login screen you have
+    local list=$DESKTOPS/$1.packages all p try want=()
+    [[ -s $list ]] || { say "no package list for $1"; return 1; }
+    for try in 1 2 3; do
+        pacman -Sy >/dev/null; all=$'\n'$(pacman -Slq; pacman -Sgq)$'\n'; want=()
+        while read -r p; do
+            [[ ${2:-} == new && $p =~ ^(sddm|sddm-kcm|gdm|lightdm.*)$ ]] && continue
+            if [[ $all == *$'\n'"$p"$'\n'* ]]; then want+=("$p"); else say "Arch has no $p any more"; fi
+        done < "$list"
+        # -u too: new packages next to old ones from the USB stick would be a half update, and KDE breaks on that
+        (( ${#want[@]} )) && pacman -Syu --noconfirm --needed "${want[@]}" && return 0
+        say "download problem, try $try of 3"; sleep 5
+    done
+    return 1
+}
+
+only_in() {      # only_in ID: its installed packages that nothing else here needs, in GONE
+    local p d others=$DESKTOPS/common.packages
+    for d in kde xfce gnome cinnamon mate lxqt; do
+        [[ $d != "$1" ]] && { [[ $d == "${2:-}" ]] || has_desktop $d; } && others+=" $DESKTOPS/$d.packages"
+    done
+    GONE=()
+    while read -r p; do
+        # shellcheck disable=SC2086
+        cat $others 2>/dev/null | grep -qxF "$p" && continue
+        pacman -Qq "$p" >/dev/null 2>&1 && GONE+=("$p")
+    done < "$DESKTOPS/$1.packages"
+}
+
+desktop_packages() {      # the installer's download step
+    local d; d=$(desktop); d=${d:-kde-plain}; d=${d%-plain}
+    if [[ $d != kde ]]; then      # KDE came with the live system: take it off first, so both never need to fit
+        systemctl disable sddm.service >/dev/null 2>&1
+        only_in kde "$d"
+        (( ${#GONE[@]} )) && { pacman -Rnsu --noconfirm "${GONE[@]}" || return 1; }
+    fi
+    get_desktop "$d" || return 1
+    apply_desktop
+}
+
+# ---- Devium Tools > Desktops: one more desktop next to yours, and which one starts
+desktop_add() {      # desktop_add ID USER
+    local home; home=$(getent passwd "$2" | cut -d: -f6)
+    has_desktop "$1" && { echo "It's installed already."; return 0; }
+    get_desktop "$1" new || { echo "The download didn't work. Check your internet and try again."; return 1; }
+    has_desktop "$1" || { echo "Something is missing, so it can't start. Nothing else changed."; return 1; }
+    desktop_files "$1"
+    if [[ $1 == xfce && -d $home && ! -d $home/.config/xfce4 ]]; then
+        runuser -u "$2" -- mkdir -p "$home/.config"
+        runuser -u "$2" -- cp -r $DESKTOPS/xfce/etc/skel/.config/xfce4 "$home/.config/"
+    fi
+    [[ $1 == kde && ! -e /etc/devium/desktop ]] && echo kde > /etc/devium/desktop
+    find /var/cache/pacman/pkg -maxdepth 1 -type f -name '*.pkg.tar.*' -mmin -120 -delete 2>/dev/null
+    echo "Ready. Your own desktop is still here too."
+}
+
+desktop_remove() {
+    local d left=0
+    has_desktop "$1" || { echo "It isn't installed."; return 0; }
+    for d in kde xfce gnome cinnamon mate lxqt; do [[ $d != "$1" ]] && has_desktop $d && left=1; done
+    (( left )) || { echo "This is your only desktop, so it stays."; return 1; }
+    case $1 in kde) d=plasmashell ;; gnome) d=gnome-shell ;; cinnamon) d=cinnamon ;; *) d=$1-session; [[ $1 == xfce ]] && d=xfce4-session ;; esac
+    pgrep -x "$d" >/dev/null && { echo "You're using it right now. Log in to another desktop first."; return 1; }
+    only_in "$1"
+    local p keep=()
+    for p in "${GONE[@]}"; do [[ $p =~ ^(sddm|gdm|lightdm.*)$ ]] || keep+=("$p"); done      # the login screen stays
+    (( ${#keep[@]} )) || { echo "Nothing to remove."; return 0; }
+    pacman -Rnsu --noconfirm "${keep[@]}" || return 1
+    has_desktop "$1" && { echo "Another app still needs parts of it, so those parts stay."; return 1; }
+    # KDE's own login screen went with it
+    [[ $1 == kde && -f /etc/sddm.conf.d/10-devium.conf ]] && sed -i 's/^Current=.*/Current=devium/' /etc/sddm.conf.d/10-devium.conf
+    echo "Removed. Your files and settings are still here."
+}
+
+desktop_start() {      # desktop_start ID USER: this one opens the next time you log in
+    local n f="" path
+    case $1 in kde) n="wayland-sessions/plasma xsessions/plasmax11" ;; gnome) n="wayland-sessions/gnome xsessions/gnome" ;;
+               *) n="xsessions/$1 wayland-sessions/$1" ;; esac
+    for n in $n; do [[ -f /usr/share/$n.desktop ]] && { f=/usr/share/$n.desktop; break; }; done
+    [[ -n $f ]] || { echo "Its start file is missing."; return 1; }
+    n=${f##*/}; n=${n%.desktop}
+    if command -v sddm >/dev/null; then
+        mkdir -p /var/lib/sddm
+        printf '[Last]\nSession=%s\nUser=%s\n' "$f" "$2" > /var/lib/sddm/state.conf
+        chown sddm:sddm /var/lib/sddm/state.conf 2>/dev/null
+        for path in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do      # if you log in by itself
+            [[ -f $path ]] && sed -i "/^\[Autologin\]/,/^\[/ s/^Session=.*/Session=$n/" "$path"
+        done
+    fi
+    # GDM and LightDM ask the accounts service
+    path=$(busctl call org.freedesktop.Accounts /org/freedesktop/Accounts org.freedesktop.Accounts FindUserByName s "$2" 2>/dev/null | cut -d'"' -f2)
+    if [[ $path == /* ]]; then
+        busctl call org.freedesktop.Accounts "$path" org.freedesktop.Accounts.User SetSession s "$n" >/dev/null 2>&1
+        busctl call org.freedesktop.Accounts "$path" org.freedesktop.Accounts.User SetXSession s "$n" >/dev/null 2>&1
+    fi
+    for path in /etc/lightdm/lightdm.conf /etc/lightdm/lightdm.conf.d/*.conf; do
+        [[ -f $path ]] && sed -i "s/^autologin-session=.*/autologin-session=$n/" "$path"
+    done
+    echo "Done. It opens the next time you log in."
+}
+
 set_hostname() {
     # archinstall's default computer name is "archlinux": use "devium" instead.
     if [[ ! -s /etc/hostname || $(cat /etc/hostname) == archlinux ]]; then
@@ -277,6 +457,7 @@ package_setup() {
     rm -rf /usr/share/kwin/effects/devium-lamp
     strip_live_repo
     apply_overrides
+    apply_desktop
     write_os_release
     set_hostname
     setup_pacman
@@ -380,12 +561,34 @@ case "${1:-}" in
         setup_firewall
         setup_flathub
         setup_archpill_source
+        # The live desktop is plain KDE, with nothing hidden. (The Xfce edition, if you build it yourself, stays Xfce.)
+        command -v plasmashell >/dev/null && { mkdir -p /etc/devium; echo kde-plain > /etc/devium/desktop; apply_desktop; }
         live_user
         # The installer copies Devium onto the new system from this local repo (no download).
         if [[ -d /opt/devium-repo ]] && ! grep -q '^\[devium\]' /etc/pacman.conf; then
             printf '\n[devium]\nSigLevel = Optional TrustAll\nServer = file:///opt/devium-repo\n' >> /etc/pacman.conf
         fi
         systemctl set-default graphical.target >/dev/null 2>&1
+        ;;
+    --desktop)
+        case "${2:-}" in
+            kde|kde-plain|xfce|gnome|cinnamon) ;;
+            *) echo "unknown desktop '${2:-}'"; exit 1 ;;
+        esac
+        mkdir -p /etc/devium; echo "$2" > /etc/devium/desktop
+        apply_desktop
+        ;;
+    --desktop-packages)
+        desktop_packages || exit 1
+        ;;
+    --desktop-add|--desktop-remove|--desktop-start)      # from devium-helper
+        [[ ${2:-} =~ ^(kde|xfce|gnome|cinnamon|mate|lxqt)$ ]] || { echo "unknown desktop '${2:-}'"; exit 1; }
+        id "${3:-root}" >/dev/null 2>&1 || { echo "unknown user"; exit 1; }
+        what=${1#--desktop-}
+        "desktop_$what" "$2" "${3:-root}" || exit 1
+        ;;
+    --desktop-sources)      # while the ISO is built
+        desktop_sources "$2" "$3"
         ;;
     --package)
         package_setup
@@ -420,9 +623,10 @@ case "${1:-}" in
             --exclude=./usr/share/applications/devium-about-live.desktop \
             --exclude=./usr/share/applications/devium-about.desktop \
             -cf - . | tar -C / --no-same-owner -xf -
+        desktop_sources "$src" $DESKTOPS
         chmod 755 /usr/local/bin/devium-* /usr/local/bin/support /usr/local/bin/snip /usr/local/bin/fastfetch \
             /usr/local/bin/devium /usr/local/bin/nurse \
-            /usr/lib/devium/devium-* /usr/lib/devium/support-* /usr/lib/devium/crash-catcher \
+            /usr/lib/devium/on-desktop /usr/lib/devium/devium-* /usr/lib/devium/support-* /usr/lib/devium/crash-catcher \
             /usr/lib/devium/guest-reset /usr/lib/devium/widget-data /usr/lib/devium/patch-lockscreen /usr/lib/devium/notify-inhibit /usr/lib/devium/git-hooks/* 2>/dev/null
         package_setup
         [[ -n ${DEVIUM_REFRESH:-} ]] && { say "done"; exit 0; }
@@ -430,7 +634,7 @@ case "${1:-}" in
         say "done"
         ;;
     *)
-        sed -n '2,12p' "$0"
+        sed -n '2,14p' "$0"
         exit 1
         ;;
 esac

@@ -25,6 +25,7 @@ import zlib
 LIB = os.path.dirname(os.path.abspath(__file__))
 if LIB not in sys.path:
     sys.path.insert(0, LIB)
+import this_desktop      # noqa: E402
 
 HOME = os.path.expanduser("~")
 CFG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
@@ -33,10 +34,9 @@ DATA = os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local/share"))
 STUDIO = os.path.join(CONFIG, "studio.json")
 HISTORY = os.path.join(CONFIG, "look-history.json")
 DAYNIGHT = os.path.join(CONFIG, "daynight.json")
-KDE = shutil.which("plasmashell") is not None
-XFCE = shutil.which("xfwm4") is not None and not KDE
-HYPR = (shutil.which("Hyprland") or shutil.which("hyprctl")) is not None and not KDE and not XFCE
-DESKTOP = "kde" if KDE else "xfce" if XFCE else "hypr" if HYPR else "other"
+NOW = this_desktop.current()
+KDE, XFCE, HYPR = NOW == "kde", NOW == "xfce", NOW == "hypr"
+DESKTOP = NOW if KDE or XFCE or HYPR else "other"
 DEFAULT_ACCENT = ["#8fb4d8", "#b4b8e0"]
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 NAME = re.compile(r"[\w .+-]{1,60}")

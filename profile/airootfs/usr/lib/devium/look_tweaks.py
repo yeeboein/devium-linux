@@ -17,14 +17,16 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import this_desktop      # noqa: E402
+
 HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")))
 STATE = os.path.join(CFG, "devium", "tweaks.json")
 HYPR_FILE = os.path.join(CFG, "hypr", "devium-look.conf")
 
-KDE = shutil.which("plasmashell") is not None
-XFCE = shutil.which("xfwm4") is not None and not KDE
-HYPR = (shutil.which("Hyprland") is not None or shutil.which("hyprctl") is not None) and not KDE and not XFCE
+NOW = this_desktop.current()
+KDE, XFCE, HYPR = NOW == "kde", NOW == "xfce", NOW == "hypr"
 
 CATEGORIES = [
     ("tiling", "Tiling", "Windows arrange themselves, like Hyprland"),

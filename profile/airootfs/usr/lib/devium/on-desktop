@@ -1,0 +1,12 @@
+#!/bin/sh
+# on-desktop kde|xfce|gnome|...: is this the desktop you are logged in to? (this_desktop.py is the same for Python)
+says=$(printf %s "${XDG_CURRENT_DESKTOP:-}" | tr '[:upper:]' '[:lower:]')
+case $says in
+    *"$1"*) exit 0 ;;
+    *kde*|*xfce*|*hypr*|*gnome*|*cinnamon*|*mate*|*lxqt*) exit 1 ;;
+esac
+case $1 in      # no session: what is installed
+    kde) command -v plasmashell ;;
+    xfce) command -v xfwm4 && ! command -v plasmashell ;;
+    *) false ;;
+esac >/dev/null

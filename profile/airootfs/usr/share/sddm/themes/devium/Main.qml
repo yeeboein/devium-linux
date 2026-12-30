@@ -498,7 +498,45 @@ Rectangle {
         }
     }
 
-    // ---- bottom right: sleep / restart / shut down (no desktop picker: Devium always starts its own desktop)
+    // ---- bottom left: which desktop, only when there is more than one (Devium Tools > Desktops)
+    property var sessions: []
+    Repeater {
+        model: sessionModel
+        delegate: Item {
+            visible: false
+            Component.onCompleted: { var l = root.sessions.slice(); l.push(model.name || ""); root.sessions = l }
+        }
+    }
+    Column {
+        id: desktops
+        property bool open: false
+        anchors { left: parent.left; bottom: parent.bottom; margins: 30 }
+        spacing: 8
+        visible: root.sessions.length > 1
+        opacity: root.started ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 800 } }
+        Repeater {
+            model: root.sessions
+            delegate: Rectangle {
+                visible: desktops.open || index === root.sessionIndex
+                width: Math.max(170, name.implicitWidth + 32); height: 42; radius: 13
+                color: pick.containsMouse ? "#a0242a32" : "#66242a32"
+                border.color: desktops.open && index === root.sessionIndex ? root.accent : pick.containsMouse ? "#55ffffff" : "#30ffffff"; border.width: 1
+                Text {
+                    id: name
+                    anchors.centerIn: parent
+                    text: desktops.open ? modelData : "Desktop: " + modelData
+                    color: root.ink; font.family: "Noto Sans"; font.pixelSize: 15
+                }
+                MouseArea {
+                    id: pick; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: { if (desktops.open) root.sessionIndex = index; desktops.open = !desktops.open; root.wake() }
+                }
+            }
+        }
+    }
+
+    // ---- bottom right: sleep / restart / shut down
     Row {
         anchors { right: parent.right; bottom: parent.bottom; margins: 30 }
         spacing: 12

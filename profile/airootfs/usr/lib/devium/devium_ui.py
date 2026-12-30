@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 
+import this_desktop
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -132,10 +133,14 @@ ALTERNATIVES = {
 
 
 def edition():
+    """The desktop you are logged in to. On KDE: kdeplasma, or mac for Devium for Mac."""
+    now = this_desktop.current()
+    if now not in ("kde", "other"):
+        return {"hypr": "hyprland"}.get(now, now)
     try:
         for line in open("/etc/devium-release"):
-            if line.startswith("DEVIUM_EDITION="):
-                return line.strip().split("=", 1)[1]
+            if line.startswith("DEVIUM_EDITION=mac"):
+                return "mac"
     except OSError:
         pass
     return "kdeplasma"

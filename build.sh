@@ -83,6 +83,9 @@ for must in base linux mkinitcpio-archiso $desktop_must; do
     grep -qx "$must" "$STAGE/packages.x86_64" || die "Required package '$must' is missing."
 done
 
+# The desktops you can pick in the installer (and in Devium Tools > Desktops): their package lists and files
+bash "$HERE/profile/airootfs/usr/lib/devium/devium-setup" --desktop-sources "$HERE" "$STAGE/airootfs/usr/share/devium/desktops"
+
 # Package list for installed systems (live-ISO-only packages removed).
 # Lines tagged "#live" are left out: users pick those in the Devium Setup wizard.
 sed -n '/#live/!{s/#.*//;s/[[:space:]]//g;/./p}' "$SRC_LIST" \
@@ -121,7 +124,7 @@ if [[ -f $HERE/docs/releases/${DEVIUM_VERSION:-none}.md ]]; then
     install -Dm644 "$HERE/docs/releases/$DEVIUM_VERSION.md" "$STAGE/airootfs/usr/share/devium/whats-new.md"
 fi
 mkdir -p "$STAGE/airootfs/usr/share/devium"
-cat "$STAGE/packages.x86_64" "$STAGE/airootfs/usr/share/devium/install-packages.txt" 2>/dev/null \
+cat "$STAGE/packages.x86_64" "$STAGE/airootfs/usr/share/devium/install-packages.txt" "$STAGE"/airootfs/usr/share/devium/desktops/*.packages 2>/dev/null \
     | sed -e 's/#.*//' -e 's/[[:space:]]//g' | grep -v '^$' | sort -u > "$STAGE/airootfs/usr/share/devium/base-packages.txt"
 
 # 4a. Report a problem (Devium Tools) sends to a Discord webhook. The URL is a GitHub secret
@@ -156,7 +159,7 @@ id devbuild >/dev/null 2>&1 || useradd -m devbuild
 echo "devbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/devbuild
 mkdir -p "$STAGE/airootfs/opt/devium-repo"
 CALAMARES=0
-if [[ ${DEVIUM_NO_CALAMARES:-0} != 1 ]]; then
+if [[ ${DEVIUM_FILES_ONLY:-0} == 1 ]]; then CALAMARES=1; elif [[ ${DEVIUM_NO_CALAMARES:-0} != 1 ]]; then
     say "Building the Devium installer (Calamares) - this takes a while"
     if build_aur ckbcomp && build_aur calamares; then
         CALAMARES=1
@@ -241,13 +244,17 @@ if (( CALAMARES )); then
         echo "    needed_only: true"
         echo "operations:"
         echo "  - install:"
-        grep -vx 'devium-desktop' "$STAGE/airootfs/usr/share/devium/install-packages.txt" | sed 's/^/      - /'
+        # not KDE's: the step before this one installs the desktop that was picked (devium-setup --desktop-packages)
+        grep -vx 'devium-desktop' "$STAGE/airootfs/usr/share/devium/install-packages.txt" \
+            | grep -vxFf "$STAGE/airootfs/usr/share/devium/desktops/kde.packages" | sed 's/^/      - /'
         echo "      - grub"
         echo "      - os-prober"
     } > "$STAGE/airootfs/etc/calamares/modules/packages.conf"
-    if [[ $EDITION == xfce ]]; then
-        sed -i 's/- sddm/- lightdm/' "$STAGE/airootfs/etc/calamares/modules/displaymanager.conf"
-        sed -i 's/name: sddm/name: lightdm/' "$STAGE/airootfs/etc/calamares/modules/services-systemd.conf"
+    if [[ $EDITION == xfce ]]; then      # this one has just Xfce: no desktop page
+        c="$STAGE/airootfs/etc/calamares"
+        sed -i '/packagechooser@desktop/d; s/contextualprocess@desktop$/shellprocess@xfce/' "$c/settings.conf"
+        sed -i 's/^instances:/&\n  - id: xfce\n    module: shellprocess\n    config: shellprocess-xfce.conf/' "$c/settings.conf"
+        printf 'dontChroot: false\nscript:\n    - "/usr/lib/devium/devium-setup --desktop xfce"\n' > "$c/modules/shellprocess-xfce.conf"
     fi
     # live ISO packages: the installer itself (from the local repo)
     printf 'calamares\nckbcomp\n' >> "$STAGE/packages.x86_64"
@@ -258,6 +265,9 @@ else
 fi
 # mkarchiso installs the live packages with the profile's pacman.conf: add the local repo.
 printf '\n[devium]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$STAGE/airootfs/opt/devium-repo" >> "$STAGE/pacman.conf"
+
+# The files are ready. tools/test/install.py tries them on a released ISO, without building a new one.
+[[ ${DEVIUM_FILES_ONLY:-0} == 1 ]] && { say "Files only: $STAGE"; exit 0; }
 
 # 6. Build.
 say "Building the ISO (this takes a while)"

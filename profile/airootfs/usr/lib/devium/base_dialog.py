@@ -30,10 +30,16 @@ class Box(QWidget):
         self.button.setMinimumHeight(40)
         for w in (self.text, self.button, self.bar):
             l.addWidget(w)
+        self.setVisible(bool(base.NAME))
         self.show_state()
 
     def show_state(self, note=""):
         on = base.on_base()
+        if on and not os.path.isdir(base.KEPT):      # plain KDE from the installer: there is no Devium look to bring back
+            self.button.setText(T("Open Devium Configure"))
+            self.text.setText(note or T("This is plain {name}. For Devium's dock, colours and icons, pick a Devium theme in Devium Configure.")
+                              .replace("{name}", base.NAME))
+            return
         self.button.setText(T("Bring all Devium features back") if on else
                             T("Remove all Devium Customise features and have base {name} (you may download these again later)")
                             .replace("{name}", base.NAME))
@@ -43,6 +49,9 @@ class Box(QWidget):
 
     def ask(self):
         on = base.on_base()
+        if on and not os.path.isdir(base.KEPT):
+            QProcess.startDetached("devium-setup-wizard", [])
+            return
         if on:
             text = T("Your Devium look, dock, widgets and tweaks come back exactly as they were. Changes you made to the base desktop go.")
         else:

@@ -1,0 +1,25 @@
+# LXQt: you can add it in Devium Tools > Desktops (it isn't in the installer).
+lxqt-session
+lxqt-panel
+lxqt-config
+lxqt-runner
+lxqt-notificationd
+lxqt-policykit
+lxqt-powermanagement
+lxqt-globalkeys
+lxqt-qtplugin
+lxqt-themes
+lxqt-about
+lxqt-sudo
+pcmanfm-qt
+qterminal
+featherpad
+lximage-qt
+lxqt-archiver
+openbox
+pavucontrol-qt
+network-manager-applet
+blueman
+breeze-icons
+gvfs
+xdg-desktop-portal-lxqt

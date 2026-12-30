@@ -1,0 +1,43 @@
+name: Test the installer
+
+# Installs Devium in a virtual machine with each desktop and starts the new system. It uses a released ISO with the files of this
+# checkout on top, so no ISO is built. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      release: {description: 'which release to put the files on', default: gamma5.5}
+      desktops: {description: 'which ones (JSON)', default: '["kde-plain","kde","xfce","gnome","cinnamon"]'}
+
+permissions:
+  contents: read
+
+concurrency: {group: test-install, cancel-in-progress: true}
+
+jobs:
+  install:
+    name: ${{ matrix.desktop }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: ${{ fromJSON(inputs.desktops) }}
+        include:
+          - {desktop: kde-plain, add: mate}
+          - {desktop: xfce, add: kde}
+          - {desktop: gnome, add: lxqt}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the ISO, the tools and this checkout's files
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils libarchive-tools imagemagick webp) >/dev/null &
+          curl -fsSL -o "$RUNNER_TEMP/d.iso" "https://github.com/${{ github.repository }}/releases/download/${{ inputs.release }}/devium-kdeplasma-${{ inputs.release }}-x86_64.iso" &
+          sudo docker run --rm --privileged -v "$PWD:/devium" -w /devium -e DEVIUM_FILES_ONLY=1 -e DEVIUM_VERSION=test archlinux:latest \
+            bash -c 'git config --global --add safe.directory /devium; ./build.sh' >build.log 2>&1 || { tail -30 build.log; exit 1; }
+          tail -4 build.log; wait; sudo chmod 666 /dev/kvm; ls work/profile/airootfs/usr/share/devium/desktops
+      - name: Install and start it
+        run: python3 -u tools/test/install.py "$RUNNER_TEMP/d.iso" work/profile ${{ matrix.desktop }} shots ${{ matrix.add }}
+      - name: The pictures as text
+        if: always()
+        run: |
+          cd shots; shopt -s nullglob; for f in *.png; do cwebp -quiet -q 82 "$f" -o "${f%.png}.webp"; echo "@@ ${f%.png}"; base64 -w 6000 "${f%.png}.webp"; done; echo "@@ end"

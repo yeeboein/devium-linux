@@ -4,6 +4,7 @@
 f="${XDG_DATA_HOME:-$HOME/.local/share}/applications/devium-setup-wizard.desktop"
 [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/devium/setup-done" ] || exit 0
 [ -f "$f" ] && exit 0
+grep -qsx kde-plain /etc/devium/desktop && exit 0      # plain KDE: nothing is hidden
 src=/usr/share/applications/devium-setup-wizard.desktop
 [ -f "$src" ] || exit 0
 mkdir -p "$(dirname "$f")"

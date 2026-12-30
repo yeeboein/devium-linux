@@ -21,6 +21,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, "/usr/lib/devium")
+import this_desktop      # noqa: E402
+
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "devium")
 STATE = os.path.join(CONFIG, "wallpapers.json")
@@ -31,9 +34,8 @@ LOCK_DEFAULT = "/usr/share/wallpapers/DeviumLock/contents/images/1920x1080.jpg"
 LOCK_DEFAULT_DIR = "/usr/share/wallpapers/DeviumLock/"
 HELPER = ["pkexec", "/usr/lib/devium/devium-helper"]
 
-KDE = shutil.which("plasmashell") is not None
-XFCE = shutil.which("xfwm4") is not None and not KDE
-HYPR = (shutil.which("Hyprland") is not None or shutil.which("hyprctl") is not None) and not KDE and not XFCE
+NOW = this_desktop.current()
+KDE, XFCE, HYPR = NOW == "kde", NOW == "xfce", NOW == "hypr"
 
 
 def load():

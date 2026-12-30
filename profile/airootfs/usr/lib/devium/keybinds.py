@@ -223,7 +223,7 @@ def desktop():
     desk = os.environ.get("XDG_CURRENT_DESKTOP", "")
     if "KDE" in desk and shutil.which("busctl"):
         return KDE()
-    return Xfce() if shutil.which("xfconf-query") else None
+    return Xfce() if "XFCE" in desk and shutil.which("xfconf-query") else None
 
 
 def too_simple(key):
