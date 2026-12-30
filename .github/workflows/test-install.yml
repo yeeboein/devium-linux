@@ -25,6 +25,9 @@ jobs:
       - run: |
           sudo docker run --rm --privileged -v "$PWD:/devium" -w /devium -e DEVIUM_FILES_ONLY=1 -e DEVIUM_VERSION=test archlinux:latest \
             bash -c 'git config --global --add safe.directory /devium; ./build.sh' >build.log 2>&1 || { tail -40 build.log; exit 1; }
+          if grep -q 'Could not build Calamares' build.log; then
+            grep -n -i 'error\|failed' build.log | grep -v 'Werror' | tail -30; grep -B70 'Could not build Calamares' build.log; exit 1
+          fi
           tail -4 build.log; sudo chown -R "$USER" .aur-cache; ls work/profile/airootfs/usr/share/devium/desktops work/profile/airootfs/opt/devium-repo
           ls work/profile/airootfs/opt/devium-repo/calamares-3*; sudo tar cf stage.tar -C work/profile airootfs
       - uses: actions/upload-artifact@v4
