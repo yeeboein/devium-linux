@@ -53,6 +53,15 @@ for f in glob.glob(root + "**/*.conf", recursive=True):
     if not ok:
         wrong += 1
         print("   empty or broken:", f)
+# the names on the Desktop page and what each one does have to be the same
+import re
+page = open(root + "branding/devium/desktops.qml").read()
+names = set(re.findall(r'\{name: "([^"]+)"', page))
+does = set(yaml.safe_load(open(root + "modules/contextualprocess-desktop.conf"))["packagechooser_desktop"]) - {"*"}
+start = yaml.safe_load(open(root + "modules/packagechooserq-desktop.conf"))["packageChoice"]
+if names - does != {"KDE Plasma"} or does - names or start != "KDE Plasma":
+    wrong += 1
+    print("   the Desktop page and contextualprocess-desktop.conf don't match:", names ^ does, start)
 sys.exit(bool(wrong))
 PY
 

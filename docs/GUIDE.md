@@ -31,7 +31,7 @@ Plasma, and you pick your desktop in the installer:
 | **KDE Plasma** | most computers. The normal KDE, nothing changed. Add Devium's look later if you like |
 | **KDE, Devium style** | the same, with Devium's dock, colours, icons and shortcuts already on |
 | **Xfce** | old or slow laptops, 4 GB of RAM or less |
-| **GNOME**, **Cinnamon** | if you already like them. Devium isn't made for them (see below) |
+| **GNOME**, **Cinnamon** | if you already like them. Open **Unsupported but working Desktop environments** to see them. Devium isn't made for them (see below) |
 
 **Change your mind later?** Devium Tools > Desktops adds another desktop next to the one you have (also MATE and LXQt), sets which
 one opens, and takes one off again. You can also pick one on the login screen.

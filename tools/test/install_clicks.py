@@ -1,13 +1,18 @@
 # The second half of install.py (same names): the clicks in the installer, then the new system.
-ORDER = ["kde-plain", "kde", "xfce", "gnome", "cinnamon"]
 NAMES = {"kde": "plasmashell", "xfce": "xfce4-session", "gnome": "gnome-shell", "cinnamon": "cinnamon-session", "mate": "mate-session", "lxqt": "lxqt-session"}
 LOG = "/root/.cache/calamares/session.log"
 own = want.replace("-plain", "")
 
-vm.click(360, 100 + 22 * ORDER.index(want))
+if want in ("gnome", "cinnamon"):      # these are folded away
+    vm.click(730, 418)
+    time.sleep(2)
+    vm.picture("6-unfolded")
+vm.click(*{"kde-plain": (465, 240), "kde": (730, 240), "xfce": (995, 240), "gnome": (465, 540), "cinnamon": (730, 540)}[want])
 time.sleep(1.5)
 vm.picture("7-picked")
-forward(6), vm.picture("8-disk")
+vm.click(1002, 682)      # Next, with the mouse
+time.sleep(6)
+vm.picture("8-disk")
 forward(3)
 vm.type("tess")
 vm.keys("tab"), vm.keys("tab"), vm.keys("tab")

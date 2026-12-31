@@ -151,7 +151,7 @@ build_aur() {   # build_aur <package>: build as an unprivileged user, install it
     git clone --depth 1 "https://aur.archlinux.org/$name.git" "$dir" || return 1
     # its recipe leaves out the "pick one" page, and Devium's installer uses that for the desktops
     if [[ $name == calamares ]]; then
-        sed -i '/^[[:space:]]*packagechooser$/d' "$dir/PKGBUILD"
+        sed -i '/^[[:space:]]*packagechooserq\?$/d' "$dir/PKGBUILD"
         # Codeberg sends the whole file and then often drops the connection, which makepkg calls a failure. So get it first, whatever
         # curl says about it: makepkg uses a file that is there already, and still checks its sha256.
         local ver; ver=$(sed -n 's/^pkgver=//p' "$dir/PKGBUILD")
@@ -262,7 +262,7 @@ if (( CALAMARES )); then
     } > "$STAGE/airootfs/etc/calamares/modules/packages.conf"
     if [[ $EDITION == xfce ]]; then      # this one has just Xfce: no desktop page
         c="$STAGE/airootfs/etc/calamares"
-        sed -i '/packagechooser@desktop/d; s/contextualprocess@desktop$/shellprocess@xfce/' "$c/settings.conf"
+        sed -i '/packagechooserq@desktop/d; s/contextualprocess@desktop$/shellprocess@xfce/' "$c/settings.conf"
         sed -i 's/^instances:/&\n  - id: xfce\n    module: shellprocess\n    config: shellprocess-xfce.conf/' "$c/settings.conf"
         printf 'dontChroot: false\nscript:\n    - "/usr/lib/devium/devium-setup --desktop xfce"\n' > "$c/modules/shellprocess-xfce.conf"
     fi

@@ -32,7 +32,8 @@
 - **Devium Tools is tidier:** "Look" and "Make it yours" are one page, with one-colour and two-tone accents together, and the
   pages are in groups.
 - **Devium Tools fits narrow windows:** in a tall, thin or tiled window the list goes behind a button and nothing is cut off.
-- **Pick your desktop in the installer:** KDE Plasma, KDE in Devium style, Xfce, GNOME or Cinnamon. There is one ISO now.
+- **Pick your desktop in the installer:** KDE Plasma, KDE in Devium style or Xfce. GNOME and Cinnamon are folded away under
+  "Unsupported but working Desktop environments". There is one ISO now.
 - **The live system is normal KDE:** nothing changed and nothing hidden, with the full menu and all of KDE's usual apps. If you
   install plain KDE it stays plain until you turn on Devium's look.
 - **Devium Tools > Desktops:** add another desktop next to yours (also MATE and LXQt), choose which one opens, or take one off.
