@@ -7,6 +7,7 @@ Card {
     id: v
     property var info: ({})
     signal control(string action)
+    signal seek(real to)                // seconds; only when info.canSeek
     readonly property bool active: !!info.title
     readonly property bool playing: info.status === "Playing"
     property real posAt: 0              // the position when `info` last arrived (seconds)
@@ -129,6 +130,13 @@ Card {
                     GradientStop { position: 0.0; color: Theme.accent }
                     GradientStop { position: 1.0; color: Theme.accent2 }
                 }
+            }
+            MouseArea {      // click to go somewhere else in the song
+                anchors.fill: parent; anchors.margins: -6
+                enabled: !!v.info.canSeek && v.length > 0
+                visible: enabled
+                cursorShape: Qt.PointingHandCursor
+                onClicked: mouse => v.seek(Math.max(0, Math.min(1, (mouse.x - 6) / parent.width)) * v.length)
             }
         }
         Text {

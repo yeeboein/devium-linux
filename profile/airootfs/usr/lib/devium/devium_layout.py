@@ -64,7 +64,7 @@ ITEMS = {
     V + "weather": ("Weather", "weather-few-clouds", "Now and the next days"),
     V + "battery": ("Battery rings", "battery-good", "This computer and Bluetooth devices"),
     V + "photo": ("Photo", "image-x-generic", "A picture of yours"),
-    V + "nowplaying": ("Now playing", "media-playback-start", "The song, with its cover"),
+    V + "nowplaying": ("Now playing", "media-playback-start", "The song, with its cover. On the desktop or in a bar"),
     V + "system": ("System rings", "cpu", "Processor, memory and disk"),
     V + "focus": ("Focus timer", "chronometer", "Work and breaks"),
     V + "projects": ("Git projects", "folder-development", "Your projects"),
@@ -76,7 +76,7 @@ ITEMS = {
 }
 BAR_ONLY = {K + x for x in ("panelspacer", "marginsseparator", "systemtray", "icontasks", "taskmanager", "appmenu", "showdesktop")} | {
     V + x for x in ("privacy", "growing", "dockgap")}
-DESK_ONLY = {V + x for x in ("clock", "calendar", "weather", "battery", "photo", "nowplaying", "system", "focus", "projects", "servers",
+DESK_ONLY = {V + x for x in ("clock", "calendar", "weather", "battery", "photo", "system", "focus", "projects", "servers",
                              "links", "sea")}
 
 

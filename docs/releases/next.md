@@ -14,6 +14,11 @@
 - **Devium Tools > Dock:** more than 70 things to change about the dock: what is on it and in which order, your own picture, place,
   size, glass, how much icons grow, names, open apps and the clock. You try it in a picture first. In KDE's edit mode it is
   called "Dock" now.
+- **What you listen to, in your panel (KDE):** the cover, the song and back, play and next. Click for the big one, middle click to
+  pause, scroll for the volume. Tick **What you listen to** in **Devium Tools > Dock**, press **Put Now playing in the panel** under the
+  widgets, or type `devium-dock music on`. Off until you want it.
+- **The Now playing desktop widget has three looks:** card, big cover and slim bar. You can click in the song to skip to that part. It is
+  lighter too: it waits for your player to say something instead of asking every 2 seconds.
 - **The dock is one real KDE widget:** it used to be KDE's app list with a second layer on top. Now it is one piece, on Wayland and X11.
   Drag an app from the menu to it, or right-click an open app, to pin it. An older dock is changed over by itself.
 - **How docks and panels hide:** slide, fade, shrink, pop, squash, curtain, into a corner and more, each way with its own speed and

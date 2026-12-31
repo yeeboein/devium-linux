@@ -18,7 +18,7 @@ from devium_i18n import T
 
 K, V = M.K, M.V
 STRETCHY = (K + "panelspacer", K + "taskmanager")
-WIDE = {V + "dock": 3, K + "icontasks": 3, K + "systemtray": 2.4, K + "digitalclock": 2, K + "pager": 1.6, K + "appmenu": 3, K + "mediacontroller": 1.2,
+WIDE = {V + "dock": 3, V + "nowplaying": 3, K + "icontasks": 3, K + "systemtray": 2.4, K + "digitalclock": 2, K + "pager": 1.6, K + "appmenu": 3, K + "mediacontroller": 1.2,
         K + "lock_logout": 1.6, K + "marginsseparator": .45, V + "dockgap": .5, V + "growing": .5}
 MIME = "application/x-devium-widget"
 
@@ -219,7 +219,7 @@ class Screen(QWidget):
             self.layout_["bars"][i]["items"].insert(j, t)
             self.chosen = ("item", i, j)
         elif t not in M.BAR_ONLY:
-            cx, cy = (24, 26) if t in M.DESK_ONLY else (16, 20)
+            cx, cy = (24, 26) if t in M.DESK_ONLY or t.endswith(".nowplaying") else (16, 20)
             self.layout_["desk"] = (self.layout_["desk"] or []) + [
                 {"w": t, "cx": cx, "cy": cy, "x": min(max(round(pos.x() * 100 / self.width() - cx / 2), 0), 100 - cx),
                  "y": min(max(round(pos.y() * 100 / self.height() - cy / 2), 0), 100 - cy)}]

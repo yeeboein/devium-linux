@@ -6,6 +6,7 @@ if [[ ${1:-} != go ]]; then
     R=/repo/profile/airootfs/usr
     ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium; ln -s $R/local/bin/devium-* /usr/local/bin/
     for w in $R/share/plasma/plasmoids/org.devium.*; do ln -s "$w" /usr/share/plasma/plasmoids/; done
+    mkdir -p /usr/lib/qt6/qml/org; [[ -e /usr/lib/qt6/qml/org/devium ]] || ln -s $R/lib/qt6/qml/org/devium /usr/lib/qt6/qml/org/devium
     mkdir -p /usr/share/kwin/effects; for w in $R/share/kwin/effects/*; do ln -s "$w" /usr/share/kwin/effects/; done
     useradd -m t; echo t:letmein | chpasswd; pacman -Q plasma-workspace layer-shell-qt
     cp "$0" /tmp/test.sh; chmod a+rw /dev/dri/* 2>/dev/null; exec runuser -u t -- bash /tmp/test.sh go

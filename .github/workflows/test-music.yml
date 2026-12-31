@@ -1,0 +1,32 @@
+name: Test the music widget
+# The Now playing widget on a real KDE desktop, on the desktop and in a panel, with a pretend music player.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'profile/airootfs/usr/share/plasma/plasmoids/org.devium.nowplaying/**'
+      - 'profile/airootfs/usr/lib/qt6/qml/org/devium/widgets/NowPlayingView.qml'
+      - 'tools/test/music.sh'
+      - '.github/workflows/test-music.yml'
+concurrency:
+  group: music-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  music:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [devium, kde]
+    steps:
+      - uses: actions/checkout@v4
+      - name: A pretend graphics card (KDE only draws its panels with one)
+        run: |
+          sudo modprobe vgem || { sudo apt-get update -qq; sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; sudo modprobe vgem; }
+          sudo modprobe vkms || true
+      - name: Listen
+        run: docker run --rm -e PICTURES=1 -e PART=${{ matrix.part }} --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/music.sh

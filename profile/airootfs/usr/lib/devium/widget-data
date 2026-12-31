@@ -9,6 +9,7 @@
   widget-data stop PID       stop one of your dev servers
   widget-data launch CMD...  start a Devium app
   widget-data focus work|break   notification when a focus timer ends
+  widget-data words          every line of that song, with its time
   widget-data nowplaying     the song that's playing: title, artist, cover, position and nearby lyric lines
                              (nowplaying quiet: never looks up the words online, for the lock screen)
   widget-data media playpause|next|previous   control the music player
@@ -151,6 +152,22 @@ def nowplaying_info(look_up=True):
     return out
 
 
+def words():
+    """Every line of the song that's playing, once. No "lyrics" yet: they are being looked up, ask again."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import lyricslib
+    import nowplaying
+    song = nowplaying.current()
+    if not song:
+        return {}
+    lyr = lyricslib.cached(song)
+    if lyr is None:
+        lyricslib.prefetch_in_background(song)
+        return {"title": song["title"]}
+    synced = lyr.get("synced") or []
+    return {"title": song["title"], "lyrics": lyricslib.window(synced, 0, len(synced), len(synced)) if synced else []}
+
+
 def spawn(cmd, cwd=None):
     subprocess.Popen(cmd, cwd=cwd, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -194,6 +211,8 @@ def main():
             allowed += ("alacritty", "foot")
         if a[1].startswith(allowed):
             spawn(a[1:])
+    elif k == "words":
+        print(json.dumps(words()))
     elif k == "nowplaying":
         print(json.dumps(nowplaying_info("quiet" not in a)))
     elif k == "media" and len(a) > 1:

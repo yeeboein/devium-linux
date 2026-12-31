@@ -7,6 +7,7 @@
   devium-dock pill on          the clock, Wi-Fi and sound in a small pill at the top (off: back on the taskbar)
   devium-dock pill archpill    ArchPill instead: the clock, music, battery and notifications in one pill
   devium-dock bin on           the trash on the dock too (off: gone again, which is normal)
+  devium-dock music on         the song that's playing on the dock, with its cover and buttons (off: gone again, which is normal)
   devium-dock grow on          icons grow under your mouse, on every panel you have, KDE's own too (off: they don't)
   devium-dock refresh          draw the current style again (Devium runs this when the accent colour changes)
 
@@ -523,6 +524,7 @@ def start_logo(style):
 def pieces(e, where, islands, kde=False):
     """[widget, ...] of the dock in their order, with the gaps or the line between them. kde: KDE's own panel, with KDE's list of apps."""
     kinds = {"start": "org.kde.plasma.kickoff", "pic": "org.devium.dockpic", "apps": "org.kde.plasma.icontasks" if kde else DOCK, "bin": "org.kde.plasma.trash",
+             "music": "org.devium.nowplaying",
              "tray": "org.kde.plasma.systemtray", "clock": "org.kde.plasma.digitalclock", "desktop": "org.kde.plasma.showdesktop"}
     group = {"start": 0, "apps": 1, "pic": None}
     out, last, before = [], None, None
@@ -593,6 +595,10 @@ def layout_js(style, launchers="", hiding=None, where="taskbar", force_pins=Fals
     e = extras()
     v = {**settings_js(style, where, hiding), "launchers": ",".join(first) or "applications:org.kde.konsole.desktop", "keep": not force_pins,
          "pieces": pieces(e, where, style["layout"] == "islands", style["id"] == "original"), "pill": where == "pill", "grow": grows(style) and style["id"] == "original"}
+    try:      # was the music there because you ticked it? Then unticking takes it away. One you dragged there yourself stays
+        v["hadMusic"] = "org.devium.nowplaying" in json.load(open(os.path.join(CONFIG, "dock-pieces")))
+    except (OSError, ValueError, TypeError):
+        v["hadMusic"] = False
     return "var V = " + json.dumps(v) + ";" + TUNE + r"""
 var ours = ['org.kde.plasma.kickoff', 'org.kde.plasma.icontasks', 'org.devium.dock', 'org.kde.plasma.marginsseparator', 'org.kde.plasma.trash', 'org.kde.plasma.showdesktop',
             'org.kde.plasma.systemtray', 'org.kde.plasma.digitalclock', 'org.devium.dockgap', 'org.devium.dockpic', 'org.devium.growing', 'org.devium.privacy'];
@@ -607,20 +613,25 @@ all = panels();
 var dock = all.filter(function(p) { return apps(p).length > 0; })[0]
         || all.filter(function(p) { return p.location == 'bottom'; })[0];
 if (!dock) { dock = new Panel; dock.location = V.edge; }
-var extra = [];
+var extra = [], music = {};      /* what you chose for the music widget stays */
 dock.widgets().forEach(function(w) {
     if (w.type == 'org.kde.plasma.icontasks' || w.type == 'org.devium.dock') {
         w.currentConfigGroup = ['General'];
         var l = String(w.readConfig('launchers', ''));
         if (l.length && V.keep) V.launchers = l;
     }
-    if (ours.indexOf(w.type) < 0) extra.push(w.type);
+    if (w.type == 'org.devium.nowplaying') {
+        w.currentConfigGroup = ['General'];
+        w.configKeys.forEach(function(k) { music[k] = w.readConfig(k); });
+    }
+    if (ours.indexOf(w.type) < 0 && V.pieces.indexOf(w.type) < 0 && !(w.type == 'org.devium.nowplaying' && V.hadMusic)) extra.push(w.type);
     w.remove();
 });
 place(dock, true);
 dock.height = V.size || 2 * Math.ceil(gridUnit * 3.4 / 2);
 V.pieces.forEach(function(x) {
     var w = dock.addWidget(x);
+    if (x == 'org.devium.nowplaying') set(w, 'General', music);
     if (x != 'org.kde.plasma.icontasks' && x != 'org.devium.dock') return;
     set(w, 'General', {launchers: V.launchers.split(',')});
     extra.forEach(function(y) { dock.addWidget(y); });
@@ -1014,6 +1025,13 @@ def main():
         a = a[1:]
     if a[0] == "pill":
         return pill(a[1] if len(a) > 1 else "")
+    if a[0] == "music":
+        if len(a) < 2 or a[1] not in ("on", "off"):
+            print(f"The music is {'on' if extras()['music'] else 'not on'} the dock.\nChange it:  devium-dock music on | off")
+            return 0 if len(a) < 2 else 1
+        save_extras(music=a[1] == "on")
+        apply_extras()
+        return 0
     if a[0] == "bin":
         if len(a) < 2 or a[1] not in ("on", "off"):
             print(f"The trash is {'on' if has_bin() else 'not on'} the dock.\nChange it:  devium-dock bin on | off")

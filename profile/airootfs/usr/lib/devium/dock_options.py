@@ -11,9 +11,9 @@ import os
 import re
 
 EDGES = {"bottom": "At the bottom", "top": "At the top", "left": "On the left", "right": "On the right"}
-PIECES = {"start": "Start button", "pic": "Your own picture", "apps": "Your apps", "bin": "Trash", "tray": "Wi-Fi, sound and notifications",
+PIECES = {"start": "Start button", "pic": "Your own picture", "apps": "Your apps", "bin": "Trash", "music": "What you listen to", "tray": "Wi-Fi, sound and notifications",
           "clock": "Clock", "desktop": "Show the desktop"}
-ORDER = ["start", "pic", "apps", "bin", "tray", "clock", "desktop"]
+ORDER = ["start", "pic", "apps", "bin", "music", "tray", "clock", "desktop"]
 
 # how a dock or panel goes away and comes back (usr/share/kwin/effects/devium-dock-hide draws them)
 WAYS = {"slide": "Slide off the screen", "slidefade": "Slide and fade", "fade": "Fade", "shrink": "Shrink into the edge", "zoom": "Get smaller and fade", "pop": "Pop, like a bubble",
@@ -123,7 +123,7 @@ SECTIONS = [
     }),
 ]
 OPTIONS = {k: v for _name, _icon, group in SECTIONS for k, v in group.items()}
-ON = {"start_on": True, "bin": False, "tray": True, "clock": True, "desktop": False}      # which pieces are there (your apps always are)
+ON = {"start_on": True, "bin": False, "music": False, "tray": True, "clock": True, "desktop": False}      # which pieces are there (your apps always are)
 NORMAL = {**{k: v[1] for k, v in OPTIONS.items()}, **ON, "order": ORDER}
 PRIVATE = ("start", "pic")        # files on this computer: never in a look you share
 
@@ -156,6 +156,6 @@ def clean(v):
 
 def shown(e, taskbar=True):
     """The pieces of the dock, in their order. taskbar: are the clock, Wi-Fi and sound on the dock?"""
-    on = {"start": e["start_on"], "pic": bool(e["pic"]), "apps": True, "bin": e["bin"], "tray": e["tray"] and taskbar,
+    on = {"start": e["start_on"], "pic": bool(e["pic"]), "apps": True, "bin": e["bin"], "music": e["music"], "tray": e["tray"] and taskbar,
           "clock": e["clock"] and taskbar, "desktop": e["desktop"]}
     return [p for p in e["order"] if on[p]]

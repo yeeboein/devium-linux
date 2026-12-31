@@ -288,6 +288,10 @@ Open **Devium Tools > Dock**, or right-click the dock while you edit it: there i
 to try it. Your real dock only changes when you press **Use it**.
 - **What's on it:** tick the start button, your own picture, the trash, the clock and more, and drag them into the order you like.
   The trash is off until you tick it. There is a tick for a trash icon on the desktop too.
+- **What you listen to:** tick it and the song you play is on the dock, with its cover and buttons. Click it for the big one, middle
+  click to pause, scroll for the volume. Right-click it > **Configure** to pick what it shows. It works in any other panel too: right-click
+  that panel, choose **Add or manage widgets** and drag **Now playing** onto it. On the desktop the same widget is a card, a big cover
+  or a slim bar.
 - **Growing icons:** how much they grow, how many neighbours grow along, how fast, and more.
 - **The rest:** place, size, corners, colours, names, open apps and the clock. The small arrow next to an option puts it back.
 

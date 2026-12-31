@@ -237,11 +237,16 @@ def widgets_card(page):
                                                    if add_widget(pid) else T("Couldn't add it. Is Plasma running?")))
         w.add(b)
     page.widget_note = label("", "subtitle")
+
+    def music():
+        ok = subprocess.run(["devium-dock", "music", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        page.widget_note.setText(T("The song you play is in your panel now. Take it away again in Dock > What's on it.") if ok
+                                 else T("Couldn't add it. Is Plasma running?"))
     return card(label(T("Devium widgets"), "h2"),
                 label("Widgets for your desktop in the Devium style. Click one to add it, then drag it where you "
                       "want. Right-click a widget to change its settings (like the place for weather and sea) or "
                       "remove it. You also find them in right-click desktop > Add or Manage Widgets.", "subtitle"),
-                w, page.widget_note)
+                w, row(button(T("Put Now playing in the panel"), music, False, "multimedia-player")), page.widget_note)
 
 
 DESK_CFG = os.path.join(CONFIG, "desk-widgets.json")

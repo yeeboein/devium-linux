@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QFileDi
                              QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 import devium_dock as dd
+import devium_ui as ui
 import dock_options as O
 import look_studio as L
 import tools_extra as X
@@ -139,6 +140,8 @@ class Preview(QWidget):
                 cells.append(["pic", e["pic"], ic * e["pic_size"] / 100, g])
             elif part == "bin":
                 cells.append(["bin", "places/user-trash", ic, g])
+            elif part == "music":
+                cells.append(["music", None, ic if upright else ic * 4, g])
             elif part == "tray":
                 cells.append(["tray", None, 58 if not upright else 40, g])
             elif part == "clock":
@@ -245,6 +248,17 @@ class Preview(QWidget):
                 p.setPen(QPen(ink, 1.4))
                 p.setBrush(Qt.BrushStyle.NoBrush)
                 p.drawRoundedRect(box(a - 3 * z, 6 * z, middle - ic * z * .3, ic * z * .6), 2, 2)
+            elif kind == "music":      # a cover, and two lines of text
+                side, left = ic * z * .8, a - s["size"] / 2
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(ui.ACCENT))
+                p.drawRoundedRect(box(a - side / 2 if upright else left, side, middle - side / 2, side), side * .22, side * .22)
+                if not upright:
+                    c = QColor(ink)
+                    for away, wide, see in ((side * .1, 2.6, .9), (-side * .3, 1.8, .5)):
+                        c.setAlphaF(see)
+                        p.setBrush(c)
+                        p.drawRoundedRect(box(left + side * 1.25, ic * z * wide, middle + away, side * .18), 2, 2)
             elif kind == "tray":
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(ink)
@@ -555,9 +569,9 @@ def make_page(win):
     pieces.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
     pieces.setDefaultDropAction(Qt.DropAction.MoveAction)
     pieces.setAccessibleName(T("What's on the dock"))
-    look = {"start": "start-here", "pic": "image-x-generic", "apps": "applications-all", "bin": "user-trash", "tray": "network-wireless",
+    look = {"start": "start-here", "pic": "image-x-generic", "apps": "applications-all", "bin": "user-trash", "music": "multimedia-player", "tray": "network-wireless",
             "clock": "clock", "desktop": "user-desktop"}
-    flag = {"start": "start_on", "bin": "bin", "tray": "tray", "clock": "clock", "desktop": "desktop"}
+    flag = {"start": "start_on", "bin": "bin", "music": "music", "tray": "tray", "clock": "clock", "desktop": "desktop"}
 
     def fill_pieces():
         page.quiet = True
