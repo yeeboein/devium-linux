@@ -428,7 +428,11 @@ function Get-File($url, $file, $sum, $kind) {
     }
     Stop-Here "The download is damaged: $url. Try again."
 }
-function Remove-Temp { foreach ($f in 'disk.qcow2', 'iso.img', 'result.img', 'seed', 'serial.log', 'qemu-says.txt', 'qemu-out.txt') { if (Test-Path $f) { Remove-Item -Recurse -Force $f } } }
+function Remove-Temp {      # Windows can hold a file for some seconds after a program closed. That's no reason to stop.
+    foreach ($f in 'disk.qcow2', 'iso.img', 'result.img', 'seed', 'serial.log', 'qemu-says.txt', 'qemu-out.txt') {
+        foreach ($try in 1..20) { if (-not (Test-Path $f)) { break }; try { Remove-Item -Recurse -Force $f; break } catch { Start-Sleep -Milliseconds 500 } }
+    }
+}
 
 trap { Write-Host "Stopped: $_" -ForegroundColor Red; Finish 1 }
 Write-Host ''
@@ -635,5 +639,5 @@ if (-not $Yes) { Start-Process explorer.exe -ArgumentList "`"$Out`"" }
 
 # 4. Give the space back
 if (-not $Yes -and -not $Cleanup) { $Cleanup = (Read-Host 'Remove the build system to free up space? Your ISO stays. y or n') -match '^y' }
-if ($Cleanup) { Say 'Removing the build system'; $lock.Close(); Set-Location $env:TEMP; Remove-Item -Recurse -Force -LiteralPath $Work }
+if ($Cleanup) { Say 'Removing the build system'; $lock.Close(); Set-Location $env:TEMP; try { Remove-Item -Recurse -Force -LiteralPath $Work } catch { Say "Some of it is still in use. You can delete $Work later." } }
 Finish 0
