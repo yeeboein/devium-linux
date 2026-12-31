@@ -11,7 +11,7 @@ import sys
 f, p = sys.argv[1:]
 s = open(f).read().rstrip()
 me = "dock" if p.endswith("dock") else "root"
-old = """root.icons.map(i => { if (i.copy) return one(plug(i.icon), i.icon, big.shown ? i.copy.children[0] : null)
+old = """root.icons.map(i => { if (i.copy) return one(plug(i.icon), i.icon, big.shown ? i.copy.children[0] : null, i)
             const on = big.icons.findIndex(b => b.of.item === i.item), c = on < 0 ? null : big.contentItem.children.find(x => x.index === on)
             return one(plug(i.icon), i.icon, c ? c.children[0] : null) })"""
 new = """[...Array.from({length: apps.count}, (_, i) => apps.itemAt(i)).filter(c => c).map(c => one("app", c.flat.children[0], big.shown ? c.face.children[0] : null)),
@@ -20,7 +20,7 @@ open(f, "w").write(s[:-1] + """
     Timer { interval: 200; running: true; repeat: true; onTriggered: {
         const win = ME.Window.window
         const plug = i => { while (i) { if (i.applet && i.applet.plasmoid) return i.applet.plasmoid.pluginName.split(".").pop(); i = i.parent } return "?" }
-        const one = (kind, small, large) => { const p = small.mapToItem(null, small.width / 2, small.height / 2)
+        const one = (kind, small, large, i) => { const p = i ? ME.placeOf(i) : small.mapToItem(null, small.width / 2, small.height / 2)      // a hidden one has no width: only placeOf knows
             const s = Math.max(small.paintedWidth || 0, small.paintedHeight || 0), b = large ? Math.max(large.paintedWidth || 0, large.paintedHeight || 0) * large.scale : 0
             return {kind: kind, at: [Math.round(p.x), Math.round(p.y)], win: [win.width, win.height], near: 0, small: Math.round(s), big: Math.round(b), src: String(small.source).slice(-40), shows: large ? String(large.source).slice(-40) : "",
                     long: Math.round(small.paintedWidth || 0), up: large ? Math.round(large.mapToItem(null, large.width / 2, 0).y) : 0} }
@@ -76,7 +76,7 @@ for f in small square wide tall huge line.svg "photo #1.jpg"; do
     [[ $f == *.* ]] || f+=.png; extras "{\"start\": \"/tmp/my icons/$f\"}"; sleep 2.5; n=${f%%[. ]*}; grows "b-start-$n" kickoff 0 "${f##*/}"; grows "b-start-$n-app" $app 0
 done
 js "panels().forEach(function(p){ p.widgets('org.kde.plasma.kickoff').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('icon','file:///tmp/my%20icons/square.png'); w.reloadConfig(); }); });" >/dev/null; sleep 2; grows b-start-by-KDE kickoff
-if [[ $P == *dock ]]; then for side in left top right; do extras "{\"edge\": \"$side\", \"start\": \"/tmp/my icons/wide.png\"}"; sleep 3; grows "b-side-$side" kickoff 0 wide.png; done; fi
+if [[ $P == *dock ]]; then for side in left top right; do extras "{\"edge\": \"$side\", \"start\": \"/tmp/my icons/wide.png\"}"; sleep 7; grows "b-side-$side" kickoff 0 wide.png; done; fi
 elif [[ $PART == icons2 ]]; then
 i=0; for f in small square wide tall line.svg; do      # an app's icon
     [[ $f == *.* ]] || f+=.png; python3 - "/tmp/my icons/$f" $((i++ % 2)) <<'E2'
