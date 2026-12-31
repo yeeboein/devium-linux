@@ -10,7 +10,7 @@ Item {
     Row {
         spacing: 7
         anchors.verticalCenter: parent.verticalCenter
-        Text { text: parent.parent.icon; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter; visible: text.length }
+        Text { text: parent.parent.icon; color: Theme.soft; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter; visible: text.length }
         Text {
             text: parent.parent.title.toUpperCase()
             color: Theme.soft; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold

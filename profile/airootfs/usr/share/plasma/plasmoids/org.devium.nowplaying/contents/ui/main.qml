@@ -89,6 +89,8 @@ PlasmoidItem {
                 function feed() { info = Object.assign({}, root.info, root.info.title ? {lyrics: root.lyrics, position: root.info.status === "Playing" ? root.at + (Date.now() - root.stamp) / 1000 : root.at} : {}) }
                 Component.onCompleted: feed()
                 Connections { target: root; function onStampChanged() { card.feed() } function onLyricsChanged() { card.feed() } }
+                radius: root.inPanel ? 6 : Theme.radius      // the window has its own round corners
+                glow: !root.inPanel
                 color: root.inPanel ? "#242a32" : Theme.card      // in a window of its own nothing shines through
                 onControl: action => root.control(action)
                 onSeek: to => root.seek(to)

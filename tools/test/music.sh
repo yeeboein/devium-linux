@@ -80,14 +80,20 @@ E2
 js "var d = desktops()[0]; var w = d.addWidget('$P', 100, 100, 340, 208);" >/dev/null
 [[ ${PART:-} == kde ]] && n=0 || n=1; devium-dock $n >/dev/null; sleep 2; devium-dock music on; say $? "devium-dock music on"; sleep 4; away
 K=panel; is "in the panel, nothing on" 'v["title"] == ""'; pic 1-nothing
+python3 - <<'E2'
+import json, os, sys; sys.path.insert(0, "/usr/lib/devium")
+import lyricslib as l; os.makedirs(l.CACHE, exist_ok=True)
+json.dump({"synced": [[0, "The boats are coming home"], [50, "Under the harbour lights"], [150, "Good night"]]}, open(l._path({"title": "Harbour Lights", "artist": "The Night Ferry", "album": "Low Tide"}), "w"))
+E2
 python3 /tmp/player.py > /tmp/player.log 2>&1 & PL=$!
 is "the panel shows the song" 'v["title"] == "Harbour Lights" and v["status"] == "Playing" and 55 < v["now"] < 90' 3; pic 2-panel
-K=desk; is "the desktop shows it too" 'v["title"] == "Harbour Lights" and v["length"] == 200'
+K=desk; is "the desktop shows it too" 'v["title"] == "Harbour Lights" and v["length"] == 200'; is "with the words being sung" 'v["lyric"] == "Under the harbour lights"' 3; pic 8-words
 K=panel
 to 'v["buttons"]["playpause"]'; mouse left; heard "pause" PlayPause; is "it says so" 'v["status"] == "Paused"'
 mouse left; is "play again" 'v["status"] == "Playing"'
 to 'v["buttons"]["next"]'; mouse left; heard "next" Next; is "the next song, from its start" '"never fit" in v["title"] and v["now"] < 8'; away; sleep .5; pic 3-long-name
 to '[v["box"][0] + 20, v["box"][1] + v["box"][3] // 2]'; mouse middle; heard "the middle button pauses" PlayPause; mouse middle; sleep .5
+mouse wheelup; heard "scroll up: louder" "set Volume 0.55"; mouse wheeldown; heard "scroll down: softer" "set Volume 0.5$"
 mouse left; is "a click opens the big one" 'v["open"]' 2; pic 4-open; mouse left; is "and closes it" 'not v["open"]' 1
 to 'v["buttons"]["previous"]'; mouse left; heard "previous" Previous
 for o in "play true 180" "none true 180" "none false 180" "all true 400"; do read -r b t w <<< "$o"; panel "w.writeConfig('buttons','$b'); w.writeConfig('text',$t); w.writeConfig('widest',$w);"; away; sleep .5; pic "5-panel-$b-$t-$w"; done
@@ -116,6 +122,6 @@ from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QRect
 from PyQt6.QtGui import QImage
 for f in sorted(glob.glob("/tmp/shots/*.png")):
     i = QImage(f); n = os.path.basename(f)[:-4]; b = QByteArray(); io = QBuffer(b); io.open(QIODevice.OpenModeFlag.WriteOnly)
-    r = QRect(60, 60, 440, 340) if n[:2] in ("8-", "9-", "10") else QRect(0, 100, 420, 700) if "left" in n else QRect(200, i.height() - 420, 1200, 420) if "open" in n else QRect(300, i.height() - 110, 1000, 110)
+    r = QRect(60, 60, 560, 600) if n[:2] in ("8-", "9-", "10") else QRect(0, 100, 420, 700) if "left" in n else QRect(200, i.height() - 420, 1200, 420) if "open" in n else QRect(300, i.height() - 110, 1000, 110)
     i.copy(r).save(io, "JPG", 88); print("@@", n); print(base64.b64encode(bytes(b)).decode())'
 exit $bad
