@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.old && '["icons1","icons2"]' || '["use","places","styles","icons1","icons2"]') }}
+        part: ${{ fromJSON(inputs.old && '["icons1","icons2"]' || '["use","places","styles","icons1","icons2","icons3"]') }}
     steps:
       - uses: actions/checkout@v4
       - if: inputs.old

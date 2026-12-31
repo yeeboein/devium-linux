@@ -7,7 +7,8 @@ Item {
     id: face
     property var dock: null
     property var of: null          // {picture, mask, says, number, part, loud, model}
-    property real size: 0          // at rest
+    property real size: 0          // at rest, the longest side
+    property real flat: 1          // how high it is (from the edge of the screen), as a part of its longest side
     property real now: 0
     property real more: 0          // how much bigger it can get
     property real near: 0
@@ -31,9 +32,9 @@ Item {
     z: near
     // it grows away from the edge of the screen
     x: still || !dock ? 0 : !dock.upright ? dock.big.left + along - now / 2
-       : dock.big.left + (dock.edge === PlasmaCore.Types.LeftEdge ? across - size / 2 + off : across + size / 2 - now - off)
+       : dock.big.left + (dock.edge === PlasmaCore.Types.LeftEdge ? across - size * flat / 2 - now * (1 - flat) / 2 + off : across + size * flat / 2 - now * (1 + flat) / 2 - off)
     y: still || !dock ? 0 : dock.upright ? dock.big.top + along - now / 2
-       : dock.big.top + (dock.edge === PlasmaCore.Types.TopEdge ? across - size / 2 + off : across + size / 2 - now - off)
+       : dock.big.top + (dock.edge === PlasmaCore.Types.TopEdge ? across - size * flat / 2 - now * (1 - flat) / 2 + off : across + size * flat / 2 - now * (1 + flat) / 2 - off)
 
     Kirigami.Icon {
         id: picture

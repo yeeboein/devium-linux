@@ -142,7 +142,8 @@ Item {
     onCountChanged: publish.restart()
 
     // ---------------------------------------------------------------- the start button, the trash and your picture grow along
-    readonly property var friendly: ["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash", "org.kde.plasma.trash", "org.devium.dockpic", "org.kde.plasma.showdesktop"]
+    readonly property var friendly: ["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash", "org.kde.plasma.trash", "org.kde.plasma.icon",
+                                     "org.devium.dockpic", "org.kde.plasma.showdesktop"]
     property Item panelRow: null
     property var friends: []      // [{box, icon, face, tip}]
     function plugin(child) { const a = child.applet; return a && a.plasmoid ? a.plasmoid.pluginName : "" }
@@ -155,11 +156,12 @@ Item {
         for (const c of panelRow ? panelRow.children : []) {
             if (friendly.indexOf(plugin(c)) < 0 || !c.visible) continue
             const old = friends.find(f => f.box === c)
-            if (old && alive(old.icon)) { found.push(old); continue }
+            if (old && alive(old.icon) && old.icon.visible) { found.push(old); continue }
             let icon = null, tip = null
-            const seek = i => {
+            const seek = i => {      // not the hidden ones: the start button has three, for each kind of picture
+                if (!i.visible) return
                 if (!tip && i.mainText !== undefined && i.subText !== undefined && i.active !== undefined) tip = i
-                if (!icon && i.width >= 16 && i.source !== undefined && /^(Icon|QQuickAnimatedImage|AnimatedImage|QQuickImage)(_|\()/.test(i.toString())) icon = i
+                if (!icon && i.width >= 16 && i.source !== undefined && /^(Icon|Image|AnimatedImage|QQuickImage|QQuickAnimatedImage)(_|\()/.test(i.toString())) icon = i
                 for (const k of i.children) seek(k)
             }
             seek(c)
@@ -232,21 +234,23 @@ Item {
         const all = [], full = root.onDesktop ? dock : null
         for (let i = 0; i < apps.count; i++) {
             const c = apps.itemAt(i)
-            if (c) all.push({at: c.mapToItem(full, c.width / 2, c.height / 2), size: icon, face: c.face, row: c.row})
+            if (c) all.push({at: c.mapToItem(full, c.width / 2, c.height / 2), size: icon, deep: icon, long: icon, face: c.face, row: c.row})
         }
         for (const f of friends) if (alive(f.box) && alive(f.icon)) {
-            const s = Math.max(f.icon.paintedWidth || 0, f.icon.paintedHeight || 0) || Math.min(f.icon.width, f.icon.height)
-            all.push({at: f.icon.mapToItem(null, f.icon.width / 2, f.icon.height / 2), size: s, face: f.face, row: -1})
+            // a picture of your own can have any shape. long: along the panel, deep: from the edge of the screen
+            const w = f.icon.paintedWidth || Math.min(f.icon.width, f.icon.height), h = f.icon.paintedHeight || w
+            all.push({at: f.icon.mapToItem(null, f.icon.width / 2, f.icon.height / 2), size: Math.max(w, h, 1), deep: Math.max(1, upright ? w : h), long: upright ? h : w, face: f.face, row: -1})
         }
         const near = all.map(e => {
-            const along = upright ? e.at.y : e.at.x, off = Math.abs(along - mouse), extra = more(e.size)
-            const n = share(off / (e.size * Math.max(0.7, o.reach + 0.2)))
-            return {face: e.face, row: e.row, along: along, across: upright ? e.at.x : e.at.y, size: e.size, more: extra, near: n, off: off, now: e.size + extra * n * amount, push: 0}
+            const along = upright ? e.at.y : e.at.x, off = Math.abs(along - mouse), extra = Math.round(more(e.deep) * e.size / e.deep)
+            const n = share(Math.max(0, off - Math.max(0, e.long - e.deep) / 2) / (e.deep * Math.max(0.7, o.reach + 0.2)))
+            return {face: e.face, row: e.row, along: along, across: upright ? e.at.x : e.at.y, size: e.size, deep: e.deep, slim: e.long / e.size, more: extra, near: n,
+                    past: off - e.long / 2, now: e.size + extra * n * amount, push: 0}
         })
         let best = null
-        for (const e of near) if (e.off < e.size * 1.1 && (!best || e.off < best.off)) best = e
+        for (const e of near) if (e.past < e.deep * 0.6 && (!best || e.past < best.past)) best = e
         // Big icons push the others aside. The spot under the mouse never moves, so you always click the one you see.
-        const short = (a, b) => !o.push ? 0 : Math.max(0, (a.now + b.now) / 2 + o.big_gap * amount - (b.along - a.along)) * Math.min(1, amount)
+        const short = (a, b) => !o.push ? 0 : Math.max(0, (a.now * a.slim + b.now * b.slim) / 2 + o.big_gap * amount - (b.along - a.along)) * Math.min(1, amount)
         for (let r = 0; r < rows; r++) {
             const list = near.filter(e => e.row === r || e.row === -1).sort((a, b) => a.along - b.along)
             let right = list.findIndex(e => e.along > mouse)
@@ -262,6 +266,7 @@ Item {
         for (const e of near) {
             const f = e.face
             f.size = e.size
+            f.flat = e.deep / e.size
             f.more = e.more
             f.now = e.now
             f.near = e.near
@@ -488,7 +493,7 @@ Item {
         readonly property int widest: Math.max(260, dock.o.name_size * 18)
         readonly property var it: dock.under
         readonly property string says: it && it.of ? it.of.says : ""
-        readonly property real past: it ? it.now - it.size / 2 + it.off + dock.o.name_away : 0      // from the icon's middle to the name
+        readonly property real past: it ? (it.now - it.size / 2) * it.flat + it.off + dock.o.name_away : 0      // from the icon's middle to the name
         visible: dock.o.names && dock.works && big.shown && says !== "" && !preview.visible
         z: 9
         opacity: dock.amount

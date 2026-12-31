@@ -2,7 +2,7 @@
 # KDE on a screen that isn't there (KWin and Plasma in a container), for magnify.sh and dock.sh. Used with "source": it runs the test
 # again as a normal user; then "kde" starts it, "mouse X Y ..." moves the mouse and "mouse left" clicks, "js" runs a Plasma script.
 if [[ ${1:-} != go ]]; then
-    pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt mesa xorg-xwayland python-pyqt6 python-gobject noto-fonts breeze konsole dolphin plasma-pa kpipewire pipewire wireplumber >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
+    pacman -Syu --noconfirm --needed kwin plasma-workspace plasma-desktop layer-shell-qt mesa xorg-xwayland python-pyqt6 python-gobject python-pillow noto-fonts breeze konsole dolphin plasma-pa kpipewire pipewire wireplumber >/tmp/pac 2>&1 || { tail -5 /tmp/pac; exit 1; }
     R=/repo/profile/airootfs/usr
     ln -s $R/lib/devium /usr/lib/devium; ln -s $R/share/devium /usr/share/devium; ln -s $R/local/bin/devium-* /usr/local/bin/
     for w in $R/share/plasma/plasmoids/org.devium.*; do ln -s "$w" /usr/share/plasma/plasmoids/; done

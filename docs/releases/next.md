@@ -45,6 +45,8 @@
 - **Growing icons rebuilt on KDE:** big icons push the others aside instead of lying over them, nothing blinks when the
   mouse moves, and the icons stay in place when an app opens or the dock gets longer. The name stays while an app starts, and
   KDE's window previews no longer cover the icon.
+- **Fixed on KDE:** a start button picture that isn't square didn't grow, and the icon next to it grew instead. Now your own icon can
+  have any shape. Apps you drag onto the panel yourself grow along too.
 - **"Like a Mac" layout:** its icons grow now, and the apps button has a Devium icon.
 - **Building on Windows has a real window:** pick an edition and version, see each step and how far it is, stop and go on later, and read in
   normal words what went wrong. It keeps your computer awake, keeps what it downloaded, can use another drive, and tries a slower way by

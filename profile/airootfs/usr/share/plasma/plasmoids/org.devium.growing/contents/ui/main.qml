@@ -58,7 +58,8 @@ PlasmoidItem {
         if (!item.visible || item.width <= 0) return
         if (/^Task(_|\()/.test(item.toString())) task = item
         if (item.mainText !== undefined && item.subText !== undefined && item.active !== undefined) tip = item
-        if (/^Icon(_|\()/.test(item.toString()) && item.width >= 16 && item.source !== undefined) {
+        // the start button shows a picture that isn't square as an Image
+        if ((/^Icon(_|\()/.test(item.toString()) || (!task && /^(Image|QQuickImage)(_|\()/.test(item.toString()))) && item.width >= 16 && item.source !== undefined) {
             out.push({icon: item, item: /Loader/.test(item.parent.toString()) ? item.parent : item, applet: applet, task: task, tip: tip})
             return
         }
@@ -75,7 +76,7 @@ PlasmoidItem {
             f.copy = old ? old.copy : grown.createObject(big.contentItem)
             f.app = !!f.task
             f.copy.picture = f.icon.source
-            f.copy.mask = f.icon.isMask
+            f.copy.mask = !!f.icon.isMask
             f.copy.task = f.task
             if (!old) {      // its picture is ready before you come
                 f.copy.size = Math.min(f.icon.width, f.icon.height)
@@ -131,20 +132,23 @@ PlasmoidItem {
         for (const i of icons) {
             if (!alive(i.item) || !alive(i.icon)) { fresh = Math.max(fresh, 1); continue }      // its copy stays until collect() has the new one
             if (!i.hide || !i.item.visible || !i.item.parent) { i.copy.size = 0; continue }
-            const size = Math.max(i.icon.paintedWidth, i.icon.paintedHeight) || Math.min(i.icon.width, i.icon.height)
-            const at = placeOf(i), along = upright ? at.y : at.x, off = Math.abs(along - mouse), far = off / (size * Math.max(0.7, o.reach + 0.2))
-            if (off < nearest && off < size * 1.1) { best = i; nearest = off }
-            const more = moreOf(size)
+            // a picture of your own can have any shape. long: along the panel, deep: from the edge of the screen
+            const w = i.icon.paintedWidth || Math.min(i.icon.width, i.icon.height), h = i.icon.paintedHeight || w
+            const size = Math.max(w, h, 1), deep = Math.max(1, upright ? w : h), long = upright ? h : w
+            const at = placeOf(i), along = upright ? at.y : at.x, off = Math.abs(along - mouse), past = off - long / 2
+            const far = Math.max(0, off - Math.max(0, long - deep) / 2) / (deep * Math.max(0.7, o.reach + 0.2))
+            if (past < nearest && past < deep * 0.6) { best = i; nearest = past }
+            const more = Math.round(moreOf(deep) * size / deep)
             const thick = upright ? panel.width : panel.height, across = upright ? at.x : at.y
             const fromEdge = edge === PlasmaCore.Types.BottomEdge || edge === PlasmaCore.Types.RightEdge ? across : thick - across
-            const fits = Math.max(0, Math.min(more, fromEdge - size / 2 - 3))      // how much bigger it can be inside the panel
+            const fits = Math.max(0, Math.min(more, (fromEdge - deep / 2 - 3) * size / deep))      // how much bigger it can be inside the panel
             const near = share(far)
-            list.push({of: i, along: along, across: across, size: size, more: more, near: near,
+            list.push({of: i, along: along, across: across, size: size, flat: deep / size, slim: long / size, more: more, near: near,
                        now: size + (more + (fits - more) * below) * near * amount, push: 0})
         }
         // Big icons push the others aside. The spot under the mouse never moves, so you always click the one you see.
         list.sort((a, b) => a.along - b.along)
-        const short = (a, b) => !o.push ? 0 : Math.max(0, (a.now + b.now) / 2 + o.big_gap * amount - (b.along - a.along)) * Math.min(1, amount)
+        const short = (a, b) => !o.push ? 0 : Math.max(0, (a.now * a.slim + b.now * b.slim) / 2 + o.big_gap * amount - (b.along - a.along)) * Math.min(1, amount)
         let right = list.findIndex(e => e.along > mouse)
         if (right < 0) right = list.length
         if (right > 0 && right < list.length) {
@@ -157,10 +161,11 @@ PlasmoidItem {
         for (const e of list) {
             const c = e.of.copy
             c.picture = e.of.icon.source
-            c.mask = e.of.icon.isMask
+            c.mask = !!e.of.icon.isMask
             c.says = nameOf(e.of)
             c.more = e.more
             c.size = e.size
+            c.flat = e.flat
             c.now = e.now
             c.near = e.near
             c.along = e.along + e.push
@@ -271,7 +276,8 @@ PlasmoidItem {
             property bool mask: false
             property string says: ""
             property var task: null
-            property real size: 0
+            property real size: 0      // the longest side
+            property real flat: 1      // how high it is (from the edge of the screen), as a part of that
             property real now: 0
             property real more: 0
             property real near: 0
@@ -302,8 +308,8 @@ PlasmoidItem {
             height: now
             z: near
             // it grows away from the edge of the screen
-            x: !root.upright ? big.left + along - now / 2 : big.left + (root.edge === PlasmaCore.Types.LeftEdge ? across - size / 2 + off : across + size / 2 - now - off)
-            y: root.upright ? big.top + along - now / 2 : big.top + (root.edge === PlasmaCore.Types.TopEdge ? across - size / 2 + off : across + size / 2 - now - off)
+            x: !root.upright ? big.left + along - now / 2 : big.left + (root.edge === PlasmaCore.Types.LeftEdge ? across - size * flat / 2 - now * (1 - flat) / 2 + off : across + size * flat / 2 - now * (1 + flat) / 2 - off)
+            y: root.upright ? big.top + along - now / 2 : big.top + (root.edge === PlasmaCore.Types.TopEdge ? across - size * flat / 2 - now * (1 - flat) / 2 + off : across + size * flat / 2 - now * (1 + flat) / 2 - off)
             Kirigami.Icon {
                 width: Math.ceil(copy.size) + copy.more
                 height: width
@@ -418,7 +424,7 @@ PlasmoidItem {
             readonly property int widest: Math.max(260, root.o.name_size * 18)
             readonly property string says: root.ownName ? root.nameOf(root.under) : ""
             readonly property var it: root.under ? root.under.copy : null
-            readonly property real past: it ? it.now - it.size / 2 + it.off + root.o.name_away : 0      // from the icon's middle to the name
+            readonly property real past: it ? (it.now - it.size / 2) * it.flat + it.off + root.o.name_away : 0      // from the icon's middle to the name
             visible: root.o.names && big.shown && says !== "" && it !== null
             z: 9
             opacity: root.amount
