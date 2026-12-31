@@ -4,8 +4,8 @@ import org.devium.widgets
 
 Item {
     id: me
-    property var root: null
-    readonly property real part: area.pressed ? area.to : root.length > 0 ? Math.min(1, root.now / root.length) : 0
+    property var host: null
+    readonly property real part: area.pressed ? area.to : host.length > 0 ? Math.min(1, host.now / host.length) : 0
     implicitHeight: 12
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
@@ -20,10 +20,10 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         preventStealing: true
-        enabled: !!me.root.info.canSeek
+        enabled: !!me.host.info.canSeek
         cursorShape: Qt.PointingHandCursor
         onPressed: mouse => aim(mouse.x)
         onPositionChanged: mouse => { if (pressed) aim(mouse.x) }
-        onReleased: me.root.seek(to * me.root.length)
+        onReleased: me.host.seek(to * me.host.length)
     }
 }

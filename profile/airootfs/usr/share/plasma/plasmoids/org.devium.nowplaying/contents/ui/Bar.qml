@@ -7,12 +7,12 @@ import org.devium.widgets
 
 MouseArea {
     id: bar
-    property var root: null
+    property var host: null
     readonly property var o: Plasmoid.configuration
-    readonly property var info: root.info
+    readonly property var info: host.info
     readonly property bool active: !!info.title
     readonly property bool playing: info.status === "Playing"
-    readonly property bool upright: root.upright
+    readonly property bool upright: host.upright
     readonly property real thick: upright ? width : height
     readonly property real pad: Math.max(2, Math.round(thick * 0.1))
     readonly property real side: Math.min(thick - 2 * pad, 64)
@@ -27,16 +27,16 @@ MouseArea {
     Layout.maximumHeight: upright ? Layout.minimumHeight : Infinity
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
     hoverEnabled: true
-    onClicked: mouse => { if (mouse.button === Qt.MiddleButton) root.control("playpause"); else root.expanded = !root.expanded }
+    onClicked: mouse => { if (mouse.button === Qt.MiddleButton) host.control("playpause"); else host.expanded = !host.expanded }
     property int turned: 0
     onWheel: wheel => {
         turned += wheel.angleDelta.y
         const steps = Math.trunc(turned / 120)
-        if (steps) { turned -= steps * 120; root.louder(steps * 0.05) }
+        if (steps) { turned -= steps * 120; host.louder(steps * 0.05) }
     }
     Accessible.role: Accessible.Button
     Accessible.name: active ? info.title + (info.artist ? ", " + info.artist : "") : "Nothing is playing"
-    Accessible.onPressAction: root.expanded = !root.expanded
+    Accessible.onPressAction: host.expanded = !host.expanded
 
     GridLayout {
         id: things
@@ -93,15 +93,15 @@ MouseArea {
             upright: bar.upright
             size: Math.min(30, bar.side)
             playing: bar.playing
-            canBack: bar.root.canBack; canNext: bar.root.canNext
-            onControl: what => bar.root.control(what)
+            canBack: bar.host.canBack; canNext: bar.host.canNext
+            onControl: what => bar.host.control(what)
             Layout.alignment: Qt.AlignCenter
         }
     }
     Rectangle {      // how far the song is
-        visible: bar.o.line && bar.active && !bar.upright && bar.root.length > 0
+        visible: bar.o.line && bar.active && !bar.upright && bar.host.length > 0
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: bar.pad; bottomMargin: 1 }
-        width: (parent.width - 2 * bar.pad) * Math.min(1, bar.root.now / Math.max(1, bar.root.length))
+        width: (parent.width - 2 * bar.pad) * Math.min(1, bar.host.now / Math.max(1, bar.host.length))
         height: 2; radius: 1
         color: Theme.accent
     }

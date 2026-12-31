@@ -35,14 +35,14 @@ part() { python3 -c 'import json, sys; v = json.loads(sys.argv[1]); print(eval(s
 away() { mouse 800 200 802 200; sleep .5; }
 grows() {      # NAME KIND [which one] [FILE it has to show]: point at it, is it bigger? And the one next to it, if there is one close by?
     local n=${3:-0} x y w h X Y me; me="[i for i in v if i['kind'] == '$2'][$n]"; away; mouse 700 880 702 880; sleep .4
-    read -r x y w h < <(part "' '.join(map(str, $me['at'] + $me['win']))")
+    read -r x y w h < <(part "' '.join(map(str, ${me}['at'] + ${me}['win']))")
     [[ $x ]] || { say 1 "$1: the dock doesn't know it"; echo "   $(now)"; pic "$1"; away; return; }
     read -r X Y < <(where | sed -n "s/^panel //p" | awk -v w="$w" -v h="$h" '($3 - w) ^ 2 < 9 && ($4 - h) ^ 2 < 9 {print int($1), int($2)}')      # where that panel is, as KWin has it
     [[ $X ]] || { say 1 "$1: no panel of $w x $h"; where; return; }
     x=$((X + x)) y=$((Y + y)); mouse $((x + 5)) "$y" "$x" "$y"; sleep .6
-    read -r x y < <(part "' '.join(map(str, $me['at']))"); x=$((X + x)) y=$((Y + y)); mouse $((x + 3)) "$y" "$x" "$y"; sleep .8      # the dock looks for new pictures when the mouse comes: aim again
+    read -r x y < <(part "' '.join(map(str, ${me}['at']))"); x=$((X + x)) y=$((Y + y)); mouse $((x + 3)) "$y" "$x" "$y"; sleep .8      # the dock looks for new pictures when the mouse comes: aim again
     pic "$1"
-    [[ $(part "$me['big'] > 1.15 * $me['small'] > 10 and $me['big'] / $me['small'] >= max(i['big'] / max(1, i['small']) for i in v) - .02 and ($me['near'] > 66 or $me['long'] > 100 or sum(i['big'] > 1.03 * i['small'] for i in v) > 1) and '${4:-}' in $me['shows']") == True ]]; local r=$?
+    [[ $(part "${me}['big'] > 1.15 * ${me}['small'] > 10 and ${me}['big'] / ${me}['small'] >= max(i['big'] / max(1, i['small']) for i in v) - .02 and (${me}['near'] > 66 or ${me}['long'] > 100 or sum(i['big'] > 1.03 * i['small'] for i in v) > 1) and '${4:-}' in ${me}['shows']") == True ]]; local r=$?
     say $r "$1: grows, and so do the ones next to it"; [[ $r == 0 ]] || echo "   mouse $x $y  $(now)"; away
 }
 extras() { python3 - "$1" <<'E2'

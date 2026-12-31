@@ -5,8 +5,8 @@ import org.devium.widgets
 
 Card {
     id: v
-    property var root: null
-    readonly property var info: root.info
+    property var host: null
+    readonly property var info: host.info
     readonly property bool active: !!info.title
     glow: false
     RowLayout {
@@ -20,15 +20,15 @@ Card {
                    font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
             Text { Layout.fillWidth: true; visible: text !== ""; text: v.info.artist || ""; textFormat: Text.PlainText; color: Theme.soft; elide: Text.ElideRight
                    font.family: Theme.font; font.pixelSize: 12 }
-            Seek { root: v.root; visible: v.active; Layout.fillWidth: true; Layout.topMargin: 3 }
+            Seek { host: v.host; visible: v.active; Layout.fillWidth: true; Layout.topMargin: 3 }
         }
         Buttons {
             visible: v.active
             ink: Theme.ink
             size: 34
             playing: v.info.status === "Playing"
-            canBack: v.root.canBack; canNext: v.root.canNext
-            onControl: what => v.root.control(what)
+            canBack: v.host.canBack; canNext: v.host.canNext
+            onControl: what => v.host.control(what)
         }
     }
 }

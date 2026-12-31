@@ -73,15 +73,15 @@ PlasmoidItem {
         PlasmaCore.Action { text: "Open the music player"; icon.name: "multimedia-player"; visible: player.player?.canRaise ?? false; onTriggered: player.control("open") }
     ]
 
-    compactRepresentation: Bar { root: root }
+    compactRepresentation: Bar { host: root }
     fullRepresentation: Item {
         readonly property bool slim: root.look === "slim"
         readonly property bool big: root.look === "cover"
         Layout.minimumWidth: big ? 180 : 300; Layout.minimumHeight: slim ? 72 : big ? 180 : 200
         Layout.preferredWidth: big ? 280 : 340; Layout.preferredHeight: slim ? 76 : big ? 280 : 208
         Loader { anchors.fill: parent; sourceComponent: parent.slim ? slimLook : parent.big ? bigLook : cardLook }
-        Component { id: slimLook; Slim { root: root } }
-        Component { id: bigLook; BigCover { root: root } }
+        Component { id: slimLook; Slim { host: root } }
+        Component { id: bigLook; BigCover { host: root } }
         Component {
             id: cardLook
             NowPlayingView {
