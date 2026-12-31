@@ -39,7 +39,7 @@ grows() {      # NAME KIND [which one] [FILE it has to show]: point at it, is it
     [[ $x ]] || { say 1 "$1: the dock doesn't know it"; echo "   $(now)"; pic "$1"; away; return; }
     read -r X Y < <(where | sed -n "s/^panel //p" | awk -v w="$w" -v h="$h" '($3 - w) ^ 2 < 9 && ($4 - h) ^ 2 < 9 {print int($1), int($2)}')      # where that panel is, as KWin has it
     [[ $X ]] || { say 1 "$1: no panel of $w x $h"; where; return; }
-    x=$((X + x)) y=$((Y + y)); mouse $((x + 5)) "$y" "$x" "$y"; sleep .8; pic "$1"
+    x=$((X + x)) y=$((Y + y)); last="$x $y, panel at $X $Y; then: $(now | cut -c1-10)"; mouse $((x + 5)) "$y" "$x" "$y"; sleep .8; pic "$1"; last="${last% then:*} pointing: $(now | cut -c1-1200)"
     [[ $(part "$me['big'] > 1.15 * $me['small'] > 10 and $me['big'] / $me['small'] >= max(i['big'] / max(1, i['small']) for i in v) - .02 and ($me['near'] > 66 or $me['long'] > 100 or sum(i['big'] > 1.03 * i['small'] for i in v) > 1) and '${4:-}' in $me['shows']") == True ]]; local r=$?
     say $r "$1: grows, and so do the ones next to it"; [[ $r == 0 ]] || echo "   mouse $x $y  $(now)"; away
 }
@@ -76,7 +76,7 @@ for f in small square wide tall huge line.svg "photo #1.jpg"; do
     [[ $f == *.* ]] || f+=.png; extras "{\"start\": \"/tmp/my icons/$f\"}"; sleep 2.5; n=${f%%[. ]*}; grows "b-start-$n" kickoff 0 "${f##*/}"; grows "b-start-$n-app" $app 0
 done
 js "panels().forEach(function(p){ p.widgets('org.kde.plasma.kickoff').forEach(function(w){ w.currentConfigGroup=['General']; w.writeConfig('icon','file:///tmp/my%20icons/square.png'); w.reloadConfig(); }); });" >/dev/null; sleep 2; grows b-start-by-KDE kickoff
-if [[ $P == *dock ]]; then for side in left top right; do extras "{\"edge\": \"$side\", \"start\": \"/tmp/my icons/wide.png\"}"; sleep 7; grows "b-side-$side" kickoff 0 wide.png; done; fi
+if [[ $P == *dock ]]; then for side in left top right; do extras "{\"edge\": \"$side\", \"start\": \"/tmp/my icons/wide.png\"}"; sleep 7; pic "b-side-$side-rest"; echo "   $side, at rest: $(where | tr "\n" " ") $(now | cut -c1-900)"; grows "b-side-$side" kickoff 0 wide.png; echo "   mouse was at $last"; done; fi
 elif [[ $PART == icons2 ]]; then
 i=0; for f in small square wide tall line.svg; do      # an app's icon
     [[ $f == *.* ]] || f+=.png; python3 - "/tmp/my icons/$f" $((i++ % 2)) <<'E2'
