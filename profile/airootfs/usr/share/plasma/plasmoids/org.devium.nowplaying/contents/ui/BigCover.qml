@@ -13,15 +13,15 @@ Item {
         anchors.fill: parent
         radius: Theme.radius
         gradient: Gradient {
-            GradientStop { position: 0.35; color: "transparent" }
-            GradientStop { position: 0.75; color: "#b3101418" }
+            GradientStop { position: 0.2; color: "transparent" }
+            GradientStop { position: 0.58; color: "#a6101418" }
             GradientStop { position: 1.0; color: "#e6101418" }
         }
     }
     ColumnLayout {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; bottomMargin: 10 }
         spacing: 2
-        Text { Layout.fillWidth: true; visible: text !== ""; text: v.host.lyric; textFormat: Text.PlainText; color: Theme.accent; wrapMode: Text.WordWrap; maximumLineCount: 2
+        Text { Layout.fillWidth: true; visible: text !== ""; text: v.host.lyric; textFormat: Text.PlainText; color: Theme.ink; wrapMode: Text.WordWrap; maximumLineCount: 2
                elide: Text.ElideRight; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.bottomMargin: 4 }
         Text { Layout.fillWidth: true; text: v.active ? v.info.title : "Nothing is playing"; textFormat: Text.PlainText; color: Theme.ink; elide: Text.ElideRight
                font.family: Theme.font; font.pixelSize: 18; font.weight: Font.Bold }
