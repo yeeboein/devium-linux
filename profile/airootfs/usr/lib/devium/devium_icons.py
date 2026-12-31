@@ -311,7 +311,11 @@ def fetch_favicon(url):
 def open_favicon(path):
     """The biggest picture in a favicon file (an .ico holds several), with the empty border cut off, as RGBA."""
     from PIL import Image
-    fav = Image.open(path)
+    if path.lower().endswith((".svg", ".svgz")):
+        import auto_icons
+        fav = auto_icons.load(path)
+    else:
+        fav = Image.open(path)
     try:
         if getattr(fav, "ico", None):
             fav = fav.ico.getimage(max(fav.ico.sizes()))
