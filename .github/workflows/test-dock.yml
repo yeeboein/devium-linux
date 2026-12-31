@@ -2,12 +2,14 @@ name: Test the dock
 # The Devium dock on a real KDE desktop, with a mouse that points, clicks and drags. Small pictures end up in the log.
 on:
   workflow_dispatch:
+    inputs:
+      old: {description: 'test the icons with the files of this version, such as gamma5.5', default: ''}
   push:
     paths:
       - 'profile/airootfs/usr/share/plasma/plasmoids/org.devium.dock/**'
       - 'profile/airootfs/usr/share/kwin/effects/**'
       - 'profile/airootfs/usr/lib/devium/devium_dock.py'
-      - 'tools/test/dock.sh'
+      - 'tools/test/dock*'
       - 'tools/test/kde*'
       - '.github/workflows/test-dock.yml'
 permissions:
@@ -20,12 +22,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [use, places, styles]
+        part: ${{ fromJSON(inputs.old && '["icons1","icons2"]' || '["use","places","styles","icons1","icons2"]') }}
     steps:
       - uses: actions/checkout@v4
+      - if: inputs.old
+        run: git fetch -q --depth 1 origin tag "$OLD" && rm -rf profile && git checkout "$OLD" -- profile
+        env: {OLD: '${{ inputs.old }}'}
       - name: A pretend graphics card (KDE only draws its panels with one)
         run: |
           sudo modprobe vgem || { sudo apt-get update -qq; sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; sudo modprobe vgem; }
           sudo modprobe vkms || true
       - name: Use the dock
-        run: docker run --rm -e PICTURES=1 -e PART=${{ matrix.part }} --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/dock.sh
+        run: docker run --rm -e PICTURES=1 -e PART=${{ matrix.part }} --privileged -v "$PWD:/repo:ro" archlinux:latest bash /repo/tools/test/${{ startsWith(matrix.part, 'icons') && 'dock_icons' || 'dock' }}.sh
